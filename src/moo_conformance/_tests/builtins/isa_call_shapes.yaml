@@ -17,7 +17,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [parent_kind, parent_expr]
           rows:
             - [int, "1"]
@@ -26,7 +26,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{#0}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "isa({subject_expr}, {parent_expr})"
     expect:
       error: E_TYPE
@@ -40,7 +40,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "isa(#0, {parent_expr})"
     expect:
       error: E_TYPE
@@ -68,7 +68,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [parent_kind, parent_expr]
           rows:
             - [int, "1"]
@@ -77,7 +77,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{#0}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "isa({subject_expr}, {parent_expr}, 1)"
     expect:
       error: E_TYPE
@@ -91,7 +91,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "isa(#0, {parent_expr}, 1)"
     expect:
       error: E_TYPE

@@ -6,7 +6,6 @@ description: >
 requires:
   config: [managed_server]
   builtins: [create, recycle, renumber, valid]
-  features: [anonymous]
 
 tests:
   # The fresh fixture has no holes below the new object, so renumber() has no

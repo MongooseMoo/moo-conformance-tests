@@ -18,7 +18,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [right_kind, right_expr]
           rows:
             - [int, "1"]
@@ -42,17 +42,16 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [right_kind, right_expr]
           rows:
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "is_member({left_expr}, {right_expr})"
     expect:
       type: int
 
   - name: is_member_three_args_rejects_non_collection_{left_kind}_{right_kind}
-    requires: {builtins: [is_member/3]}
     permission: wizard
     table:
       product:
@@ -64,7 +63,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [right_kind, right_expr]
           rows:
             - [int, "1"]
@@ -77,7 +76,6 @@ tests:
       error: E_INVARG
 
   - name: is_member_three_args_collection_{left_kind}_{right_kind}
-    requires: {builtins: [is_member/3]}
     permission: wizard
     table:
       product:
@@ -89,11 +87,11 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [right_kind, right_expr]
           rows:
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "is_member({left_expr}, {right_expr}, 1)"
     expect:
       type: int

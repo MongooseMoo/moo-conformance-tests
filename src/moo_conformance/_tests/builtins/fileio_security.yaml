@@ -78,7 +78,6 @@ tests:
       error: E_FILE
 
   - name: traversal_rename_dst
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_ren.tmp", "w-tn");
@@ -150,7 +149,6 @@ tests:
   # Mode enforcement: read-only vs write-only
   # ============================================================
   - name: write_to_readonly_file
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_ro.tmp", "w-tn");
@@ -165,7 +163,6 @@ tests:
       error: E_INVARG
 
   - name: read_from_writeonly_file
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_wo.tmp", "w-tn");
@@ -177,7 +174,6 @@ tests:
       error: E_INVARG
 
   - name: binary_write_to_readonly
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_bro.tmp", "w-bn");
@@ -192,7 +188,6 @@ tests:
       error: E_INVARG
 
   - name: binary_read_from_writeonly
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_bwo.tmp", "w-bn");
@@ -243,14 +238,12 @@ tests:
       error: E_INVARG
 
   - name: name_invalid_handle
-    requires: {builtins: [file_name]}
     permission: wizard
     code: "return file_name(99999);"
     expect:
       error: E_INVARG
 
   - name: openmode_invalid_handle
-    requires: {builtins: [file_openmode]}
     permission: wizard
     code: "return file_openmode(99999);"
     expect:
@@ -299,7 +292,6 @@ tests:
   # Invalid chmod mode strings
   # ============================================================
   - name: chmod_invalid_mode_too_short
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_chmod1.tmp", "w-tn");
@@ -311,7 +303,6 @@ tests:
       error: E_INVARG
 
   - name: chmod_invalid_mode_bad_digit
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_chmod2.tmp", "w-tn");
@@ -326,7 +317,6 @@ tests:
   # Invalid seek whence string
   # ============================================================
   - name: seek_invalid_whence
-    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_sec_whence.tmp", "w-tn");

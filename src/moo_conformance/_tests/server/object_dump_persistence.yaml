@@ -1,8 +1,14 @@
 name: object_dump_persistence
 description: Verifies signed object-reference values and full-width map-key identity across a managed v17 restart.
 requires:
-  builtins: [add_property, delete_property, dump_database, length, toliteral, typeof]
-  features: [64bit, maps]
+  builtins:
+    - add_property
+    - delete_property
+    - dump_database
+    - length
+    - toliteral
+    - typeof
+  features: [64bit]
   config: [managed_server]
 tests:
   - name: boundary_and_invalid_object_references_survive_dump_and_restart

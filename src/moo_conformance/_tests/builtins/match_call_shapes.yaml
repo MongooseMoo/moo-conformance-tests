@@ -16,7 +16,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'match("foo", "foo", {expr})'
     expect:
       type: list

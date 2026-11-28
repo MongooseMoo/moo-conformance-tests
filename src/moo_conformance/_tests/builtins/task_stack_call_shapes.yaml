@@ -17,13 +17,12 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "task_stack(999999999, {line_expr})"
     expect:
       error: E_INVARG
 
   - name: task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}
-    requires: {builtins: [task_stack/3]}
     permission: wizard
     table:
       product:
@@ -35,7 +34,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [vars_kind, vars_expr]
           rows:
             - [int, "1"]
@@ -44,7 +43,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "task_stack(999999999, {line_expr}, {vars_expr})"
     expect:
       error: E_INVARG

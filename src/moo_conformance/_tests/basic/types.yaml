@@ -34,7 +34,6 @@ tests:
       value: 2
 
   - name: typeof_err_value
-    requires: {features: [waifs]}
     code: "typeof(E_TYPE)"
     expect:
       value: 3
@@ -50,19 +49,16 @@ tests:
       value: 9
 
   - name: typeof_map_value
-    requires: {features: [maps]}
     code: 'typeof(["a" -> 1])'
     expect:
       value: 10
 
   - name: typeof_bool_true_value
-    requires: {features: [booleans]}
     code: "typeof(true)"
     expect:
       value: 14
 
   - name: typeof_bool_false_value
-    requires: {features: [booleans]}
     code: "typeof(false)"
     expect:
       value: 14
@@ -122,25 +118,21 @@ tests:
       value: 9
 
   - name: constant_MAP_value
-    requires: {features: [maps]}
     code: "MAP"
     expect:
       value: 10
 
   - name: constant_ANON_value
-    requires: {features: [anonymous]}
     code: "ANON"
     expect:
       value: 12
 
   - name: constant_WAIF_value
-    requires: {features: [waifs]}
     code: "WAIF"
     expect:
       value: 13
 
   - name: constant_BOOL_value
-    requires: {features: [booleans]}
     code: "BOOL"
     expect:
       value: 14
@@ -161,13 +153,11 @@ tests:
       value: 1
 
   - name: typeof_map_matches_MAP
-    requires: {features: [maps]}
     code: 'typeof(["a" -> 1]) == MAP'
     expect:
       value: 1
 
   - name: typeof_bool_matches_BOOL
-    requires: {features: [booleans]}
     code: "typeof(true) == BOOL"
     expect:
       value: 1
@@ -177,7 +167,6 @@ tests:
   # ===========================================================================
 
   - name: bool_true_is_truthy
-    requires: {features: [booleans]}
     statement: |
       if (true)
         return 1;
@@ -188,7 +177,6 @@ tests:
       value: 1
 
   - name: bool_false_is_falsy
-    requires: {features: [booleans]}
     statement: |
       if (false)
         return 1;
@@ -199,45 +187,38 @@ tests:
       value: 0
 
   - name: bool_true_equal_one
-    requires: {features: [booleans]}
     description: "true compares equal to 1 in Toast"
     code: "true == 1"
     expect:
       value: 1
 
   - name: bool_false_equal_zero
-    requires: {features: [booleans]}
     description: "false compares equal to 0 in Toast"
     code: "false == 0"
     expect:
       value: 1
 
   - name: bool_true_equals_true
-    requires: {features: [booleans]}
     code: "true == true"
     expect:
       value: 1
 
   - name: bool_false_equals_false
-    requires: {features: [booleans]}
     code: "false == false"
     expect:
       value: 1
 
   - name: bool_true_not_equals_false
-    requires: {features: [booleans]}
     code: "true == false"
     expect:
       value: 0
 
   - name: bool_not_true_is_falsy
-    requires: {features: [booleans]}
     code: "!true"
     expect:
       value: 0
 
   - name: bool_not_false_is_truthy
-    requires: {features: [booleans]}
     code: "!false"
     expect:
       value: 1
@@ -287,7 +268,6 @@ tests:
       value: "no"
 
   - name: truthy_nonempty_map
-    requires: {features: [maps]}
     code: '["a" -> 1] && "yes" || "no"'
     expect:
       value: "yes"
@@ -305,13 +285,11 @@ tests:
       value: "no"
 
   - name: truthy_true
-    requires: {features: [booleans]}
     code: 'true && "yes" || "no"'
     expect:
       value: "yes"
 
   - name: truthy_false
-    requires: {features: [booleans]}
     code: 'false && "yes" || "no"'
     expect:
       value: "no"
@@ -337,13 +315,11 @@ tests:
       value: 2
 
   - name: toint_from_bool_true
-    requires: {features: [booleans]}
     code: "toint(true)"
     expect:
       value: 1
 
   - name: toint_from_bool_false
-    requires: {features: [booleans]}
     code: "toint(false)"
     expect:
       value: 0
@@ -383,7 +359,6 @@ tests:
       error: E_TYPE
 
   - name: toint_map_error
-    requires: {features: [maps]}
     code: "toint([])"
     expect:
       error: E_TYPE
@@ -423,13 +398,11 @@ tests:
       error: E_INVARG
 
   - name: tofloat_bool_true_error
-    requires: {features: [booleans]}
     code: "tofloat(true)"
     expect:
       error: E_TYPE
 
   - name: tofloat_bool_false_error
-    requires: {features: [booleans]}
     code: "tofloat(false)"
     expect:
       error: E_TYPE
@@ -440,7 +413,6 @@ tests:
       error: E_TYPE
 
   - name: tofloat_map_error
-    requires: {features: [maps]}
     code: "tofloat([])"
     expect:
       error: E_TYPE
@@ -496,13 +468,11 @@ tests:
       value: "#0"
 
   - name: toobj_from_bool_true
-    requires: {features: [booleans]}
     code: "toobj(true)"
     expect:
       value: "#1"
 
   - name: toobj_from_bool_false
-    requires: {features: [booleans]}
     code: "toobj(false)"
     expect:
       value: "#0"
@@ -518,7 +488,6 @@ tests:
       error: E_TYPE
 
   - name: toobj_map_error
-    requires: {features: [maps]}
     code: "toobj([])"
     expect:
       error: E_TYPE
@@ -538,25 +507,21 @@ tests:
   # ===========================================================================
 
   - name: tostr_map_basic
-    requires: {features: [maps]}
     code: 'tostr(["a" -> 1])'
     expect:
       value: "[map]"
 
   - name: tostr_empty_map
-    requires: {features: [maps]}
     code: "tostr([])"
     expect:
       value: "[map]"
 
   - name: tostr_bool_true
-    requires: {features: [booleans]}
     code: "tostr(true)"
     expect:
       value: "true"
 
   - name: tostr_bool_false
-    requires: {features: [booleans]}
     code: "tostr(false)"
     expect:
       value: "false"
@@ -586,13 +551,11 @@ tests:
   # ===========================================================================
 
   - name: toliteral_bool_true
-    requires: {features: [booleans]}
     code: "toliteral(true)"
     expect:
       value: "true"
 
   - name: toliteral_bool_false
-    requires: {features: [booleans]}
     code: "toliteral(false)"
     expect:
       value: "false"
@@ -613,7 +576,6 @@ tests:
       value: "{}"
 
   - name: toliteral_empty_map
-    requires: {features: [maps]}
     code: "toliteral([])"
     expect:
       value: "[]"

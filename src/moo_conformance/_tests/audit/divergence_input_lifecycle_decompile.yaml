@@ -16,7 +16,6 @@ requires:
 
 tests:
   - name: decompile_elseif_preserved_and_empty_else_dropped
-    requires: {builtins: [verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -30,7 +29,6 @@ tests:
           value: ["if (1)", "elseif (2)", "endif"]
 
   - name: msg_args_error_names_got_two
-    requires: {builtins: [valid]}
     steps:
       - run: |
           try
@@ -44,7 +42,6 @@ tests:
           value: "Incorrect number of arguments (expected 1; got 2)"
 
   - name: read_in_command_task_consumes_next_line
-    requires: {features: [maps], builtins: [add_property, delete_property, read]}
     description: >
       A command verb calling read() receives the connection's next input line
       instead of that line being dispatched as a command.
@@ -122,7 +119,6 @@ tests:
         as: wizard
 
   - name: do_login_command_suspend_discards_login_result
-    requires: {features: [maps], builtins: [add_property, delete_property, suspend]}
     description: >
       When do_login_command suspends, its eventual return value is ignored:
       the connection stays unlogged-in and later lines still go to

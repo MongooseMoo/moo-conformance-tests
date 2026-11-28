@@ -1,8 +1,7 @@
 name: waif_index_dispatch
 description: Setter and compound-read opcodes enforce callable wizard-owned class hooks and preserve setter return semantics.
 requires:
-  builtins: [new_waif, add_property, add_verb, create, delete_property, recycle, set_verb_code, valid]
-  features: [waifs]
+  builtins: [new_waif]
 tests:
   - name: waif_{operation}_{restriction}_dispatch_error
     permission: wizard

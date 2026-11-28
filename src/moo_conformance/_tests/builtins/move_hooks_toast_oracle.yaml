@@ -53,7 +53,6 @@ tests:
         recycle(dest);
 
   - name: move_same_location_and_reorder_skip_lifecycle_callbacks
-    requires: {features: [maps], builtins: [move/3]}
     permission: wizard
     setup:
       code: |

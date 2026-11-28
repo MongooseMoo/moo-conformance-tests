@@ -34,7 +34,6 @@ tests:
   expect:
     error: E_ARGS
 - name: load_server_options_runtime_outcome_matches_inferred_types
-  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = load_server_options();\n  return typeof(result) == INT;\n\
     except e (E_PERM)\n  return 1;\nendtry\n"

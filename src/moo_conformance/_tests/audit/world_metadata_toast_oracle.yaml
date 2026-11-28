@@ -4,7 +4,6 @@ description: >
 
 requires:
   builtins: [create, recycle, move, time, dump_database]
-  features: [maps]
 
 tests:
   - name: audit_last_move_survives_checkpoint_restart

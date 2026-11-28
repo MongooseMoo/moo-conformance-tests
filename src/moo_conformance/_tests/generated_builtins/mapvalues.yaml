@@ -15,8 +15,9 @@ name: generated_builtin_signature_mapvalues
 description: Generated conformance tests for mapvalues() builtin signature, derived
   from Toast source.
 requires:
-  builtins: [function_info, mapvalues]
-  features: [maps]
+  builtins:
+  - function_info
+  - mapvalues
 tests:
 - name: mapvalues_function_info_signature_matches_source
   permission: wizard

@@ -8,7 +8,6 @@ description: |
 
 tests:
   - name: argon2_exists_in_runtime
-    requires: {builtins: [argon2]}
     permission: programmer
     statement: |
       try
@@ -23,7 +22,6 @@ tests:
       value: 1
 
   - name: argon2_verify_exists_in_runtime
-    requires: {builtins: [argon2_verify]}
     permission: programmer
     statement: |
       try
@@ -38,7 +36,6 @@ tests:
       value: 1
 
   - name: curl_exists_in_runtime
-    requires: {builtins: [curl]}
     skip_if: "missing builtin.curl"
     permission: programmer
     statement: |
@@ -54,7 +51,6 @@ tests:
       value: 1
 
   - name: file_chmod_exists_in_runtime
-    requires: {builtins: [file_chmod]}
     permission: programmer
     statement: |
       try
@@ -69,7 +65,6 @@ tests:
       value: 1
 
   - name: file_close_exists_in_runtime
-    requires: {builtins: [file_close]}
     permission: programmer
     statement: |
       try
@@ -84,7 +79,6 @@ tests:
       value: 1
 
   - name: file_count_lines_exists_in_runtime
-    requires: {builtins: [file_count_lines]}
     permission: programmer
     statement: |
       try
@@ -99,7 +93,6 @@ tests:
       value: 1
 
   - name: file_eof_exists_in_runtime
-    requires: {builtins: [file_eof]}
     permission: programmer
     statement: |
       try
@@ -114,7 +107,6 @@ tests:
       value: 1
 
   - name: file_flush_exists_in_runtime
-    requires: {builtins: [file_flush]}
     permission: programmer
     statement: |
       try
@@ -129,7 +121,6 @@ tests:
       value: 1
 
   - name: file_grep_exists_in_runtime
-    requires: {builtins: [file_grep]}
     permission: programmer
     statement: |
       try
@@ -144,7 +135,6 @@ tests:
       value: 1
 
   - name: file_handles_exists_in_runtime
-    requires: {builtins: [file_handles]}
     permission: programmer
     statement: |
       try
@@ -159,7 +149,6 @@ tests:
       value: 1
 
   - name: file_last_access_exists_in_runtime
-    requires: {builtins: [file_last_access]}
     permission: programmer
     statement: |
       try
@@ -174,7 +163,6 @@ tests:
       value: 1
 
   - name: file_last_change_exists_in_runtime
-    requires: {builtins: [file_last_change]}
     permission: programmer
     statement: |
       try
@@ -189,7 +177,6 @@ tests:
       value: 1
 
   - name: file_last_modify_exists_in_runtime
-    requires: {builtins: [file_last_modify]}
     permission: programmer
     statement: |
       try
@@ -204,7 +191,6 @@ tests:
       value: 1
 
   - name: file_list_exists_in_runtime
-    requires: {builtins: [file_list]}
     permission: programmer
     statement: |
       try
@@ -219,7 +205,6 @@ tests:
       value: 1
 
   - name: file_mkdir_exists_in_runtime
-    requires: {builtins: [file_mkdir]}
     permission: programmer
     statement: |
       try
@@ -234,7 +219,6 @@ tests:
       value: 1
 
   - name: file_mode_exists_in_runtime
-    requires: {builtins: [file_mode]}
     permission: programmer
     statement: |
       try
@@ -249,7 +233,6 @@ tests:
       value: 1
 
   - name: file_name_exists_in_runtime
-    requires: {builtins: [file_name]}
     permission: programmer
     statement: |
       try
@@ -264,7 +247,6 @@ tests:
       value: 1
 
   - name: file_open_exists_in_runtime
-    requires: {builtins: [file_open]}
     permission: programmer
     statement: |
       try
@@ -279,7 +261,6 @@ tests:
       value: 1
 
   - name: file_openmode_exists_in_runtime
-    requires: {builtins: [file_openmode]}
     permission: programmer
     statement: |
       try
@@ -294,7 +275,6 @@ tests:
       value: 1
 
   - name: file_read_exists_in_runtime
-    requires: {builtins: [file_read]}
     permission: programmer
     statement: |
       try
@@ -309,7 +289,6 @@ tests:
       value: 1
 
   - name: file_readline_exists_in_runtime
-    requires: {builtins: [file_readline]}
     permission: programmer
     statement: |
       try
@@ -324,7 +303,6 @@ tests:
       value: 1
 
   - name: file_readlines_exists_in_runtime
-    requires: {builtins: [file_readlines]}
     permission: programmer
     statement: |
       try
@@ -339,7 +317,6 @@ tests:
       value: 1
 
   - name: file_remove_exists_in_runtime
-    requires: {builtins: [file_remove]}
     permission: programmer
     statement: |
       try
@@ -354,7 +331,6 @@ tests:
       value: 1
 
   - name: file_rename_exists_in_runtime
-    requires: {builtins: [file_rename]}
     permission: programmer
     statement: |
       try
@@ -369,7 +345,6 @@ tests:
       value: 1
 
   - name: file_rmdir_exists_in_runtime
-    requires: {builtins: [file_rmdir]}
     permission: programmer
     statement: |
       try
@@ -384,7 +359,6 @@ tests:
       value: 1
 
   - name: file_seek_exists_in_runtime
-    requires: {builtins: [file_seek]}
     permission: programmer
     statement: |
       try
@@ -399,7 +373,6 @@ tests:
       value: 1
 
   - name: file_size_exists_in_runtime
-    requires: {builtins: [file_size]}
     permission: programmer
     statement: |
       try
@@ -414,7 +387,6 @@ tests:
       value: 1
 
   - name: file_stat_exists_in_runtime
-    requires: {builtins: [file_stat]}
     permission: programmer
     statement: |
       try
@@ -429,7 +401,6 @@ tests:
       value: 1
 
   - name: file_tell_exists_in_runtime
-    requires: {builtins: [file_tell]}
     permission: programmer
     statement: |
       try
@@ -444,7 +415,6 @@ tests:
       value: 1
 
   - name: file_type_exists_in_runtime
-    requires: {builtins: [file_type]}
     permission: programmer
     statement: |
       try
@@ -459,7 +429,6 @@ tests:
       value: 1
 
   - name: file_write_exists_in_runtime
-    requires: {builtins: [file_write]}
     permission: programmer
     statement: |
       try
@@ -474,7 +443,6 @@ tests:
       value: 1
 
   - name: file_writeline_exists_in_runtime
-    requires: {builtins: [file_writeline]}
     permission: programmer
     statement: |
       try
@@ -489,7 +457,6 @@ tests:
       value: 1
 
   - name: pcre_cache_stats_exists_in_runtime
-    requires: {builtins: [pcre_cache_stats]}
     permission: programmer
     statement: |
       try
@@ -504,7 +471,6 @@ tests:
       value: 1
 
   - name: pcre_match_exists_in_runtime
-    requires: {builtins: [pcre_match]}
     permission: programmer
     statement: |
       try
@@ -519,7 +485,6 @@ tests:
       value: 1
 
   - name: pcre_replace_exists_in_runtime
-    requires: {builtins: [pcre_replace]}
     permission: programmer
     statement: |
       try
@@ -534,7 +499,6 @@ tests:
       value: 1
 
   - name: spellcheck_exists_in_runtime
-    requires: {builtins: [spellcheck]}
     skip_if: "missing builtin.spellcheck"
     permission: programmer
     statement: |
@@ -550,7 +514,6 @@ tests:
       value: 1
 
   - name: sqlite_close_exists_in_runtime
-    requires: {builtins: [sqlite_close]}
     permission: programmer
     statement: |
       try
@@ -565,7 +528,6 @@ tests:
       value: 1
 
   - name: sqlite_execute_exists_in_runtime
-    requires: {builtins: [sqlite_execute]}
     permission: programmer
     statement: |
       try
@@ -580,7 +542,6 @@ tests:
       value: 1
 
   - name: sqlite_handles_exists_in_runtime
-    requires: {builtins: [sqlite_handles]}
     permission: programmer
     statement: |
       try
@@ -595,7 +556,6 @@ tests:
       value: 1
 
   - name: sqlite_info_exists_in_runtime
-    requires: {builtins: [sqlite_info]}
     permission: programmer
     statement: |
       try
@@ -610,7 +570,6 @@ tests:
       value: 1
 
   - name: sqlite_interrupt_exists_in_runtime
-    requires: {builtins: [sqlite_interrupt]}
     permission: programmer
     statement: |
       try
@@ -625,7 +584,6 @@ tests:
       value: 1
 
   - name: sqlite_last_insert_row_id_exists_in_runtime
-    requires: {builtins: [sqlite_last_insert_row_id]}
     permission: programmer
     statement: |
       try
@@ -640,7 +598,6 @@ tests:
       value: 1
 
   - name: sqlite_limit_exists_in_runtime
-    requires: {builtins: [sqlite_limit]}
     permission: programmer
     statement: |
       try
@@ -655,7 +612,6 @@ tests:
       value: 1
 
   - name: sqlite_open_exists_in_runtime
-    requires: {builtins: [sqlite_open]}
     permission: programmer
     statement: |
       try
@@ -670,7 +626,6 @@ tests:
       value: 1
 
   - name: sqlite_query_exists_in_runtime
-    requires: {builtins: [sqlite_query]}
     permission: programmer
     statement: |
       try
@@ -685,7 +640,6 @@ tests:
       value: 1
 
   - name: url_decode_exists_in_runtime
-    requires: {builtins: [url_decode]}
     skip_if: "missing builtin.url_decode"
     permission: programmer
     statement: |
@@ -701,7 +655,6 @@ tests:
       value: 1
 
   - name: url_encode_exists_in_runtime
-    requires: {builtins: [url_encode]}
     skip_if: "missing builtin.url_encode"
     permission: programmer
     statement: |

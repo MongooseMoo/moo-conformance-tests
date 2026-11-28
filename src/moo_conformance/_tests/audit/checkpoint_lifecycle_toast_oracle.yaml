@@ -4,7 +4,7 @@ description: >
   boundaries.
 
 requires:
-  builtins: [dump_database, add_property, add_verb, delete_property, delete_verb, set_verb_args, set_verb_code, set_verb_info, verb_args, verb_code, verb_info]
+  builtins: [dump_database]
 
 tests:
   - name: audit_checkpoint_hooks_order_status_and_boundary

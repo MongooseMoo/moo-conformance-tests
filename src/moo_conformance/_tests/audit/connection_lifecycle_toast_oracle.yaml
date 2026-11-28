@@ -32,7 +32,6 @@ requires:
 
 tests:
   - name: audit_listener_handler_do_login_command
-    requires: {features: [maps]}
     description: Toast dispatches login commands to the object passed to listen(), not always #0.
     steps:
       - allocate_port:
@@ -94,7 +93,6 @@ tests:
         as: wizard
 
   - name: audit_listener_handler_do_command
-    requires: {features: [maps]}
     description: Toast dispatches post-login do_command fallback to the connection's listener handler.
     steps:
       - allocate_port:
@@ -174,7 +172,6 @@ tests:
         as: wizard
 
   - name: audit_listener_handler_do_blank_command
-    requires: {features: [maps]}
     description: Toast dispatches trusted-proxy blank login input to the connection's listener handler.
     steps:
       - allocate_port:
@@ -255,7 +252,6 @@ tests:
         as: wizard
 
   - name: audit_proxy_command_clears_login_input
-    requires: {features: [maps]}
     description: Toast parses a trusted PROXY command and calls do_login_command with empty input.
     steps:
       - run: |
@@ -973,7 +969,6 @@ tests:
         as: wizard
 
   - name: audit_user_reconnected_cross_listener_hooks
-    requires: {features: [maps]}
     description: Toast cross-listener reconnect calls old user_client_disconnected before new user_connected with the replacement connection, not user_reconnected.
     steps:
       - allocate_port:
@@ -1100,7 +1095,6 @@ tests:
         as: wizard
 
   - name: audit_checkpointed_connections_disconnect_before_server_started
-    requires: {builtins: [caller_perms, callers, dump_database, raise]}
     description: >
       Startup reports every checkpointed connection to user_disconnected with
       its listener before running server_started.
@@ -1255,7 +1249,6 @@ tests:
         as: wizard
 
   - name: audit_connect_timeout_server_option
-    requires: {builtins: [caller_perms, callers, length, typeof]}
     description: Toast resets $server_options.connect_timeout on unauthenticated activity and calls user_disconnected exactly once with the connection frame.
     steps:
       - run: |
@@ -1491,7 +1484,6 @@ tests:
         as: wizard
 
   - name: audit_listener_print_messages_suppresses_connect_msg
-    requires: {features: [maps]}
     description: Toast listener print-messages controls the connect message on an observed login.
     steps:
       - allocate_port:
@@ -1921,7 +1913,6 @@ tests:
         as: wizard
 
   - name: audit_connection_name_method0_legacy_format
-    requires: {builtins: [connection_name/2, index, typeof]}
     description: connection_name(player, 0) returns Toast's full legacy connection string.
     permission: wizard
     statement: |
@@ -1937,7 +1928,6 @@ tests:
         - 1
 
   - name: audit_connection_info_source_fields
-    requires: {features: [maps], builtins: [mapkeys, typeof]}
     description: connection_info(player) exposes Toast source and destination network fields.
     permission: wizard
     statement: |
@@ -2028,7 +2018,6 @@ tests:
         as: wizard
 
   - name: audit_connection_hold_and_oob_options
-    requires: {builtins: [listappend]}
     description: Toast input queue options hold-input and disable-oob interact with in-band and OOB input.
     steps:
       - run: |
@@ -2188,7 +2177,6 @@ tests:
         as: wizard
 
   - name: audit_user_created_hook_for_new_login_object
-    requires: {builtins: [typeof]}
     description: Toast calls user_created when do_login_command creates and returns a new player object.
     steps:
       - run: |

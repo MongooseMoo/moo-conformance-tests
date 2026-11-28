@@ -3,55 +3,46 @@ description: Basic list operations
 
 tests:
   - name: length_of_list
-    requires: {builtins: [length]}
     code: "length({1, 2, 3})"
     expect:
       value: 3
 
   - name: listappend_to_end
-    requires: {builtins: [listappend]}
     code: "listappend({1, 2}, 3)"
     expect:
       value: [1, 2, 3]
 
   - name: listappend_at_position
-    requires: {builtins: [listappend]}
     code: "listappend({1, 2}, 3, 1)"
     expect:
       value: [1, 3, 2]
 
   - name: listinsert_at_position_2
-    requires: {builtins: [listinsert]}
     code: "listinsert({1, 2}, 3, 2)"
     expect:
       value: [1, 3, 2]
 
   - name: listinsert_at_position_1
-    requires: {builtins: [listinsert]}
     code: "listinsert({1, 2}, 3, 1)"
     expect:
       value: [3, 1, 2]
 
   - name: listdelete_at_position_2
-    requires: {builtins: [listdelete]}
     code: "listdelete({1, 2, 3}, 2)"
     expect:
       value: [1, 3]
 
   - name: listset_at_position_2
-    requires: {builtins: [listset]}
     code: "listset({1, 2, 3}, 4, 2)"
     expect:
       value: [1, 4, 3]
 
   - name: setadd_new_element
-    requires: {builtins: [setadd]}
     code: "setadd({1, 2}, 3)"
     expect:
       value: [1, 2, 3]
 
   - name: setadd_existing_element
-    requires: {builtins: [setadd]}
     code: "setadd({1, 2}, 2)"
     expect:
       value: [1, 2]
@@ -59,70 +50,60 @@ tests:
   # list + operator (concatenation and append)
 
   - name: list_plus_list_concat
-    requires: {features: [list_addition]}
     description: "list + list concatenates the two lists"
     code: "{1, 2} + {3, 4}"
     expect:
       value: [1, 2, 3, 4]
 
   - name: list_plus_nonlist_append
-    requires: {features: [list_addition]}
     description: "list + non-list appends the element"
     code: "{1, 2} + 3"
     expect:
       value: [1, 2, 3]
 
   - name: empty_list_plus_list
-    requires: {features: [list_addition]}
     description: "empty list + list returns the second list"
     code: "{} + {1, 2}"
     expect:
       value: [1, 2]
 
   - name: empty_list_plus_nonlist
-    requires: {features: [list_addition]}
     description: "empty list + non-list returns singleton list"
     code: "{} + 1"
     expect:
       value: [1]
 
   - name: empty_list_plus_empty_list
-    requires: {features: [list_addition]}
     description: "empty list + empty list returns empty list"
     code: "{} + {}"
     expect:
       value: []
 
   - name: list_plus_nested_list_concat
-    requires: {features: [list_addition]}
     description: "nested lists are concatenated, not flattened"
     code: "{{1, 2}} + {{3, 4}}"
     expect:
       value: [[1, 2], [3, 4]]
 
   - name: list_plus_string_append
-    requires: {features: [list_addition]}
     description: "list + string appends the string"
     code: '{1, 2} + "abc"'
     expect:
       value: [1, 2, "abc"]
 
   - name: list_plus_object_append
-    requires: {features: [list_addition]}
     description: "list + object appends the object"
     code: "{1, 2} + #0"
     expect:
       value: [1, 2, "#0"]
 
   - name: list_plus_float_append
-    requires: {features: [list_addition]}
     description: "list + float appends the float"
     code: "{1, 2} + 3.14"
     expect:
       value: [1, 2, 3.14]
 
   - name: string_list_plus_string_list_concat
-    requires: {features: [list_addition]}
     description: "string list + string list concatenates"
     code: '{"a", "b"} + {"c"}'
     expect:

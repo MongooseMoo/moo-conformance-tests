@@ -5,7 +5,12 @@ description: >
   does not prevent the next checkpoint from being written: state changed
   after the first restart survives a second dump_database() and restart.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, properties]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - add_property
+    - delete_property
   config: [managed_server]
 tests:
   - name: empty_fork_survives_two_checkpoint_restarts

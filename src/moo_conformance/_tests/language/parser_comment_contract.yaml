@@ -1,11 +1,8 @@
 name: parser_comment_contract
 description: Block comment and division syntax with atomic failed verb compilation
 
-requires:
-  builtins: [add_verb, create, recycle, set_verb_code]
 tests:
   - name: leading_trailing_block
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -19,7 +16,6 @@ tests:
       value: [1, 7]
 
   - name: consecutive_blocks
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -33,7 +29,6 @@ tests:
       value: [1, 7]
 
   - name: inline_division
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -47,7 +42,6 @@ tests:
       value: [1, 6]
 
   - name: nested_looking_first_close
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -61,7 +55,6 @@ tests:
       value: [1, 7]
 
   - name: quoted_comment_markers
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -75,7 +68,6 @@ tests:
       value: [1, "/* text */ // text"]
 
   - name: reject_line_comment
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -89,7 +81,6 @@ tests:
       value: [1, 99]
 
   - name: reject_consecutive_line_comments
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -103,7 +94,6 @@ tests:
       value: [1, 99]
 
   - name: reject_unterminated_block
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -117,7 +107,6 @@ tests:
       value: [1, 99]
 
   - name: reject_nested_block_remainder
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       o = create($nothing);

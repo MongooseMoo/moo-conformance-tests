@@ -2,7 +2,7 @@ name: call_stack
 description: Tests for callers(), callers(1), and caller_perms() builtins
 
 requires:
-  builtins: [callers, caller_perms, call_function, add_verb, create, recycle, set_verb_code]
+  builtins: [callers, caller_perms, call_function]
 
 tests:
   # --- callers() frame content tests ---
@@ -132,7 +132,6 @@ tests:
       code: "recycle(o);"
 
   - name: callers_three_deep_frame_count
-    requires: {builtins: [length]}
     description: Frame count for 3-deep chain has at least 2 verb frames
     setup:
       code: |
@@ -154,7 +153,6 @@ tests:
   # --- callers() line numbers ---
 
   - name: callers_with_line_numbers_has_six_elements
-    requires: {builtins: [length]}
     description: callers(1) frames have a 6th element (line number)
     setup:
       code: |
@@ -172,7 +170,6 @@ tests:
       code: "recycle(o);"
 
   - name: callers_line_numbers_are_positive_integers
-    requires: {builtins: [typeof]}
     description: Line number is an integer greater than 0
     setup:
       code: |
@@ -249,7 +246,6 @@ tests:
   # --- call_function() interaction ---
 
   - name: call_function_does_not_add_frame
-    requires: {builtins: [length]}
     description: call_function("callers") produces same depth as callers()
     setup:
       code: |

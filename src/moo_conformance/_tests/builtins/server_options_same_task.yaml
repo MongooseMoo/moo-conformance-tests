@@ -24,7 +24,6 @@ requires:
 
 tests:
   - name: max_string_concat_reload_applies_in_same_task
-    requires: {builtins: [length]}
     description: Lowering max_string_concat and reloading makes the next concat in the same task raise E_QUOTA.
     permission: wizard
     statement: |

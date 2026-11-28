@@ -14,7 +14,6 @@ requires:
 
 tests:
   - name: sqlite_execute_int_parameter_keeps_low_32_bits
-    requires: {builtins: [toliteral]}
     permission: wizard
     statement: |
       db = sqlite_open(":memory:");
@@ -26,7 +25,6 @@ tests:
     skip_if: "not feature.64bit"
 
   - name: sqlite_execute_int_parameter_is_stored_truncated
-    requires: {builtins: [toliteral, typeof]}
     permission: wizard
     statement: |
       db = sqlite_open(":memory:");

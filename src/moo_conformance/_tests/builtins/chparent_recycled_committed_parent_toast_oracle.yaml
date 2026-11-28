@@ -8,7 +8,6 @@ description: >
 
 requires:
   builtins: [create, recycle, chparent, chparents, valid]
-  features: [multiple_inheritance]
 
 tests:
   - name: chparent_to_parent_recycled_this_task_after_earlier_commit

@@ -10,7 +10,6 @@ requires:
 
 tests:
   - name: pcre_quantifier_limit_max_accepted
-    requires: {builtins: [length]}
     code: 'length(pcre_match("ab", "a{0,65535}b"))'
     expect:
       value: 1

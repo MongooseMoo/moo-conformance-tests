@@ -9,7 +9,6 @@ tests:
       value: 0
 
   - name: sort_rejects_mixed_integer_and_float_values
-    requires: {builtins: [sort]}
     description: Pinned Toast rejects mixed integer and float comparisons in sort()
     permission: wizard
     code: "sort({2.0, 1})"
@@ -17,7 +16,6 @@ tests:
       error: E_TYPE
 
   - name: map_keys_keep_integer_and_float_identity
-    requires: {features: [maps], builtins: [length, maphaskey, mapkeys]}
     description: Pinned Toast keeps integer and float map keys distinct
     statement: |
       values = [1 -> "integer", 1.0 -> "float"];

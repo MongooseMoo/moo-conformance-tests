@@ -3,7 +3,7 @@ description: >
   Bound numeric preposition probing to 0..32 on a test-owned verb, preserving
   native error outcomes and restoring its argument specification.
 requires:
-  builtins: [create, recycle, add_verb, set_verb_code, set_verb_args, verb_args, server_log, toliteral, raise, tostr, typeof]
+  builtins: [create, recycle, add_verb, set_verb_code, set_verb_args, verb_args, server_log, toliteral]
 tests:
   - name: numeric_preposition_range_bounded_owned_driver
     permission: wizard

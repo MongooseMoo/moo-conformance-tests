@@ -21,7 +21,7 @@ tests:
         - [float, 'is_clear_property(1.5, "name")']
         - [str, 'is_clear_property("x", "name")']
         - [err, 'is_clear_property(E_ARGS, "name")']
-        - [map, 'is_clear_property([1 -> 2], "name")', {requires: {features: [maps]}}]
+        - [map, 'is_clear_property([1 -> 2], "name")']
     code: "{expr}"
     expect:
       error: E_INVARG

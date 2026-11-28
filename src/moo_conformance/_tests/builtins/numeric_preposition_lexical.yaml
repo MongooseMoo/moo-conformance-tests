@@ -1,7 +1,7 @@
 name: numeric_preposition_lexical
 description: Bounded lexical preposition observations through an owned driver.
 requires:
-  builtins: [create, recycle, add_verb, set_verb_code, set_verb_args, verb_args, server_log, toliteral, length, raise, typeof]
+  builtins: [create, recycle, add_verb, set_verb_code, set_verb_args, verb_args, server_log, toliteral]
 tests:
   - name: numeric_preposition_lexical_bounded_owned_driver
     permission: wizard

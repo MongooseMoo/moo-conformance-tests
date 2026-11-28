@@ -2,8 +2,10 @@ name: exec_call_shapes
 description: Call-shape coverage for exec().
 
 requires:
-  builtins: [exec]
-  features: [exec_support, maps]
+  builtins:
+    - exec
+  features:
+    - exec_support
 
 tests:
   - name: exec_three_arguments_rejects_missing_command

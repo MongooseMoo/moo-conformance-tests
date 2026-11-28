@@ -2,7 +2,6 @@ name: signals_checkpoint
 description: USR2 fallback, checkpoint hooks, child reaping, and persistence boundaries.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file]
-  builtins: [add_property, add_verb, delete_verb, length, server_log, set_verb_code, tostr]
 tests:
   - name: usr2_{label}_requests_repeatable_checkpoint
     table:

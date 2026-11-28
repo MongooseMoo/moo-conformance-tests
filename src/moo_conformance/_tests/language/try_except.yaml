@@ -5,7 +5,6 @@ description: 'try/except, try/finally, catch expressions (backtick syntax), and 
   '
 tests:
 - name: try_except_any
-  requires: {features: [maps]}
   description: Catch any error with ANY keyword
   statement: "try\n  {}[5];\nexcept e (ANY)\n  return e[1];\nendtry\n"
   expect:
@@ -37,7 +36,6 @@ tests:
   expect:
     value: 1
 - name: try_except_exception_value_is_list
-  requires: {features: [booleans], builtins: [typeof]}
   description: Captured exception value is a list
   statement: "try\n  1 / 0;\nexcept e (E_DIV)\n  return typeof(e) == LIST;\nendtry\n"
   expect:
@@ -48,7 +46,6 @@ tests:
   expect:
     value: E_DIV
 - name: try_except_exception_value_has_message
-  requires: {features: [booleans], builtins: [typeof]}
   description: Second element of exception value is a string message
   statement: "try\n  1 / 0;\nexcept e (E_DIV)\n  return typeof(e[2]) == STR;\nendtry\n"
   expect:
@@ -100,7 +97,6 @@ tests:
     - finally
     - except
 - name: nested_finally_two_levels_preserve_order
-  requires: {builtins: [raise]}
   description: An error runs both nested finalizers from inner to outer
   statement: |
     result = {};
@@ -122,7 +118,6 @@ tests:
     - inner
     - outer
 - name: nested_finally_three_levels_preserve_order
-  requires: {builtins: [raise]}
   description: An error runs every nested finalizer from inner to outer
   statement: |
     result = {};
@@ -149,7 +144,6 @@ tests:
     - middle
     - outer
 - name: nested_finally_inside_except_preserves_error
-  requires: {builtins: [raise]}
   description: A finalizer nested in an except clause runs before its error propagates
   statement: |
     result = {};
@@ -174,7 +168,6 @@ tests:
     - finally
     - outer-except
 - name: nested_finally_with_inner_except_preserves_error
-  requires: {builtins: [raise]}
   description: An except clause in a finalizer does not replace the pending error
   statement: |
     result = {};
@@ -244,20 +237,17 @@ tests:
   expect:
     value: 42
 - name: raise_basic
-  requires: {builtins: [raise]}
   description: Raise with error code only
   statement: "try\n  raise(E_INVARG);\nexcept e (E_INVARG)\n  return e[1];\nendtry\n"
   expect:
     value: E_INVARG
 - name: raise_with_message
-  requires: {builtins: [raise]}
   description: Raise with custom message
   statement: "try\n  raise(E_INVARG, \"custom message\");\nexcept e (E_INVARG)\n \
     \ return e[2];\nendtry\n"
   expect:
     value: custom message
 - name: raise_with_value
-  requires: {builtins: [raise]}
   description: Raise with custom message and value
   statement: "try\n  raise(E_INVARG, \"msg\", {1, 2, 3});\nexcept e (E_INVARG)\n \
     \ return e[3];\nendtry\n"
@@ -267,20 +257,17 @@ tests:
     - 2
     - 3
 - name: raise_caught_by_catch_expr
-  requires: {builtins: [raise]}
   description: raise() caught by backtick catch expression
   code: '`raise(E_INVARG) ! E_INVARG => "caught"'''
   expect:
     value: caught
 - name: raise_default_message_is_string
-  requires: {builtins: [raise, typeof]}
   description: Default message for error codes is a string
   statement: "try\n  raise(E_TYPE);\nexcept e (E_TYPE)\n  return typeof(e[2]) == STR;\n\
     endtry\n"
   expect:
     value: 1
 - name: raise_propagates_through_finally
-  requires: {builtins: [raise]}
   description: raise() error propagates through finally, finally still runs
   statement: "x = 0;\ntry\n  try\n    raise(E_ARGS);\n  finally\n    x = 1;\n  endtry\n\
     except (E_ARGS)\n  return x;\nendtry\n"

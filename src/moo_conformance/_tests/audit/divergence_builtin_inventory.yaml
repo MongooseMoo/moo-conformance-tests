@@ -3,8 +3,6 @@ description: >
   Builtin names absent from every supported Toast CI profile. Compile-conditional
   builtins are covered by feature-aware suites instead of universal absence checks.
 
-requires:
-  builtins: [function_info]
 tests:
   - name: builtin_inventory_no_capitalize
     code: "function_info(\"capitalize\")"

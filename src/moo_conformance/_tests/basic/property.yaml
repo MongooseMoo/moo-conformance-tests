@@ -3,35 +3,30 @@ description: Basic property operations
 
 tests:
   - name: add_property_temp
-    requires: {builtins: [add_property, eval]}
     permission: wizard
     code: 'eval("add_property(#0, \"temp\", 0, { #3, \"rwc\" }); return 0;")'
     expect:
       value: [1, 0]
 
   - name: add_property_temp0
-    requires: {builtins: [add_property, eval]}
     permission: wizard
     code: 'eval("add_property(#0, \"temp0\", 0, { #3, \"rwc\" }); return 0;")'
     expect:
       value: [1, 0]
 
   - name: create_child_of_root
-    requires: {builtins: [create, eval, parent]}
     permission: wizard
     code: 'eval("$temp = create(#1); return parent($temp);")'
     expect:
       value: [1, "#1"]
 
   - name: create_grandchild
-    requires: {builtins: [create, eval, parent]}
     permission: wizard
     code: 'eval("$temp0 = create($temp); return parent($temp0) == $temp;")'
     expect:
       value: [1, 1]
 
   - name: add_property_test_on_temp
-    requires: {builtins: [add_property, eval]}
     permission: wizard
     code: 'eval("add_property($temp, \"test\", 1, { #3, \"rwc\" }); return 0;")'
     expect:
@@ -44,21 +39,18 @@ tests:
       value: 1
 
   - name: is_clear_property_on_child
-    requires: {builtins: [is_clear_property]}
     permission: wizard
     code: 'is_clear_property($temp0, "test")'
     expect:
       value: 1
 
   - name: set_property_on_child
-    requires: {builtins: [eval]}
     permission: wizard
     code: 'eval("$temp0.test = 2; return $temp0.test;")'
     expect:
       value: [1, 2]
 
   - name: is_clear_property_after_set
-    requires: {builtins: [is_clear_property]}
     permission: wizard
     code: 'is_clear_property($temp0, "test")'
     expect:
@@ -71,21 +63,18 @@ tests:
       value: 2
 
   - name: properties_on_parent
-    requires: {builtins: [properties]}
     permission: wizard
     code: "properties($temp)"
     expect:
       value: ["test"]
 
   - name: properties_on_child
-    requires: {builtins: [properties]}
     permission: wizard
     code: "properties($temp0)"
     expect:
       value: []
 
   - name: clear_property_on_child
-    requires: {builtins: [clear_property, eval]}
     permission: wizard
     code: 'eval("clear_property($temp0, \"test\"); return 0;")'
     expect:
@@ -98,14 +87,12 @@ tests:
       value: 1
 
   - name: delete_property_temp
-    requires: {builtins: [delete_property, eval]}
     permission: wizard
     code: 'eval("delete_property(#0, \"temp\"); return 0;")'
     expect:
       value: [1, 0]
 
   - name: delete_property_temp0
-    requires: {builtins: [delete_property, eval]}
     permission: wizard
     code: 'eval("delete_property(#0, \"temp0\"); return 0;")'
     expect:

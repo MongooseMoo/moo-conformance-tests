@@ -81,7 +81,7 @@ def _call_args(text: str, start: int) -> list[str] | None:
             j = i + 1
             while j < len(text) and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
-            current.append(text[i:j + 1])
+            current.append(text[i : j + 1])
             i = j + 1
             continue
         if ch in "([{":
@@ -140,7 +140,7 @@ def outside_strings(text: str) -> str:
             j = i + 1
             while j < len(text) and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
-            literal = text[i:j + 1]
+            literal = text[i : j + 1]
             out.append("".join("\n" if ch == "\n" else "S" for ch in literal))
             i = j + 1
             continue
@@ -210,12 +210,23 @@ def fixture_format(name: str) -> int:
 
 
 # #0 verbs the server calls by itself (LambdaMOO server.c and tasks.c).
-_SERVER_HOOKS = frozenset({
-    "do_login_command", "server_started", "user_created", "user_connected",
-    "user_reconnected", "user_disconnected", "user_client_disconnected",
-    "checkpoint_started", "checkpoint_finished", "handle_uncaught_error",
-    "handle_task_timeout", "do_command", "do_out_of_band_command",
-})
+_SERVER_HOOKS = frozenset(
+    {
+        "do_login_command",
+        "server_started",
+        "user_created",
+        "user_connected",
+        "user_reconnected",
+        "user_disconnected",
+        "user_client_disconnected",
+        "checkpoint_started",
+        "checkpoint_finished",
+        "handle_uncaught_error",
+        "handle_task_timeout",
+        "do_command",
+        "do_out_of_band_command",
+    }
+)
 
 
 def fixture_server_hooks(name: str) -> str:
@@ -263,6 +274,7 @@ def requires_text(features: list[str], builtins: list[str]) -> str:
 
 def reader_labels(directory: Path) -> set[str]:
     """Cases both readers marked as needing the feature; disagreements are left out."""
+
     def read(prefix):
         rows = {}
         for path in sorted(directory.glob(f"labels-{prefix}-*.jsonl")):
@@ -271,12 +283,14 @@ def reader_labels(directory: Path) -> set[str]:
                     row = json.loads(line)
                     rows[row["case"]] = row["needs"]
         return rows
+
     a, b = read("a"), read("b")
     return {case for case in a if a[case] is True and b.get(case) is True}
 
 
 def agreed_features(directory: Path) -> dict[str, set[str]]:
     """Per item, the features both readers listed; a disagreement is left out."""
+
     def read(prefix):
         rows = {}
         for path in sorted(directory.glob(f"labels-{prefix}-*.jsonl")):
@@ -285,6 +299,7 @@ def agreed_features(directory: Path) -> dict[str, set[str]]:
                     row = json.loads(line)
                     rows[row["case"]] = set(row["needs"])
         return rows
+
     a, b = read("a"), read("b")
     return {case: a[case] & b[case] for case in a if case in b}
 
@@ -329,8 +344,7 @@ _FUNCTION_INFO_NAME = re.compile(r"\bfunction_info\s*\(\s*\"([A-Za-z0-9_]+)\"\s*
 
 
 class Sources:
-    def __init__(self, jev, tables, thresholds, mi_cases, builtins, ranges, syntax,
-                 corrections):
+    def __init__(self, jev, tables, thresholds, mi_cases, builtins, ranges, syntax, corrections):
         self.jev = jev
         self.tables = tables
         self.syntax = syntax
@@ -377,16 +391,20 @@ def table_axes(table) -> list[tuple[str, list | None, list]]:
     """(id suffix prefix, columns, rows) for a rows table or each product axis."""
     if "rows" in table:
         return [("row", table.get("columns"), table["rows"])]
-    return [(f"axis{a}.row", axis.get("columns"), axis["rows"])
-            for a, axis in enumerate(table["product"])]
+    return [
+        (f"axis{a}.row", axis.get("columns"), axis["rows"])
+        for a, axis in enumerate(table["product"])
+    ]
 
 
 def _row_nodes(table_node):
     """((axis index, row index), node) for every row node of a table."""
     table = {k.value: v for k, v in table_node.value}
-    axes = [table["rows"]] if "rows" in table else [
-        {k.value: v for k, v in axis.value}["rows"] for axis in table["product"].value
-    ]
+    axes = (
+        [table["rows"]]
+        if "rows" in table
+        else [{k.value: v for k, v in axis.value}["rows"] for axis in table["product"].value]
+    )
     for axis_index, axis in enumerate(axes):
         for i, node in enumerate(axis.value):
             yield (axis_index, i), node
@@ -398,16 +416,27 @@ def plan_test(rel, test, suite, src: Sources):
     governed = set()
     if test.get("skip_if"):
         governed = {c.name for c in parse_skip_conditions(test["skip_if"]) if c.target == "feature"}
-    fixture = ["toast_db_format"] if suite.get("server_db") and fixture_format(suite["server_db"]) > 4 else []
+    fixture = (
+        ["toast_db_format"]
+        if suite.get("server_db") and fixture_format(suite["server_db"]) > 4
+        else []
+    )
     hooks = src.calls(fixture_server_hooks(suite["server_db"])) if suite.get("server_db") else set()
 
     table = test.get("table")
     captures = capture_names(test)
     if not table:
-        features = [*src.features(case, False), *fixture,
-                    *create_features(code_text(test), captures),
-                    *literal_features(code_text(test))]
-        return ordered(f for f in features if f not in governed), sorted(src.calls(test) | hooks), {}
+        features = [
+            *src.features(case, False),
+            *fixture,
+            *create_features(code_text(test), captures),
+            *literal_features(code_text(test)),
+        ]
+        return (
+            ordered(f for f in features if f not in governed),
+            sorted(src.calls(test) | hooks),
+            {},
+        )
 
     body = {k: v for k, v in test.items() if k != "table"}
     axes = table_axes(table)
@@ -415,22 +444,34 @@ def plan_test(rel, test, suite, src: Sources):
     for _, columns, axis_rows in axes:
         placeholders |= set(columns or [])
         placeholders |= {k for row in axis_rows if isinstance(row, dict) for k in row}
-    features = ordered(f for f in [*src.features(f"{case}::template", True), *fixture,
-                                   *create_features(code_text(body), placeholders),
-                                   *literal_features(code_text(body))]
-                       if f not in governed)
+    features = ordered(
+        f
+        for f in [
+            *src.features(f"{case}::template", True),
+            *fixture,
+            *create_features(code_text(body), placeholders),
+            *literal_features(code_text(body)),
+        ]
+        if f not in governed
+    )
     builtins = src.calls(body) | hooks
     rows = {}
     for axis_index, (prefix, columns, axis_rows) in enumerate(axes):
         for i, row in enumerate(axis_rows):
             values = {k: v for k, v in row_values(row, columns).items() if k != "requires"}
             filled = code_text(fill(body, values))
-            row_features = [f for f in [*src.features(f"{case}::{prefix}{i}", True),
-                                        *create_features(filled, placeholders),
-                                        *literal_features(filled)]
-                            if f not in governed and f not in features]
-            row_builtins = (src.calls(row_values(row, columns))
-                            | arity_specs(filled, src.ranges)) - builtins
+            row_features = [
+                f
+                for f in [
+                    *src.features(f"{case}::{prefix}{i}", True),
+                    *create_features(filled, placeholders),
+                    *literal_features(filled),
+                ]
+                if f not in governed and f not in features
+            ]
+            row_builtins = (
+                src.calls(row_values(row, columns)) | arity_specs(filled, src.ranges)
+            ) - builtins
             if row_features or row_builtins:
                 rows[(axis_index, i)] = (ordered(row_features), sorted(row_builtins))
     return features, sorted(builtins), rows
@@ -452,13 +493,20 @@ def edit_file(path: Path, src: Sources) -> bool:
     plans = {}
     for test in suite["tests"]:
         if "requires" in test or any(
-            isinstance(r, dict) and "requires" in r or isinstance(r, list) and r and isinstance(r[-1], dict)
-            for _, _, rs in (table_axes(test["table"]) if test.get("table") else []) for r in rs
+            isinstance(r, dict)
+            and "requires" in r
+            or isinstance(r, list)
+            and r
+            and isinstance(r[-1], dict)
+            for _, _, rs in (table_axes(test["table"]) if test.get("table") else [])
+            for r in rs
         ):
             raise SystemExit(f"{rel}: {test['name']} already carries requires annotations")
         f, b, rows = plan_test(rel, test, suite, src)
-        rows = {k: ([x for x in rf if x not in have_f], [x for x in rb if x not in have_b])
-                for k, (rf, rb) in rows.items()}
+        rows = {
+            k: ([x for x in rf if x not in have_f], [x for x in rb if x not in have_b])
+            for k, (rf, rb) in rows.items()
+        }
         plans[test["name"]] = (
             [x for x in f if x not in have_f],
             [x for x in b if x not in have_b],
@@ -490,7 +538,11 @@ def edit_file(path: Path, src: Sources) -> bool:
     shared_f = set.intersection(*(set(p[0]) for p in plans.values())) if plans else set()
     shared_b = set.intersection(*(set(p[1]) for p in plans.values())) if plans else set()
     for name, (f, b, rows) in plans.items():
-        plans[name] = ([x for x in f if x not in shared_f], [x for x in b if x not in shared_b], rows)
+        plans[name] = (
+            [x for x in f if x not in shared_f],
+            [x for x in b if x not in shared_b],
+            rows,
+        )
 
     new_requires = dict(requires)
     if shared_f:
@@ -508,8 +560,10 @@ def edit_file(path: Path, src: Sources) -> bool:
     written: set[int] = set()  # row nodes already annotated (anchors are shared)
 
     if new_requires != requires:
-        block = ["requires:"] + [f"  {key}: {flow(value) if isinstance(value, list) else value}"
-                                 for key, value in new_requires.items()]
+        block = ["requires:"] + [
+            f"  {key}: {flow(value) if isinstance(value, list) else value}"
+            for key, value in new_requires.items()
+        ]
         if "requires" in pairs:
             key, value = pairs["requires"]
             stop = value.end_mark.line + (value.end_mark.column != 0)
@@ -519,7 +573,7 @@ def edit_file(path: Path, src: Sources) -> bool:
                 lines[stop - 1].strip() == "" or lines[stop - 1].lstrip().startswith("#")
             ):
                 stop -= 1
-            if any(line.lstrip().startswith("#") for line in lines[key.start_mark.line:stop]):
+            if any(line.lstrip().startswith("#") for line in lines[key.start_mark.line : stop]):
                 raise SystemExit(f"{rel}: a comment inside the suite requires block would be lost")
             line_edits.append((key.start_mark.line, stop, block))
         else:
@@ -532,7 +586,9 @@ def edit_file(path: Path, src: Sources) -> bool:
         f, b, rows = plans[name_value.value]
         if f or b:
             at = name_value.end_mark.line + 1
-            line_edits.append((at, at, [" " * name_key.start_mark.column + "requires: " + requires_text(f, b)]))
+            line_edits.append(
+                (at, at, [" " * name_key.start_mark.column + "requires: " + requires_text(f, b)])
+            )
         if not rows:
             continue
         for position, node in _row_nodes(item_pairs["table"][1]):
@@ -543,10 +599,12 @@ def edit_file(path: Path, src: Sources) -> bool:
             annotation = requires_text(rf, rb)
             if node.flow_style:
                 end = node.end_mark
-                if not text[end.index - 1] in "]}":
+                if text[end.index - 1] not in "]}":
                     raise SystemExit(f"{rel}: unexpected row end in {name_value.value}")
                 if isinstance(node, yaml.SequenceNode):
-                    inline_edits.append((end.line, end.column - 1, ", {requires: " + annotation + "}"))
+                    inline_edits.append(
+                        (end.line, end.column - 1, ", {requires: " + annotation + "}")
+                    )
                 else:
                     inline_edits.append((end.line, end.column - 1, ", requires: " + annotation))
             else:
@@ -616,7 +674,9 @@ def check(old, new, new_requires, plans, rel) -> None:
                     got = stripped[id(row)] = {}
                 rf, rb = rows.get((axis_index, i), ([], []))
                 if got != _want(rf, rb):
-                    raise SystemExit(f"{rel}: row {axis_index}.{i} of {test['name']} came out wrong: {got}")
+                    raise SystemExit(
+                        f"{rel}: row {axis_index}.{i} of {test['name']} came out wrong: {got}"
+                    )
     if a != b:
         raise SystemExit(f"{rel}: edit changed something other than requires")
 
@@ -628,15 +688,21 @@ def main() -> int:
     args = parser.parse_args()
 
     def load(path):
-        return {json.loads(l)["case"]: json.loads(l)["p"]
-                for l in path.read_text(encoding="utf-8").splitlines() if l.strip()}
+        return {
+            json.loads(line)["case"]: json.loads(line)["p"]
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        }
 
     settings = json.loads(THRESHOLDS.read_text(encoding="utf-8"))
     toast = load_profile("toaststunt")
-    others = [load_profile(p.stem) for p in sorted(PROFILES_DIR.glob("*.yaml"))
-              if p.stem != "toaststunt"]
-    ranges = {name: [arg_range, *(o.builtins[name] for o in others if name in o.builtins)]
-              for name, arg_range in toast.builtins.items()}
+    others = [
+        load_profile(p.stem) for p in sorted(PROFILES_DIR.glob("*.yaml")) if p.stem != "toaststunt"
+    ]
+    ranges = {
+        name: [arg_range, *(o.builtins[name] for o in others if name in o.builtins)]
+        for name, arg_range in toast.builtins.items()
+    }
     src = Sources(
         jev=load(args.jev),
         tables=agreed_features(Path(__file__).with_name("table_labels")),

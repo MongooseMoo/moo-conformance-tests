@@ -1,14 +1,13 @@
 name: set_verb_code_float_literal_precision
 description: >
   A float literal in code installed with set_verb_code() keeps its full
-  double value when the verb runs, and verb_code() displays the literal with
-  enough digits to read back that value, as LambdaMOO 1.9.0alpha's
-  stream_unparse_float does. ToastStunt displays 15 significant digits, so
-  re-installing its verb_code() text changes the value. (From
-  MongooseMoo/barn#840.)
+  double value when the verb runs, even though verb_code() displays the
+  literal with only 15 significant digits. (From MongooseMoo/barn#840.)
 
 requires:
-  builtins: [set_verb_code, verb_code, add_verb, create, recycle]
+  builtins:
+    - set_verb_code
+    - verb_code
 
 tests:
   - name: set_verb_code_float_literal_keeps_full_value_when_called
@@ -24,7 +23,7 @@ tests:
         expect:
           value: [1, 0, 1, 0]
 
-  - name: set_verb_code_float_literal_verb_code_reads_back_exactly
+  - name: set_verb_code_float_literal_verb_code_shows_15_digits
     steps:
       - run: |
           o = create($nothing);
@@ -35,4 +34,4 @@ tests:
           return r;
         as: wizard
         expect:
-          value: ["return {18.467440737095536, 1.0000000000000002};"]
+          value: ["return {18.4674407370955, 1.0};"]

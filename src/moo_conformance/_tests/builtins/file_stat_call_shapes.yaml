@@ -31,7 +31,7 @@ tests:
             - [obj, "#0"]
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "{builtin}({expr})"
     expect:
       error: E_INVARG
@@ -46,7 +46,7 @@ tests:
         - [obj, "#0"]
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "file_type({expr})"
     expect:
       error: E_INVARG
@@ -62,7 +62,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'file_list(".", {expr})'
     expect:
       value: []

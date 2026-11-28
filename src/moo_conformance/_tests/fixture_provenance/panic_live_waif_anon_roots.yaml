@@ -3,7 +3,6 @@ description: Rebuilds the panic-root fixture from its pinned Toast startup recip
 server_db: RecipePanicLiveWaifAnonRoots.db
 requires:
   config: [managed_server, server_dir, server_db_dir]
-  features: [waifs, anonymous, toast_db_format]
 tests:
   - name: panic_root_recipe_output_matches_checked_in_fixture_bytes
     steps:

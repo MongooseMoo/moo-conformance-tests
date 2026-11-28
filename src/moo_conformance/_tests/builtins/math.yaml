@@ -867,7 +867,6 @@ tests:
       range: [1, 10]
 
   - name: random_two_args_range
-    requires: {builtins: [random/2]}
     description: "random(5, 10) returns value in [5, 10]"
     code: "random(5, 10)"
     expect:
@@ -884,7 +883,6 @@ tests:
       error: E_INVARG
 
   - name: random_reversed_range_is_invarg
-    requires: {builtins: [random/2]}
     description: "random(10, 5) is invalid -- max < min"
     code: "random(10, 5)"
     expect:
@@ -960,14 +958,12 @@ tests:
   # ===========================================================================
 
   - name: reseed_random_requires_wizard
-    requires: {builtins: [reseed_random]}
     permission: programmer
     code: "reseed_random()"
     expect:
       error: E_PERM
 
   - name: reseed_random_as_wizard
-    requires: {builtins: [reseed_random]}
     permission: wizard
     statement: |
       reseed_random();
@@ -1083,14 +1079,12 @@ tests:
       value: 1
 
   - name: ftime_monotonic
-    requires: {builtins: [ftime/1]}
     description: "ftime(1) returns monotonic time"
     code: "ftime(1)"
     expect:
       type: float
 
   - name: ftime_type_error_float
-    requires: {builtins: [ftime/1]}
     code: "ftime(1.0)"
     expect:
       error: E_TYPE

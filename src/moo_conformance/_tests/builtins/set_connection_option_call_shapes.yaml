@@ -17,13 +17,12 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'set_connection_option(#999999, "call-shape-invalid-option", {expr})'
     expect:
       error: E_INVARG
 
   - name: set_connection_option_programmer_other_unconnected_is_perm
-    requires: {builtins: [create, recycle]}
     description: The permission check comes before the connection lookup.
     steps:
       - run: create($nothing)

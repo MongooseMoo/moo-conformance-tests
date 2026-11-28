@@ -1,7 +1,7 @@
 name: startup_script_callback_context
 description: Launch options pass script lines to do_start_script before server_started with fresh server frames.
 requires:
-  builtins: [dump_database, add_property, add_verb, caller_perms, callers, create, delete_verb, set_verb_code, task_perms]
+  builtins: [dump_database]
   config: [managed_server, server_dir]
 tests:
   - name: startup_script_{lookup}_does_not_execute_argument_as_code
@@ -42,13 +42,12 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: startup_line_{outcome}_context_and_order
-    requires: {builtins: [verb_code]}
     table:
       columns: [outcome, tail]
       rows:
         - [return, "return 93;"]
-        - [error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
-        - [suspend, "suspend(0); return 0;", {requires: {builtins: [suspend]}}]
+        - [error, "raise(E_INVARG);"]
+        - [suspend, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -82,13 +81,12 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: startup_file_{outcome}_context_and_order
-    requires: {builtins: [verb_code]}
     table:
       columns: [outcome, tail]
       rows:
         - [return, "return 93;"]
-        - [error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
-        - [suspend, "suspend(0); return 0;", {requires: {builtins: [suspend]}}]
+        - [error, "raise(E_INVARG);"]
+        - [suspend, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -122,13 +120,12 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: startup_line_then_file_{outcome}_context_and_order
-    requires: {builtins: [verb_code]}
     table:
       columns: [outcome, tail]
       rows:
         - [return, "return 93;"]
-        - [error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
-        - [suspend, "suspend(0); return 0;", {requires: {builtins: [suspend]}}]
+        - [error, "raise(E_INVARG);"]
+        - [suspend, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -163,13 +160,12 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: startup_file_then_line_{outcome}_context_and_order
-    requires: {builtins: [verb_code]}
     table:
       columns: [outcome, tail]
       rows:
         - [return, "return 93;"]
-        - [error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
-        - [suspend, "suspend(0); return 0;", {requires: {builtins: [suspend]}}]
+        - [error, "raise(E_INVARG);"]
+        - [suspend, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |

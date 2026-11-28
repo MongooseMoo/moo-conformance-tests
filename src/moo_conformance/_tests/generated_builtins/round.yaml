@@ -44,7 +44,6 @@ tests:
   expect:
     error: E_TYPE
 - name: round_runtime_outcome_matches_inferred_types
-  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = round(1.5);\n  return typeof(result) == FLOAT;\nexcept\
     \ e (ANY)\n  return 0;\nendtry\n"

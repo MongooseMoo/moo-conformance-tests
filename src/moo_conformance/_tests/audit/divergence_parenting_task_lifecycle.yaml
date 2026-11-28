@@ -6,7 +6,6 @@ description: >
 
 tests:
   - name: chparent_to_descendant_is_recmove
-    requires: {builtins: [chparent, create, recycle]}
     steps:
       - run: |
           a = create($nothing);
@@ -22,7 +21,6 @@ tests:
           error: E_RECMOVE
 
   - name: chparents_duplicate_parents_is_invarg
-    requires: {features: [multiple_inheritance], builtins: [chparents, create, recycle]}
     steps:
       - run: |
           p = create($nothing);
@@ -38,7 +36,6 @@ tests:
           error: E_INVARG
 
   - name: chparents_empty_list_allowed
-    requires: {features: [multiple_inheritance], builtins: [chparents, create, parents, recycle]}
     steps:
       - run: |
           o = create(#1);
@@ -53,7 +50,6 @@ tests:
             - []
 
   - name: chparents_conflicting_property_definitions_is_invarg
-    requires: {features: [multiple_inheritance], builtins: [add_property, chparents, create, recycle]}
     description: Two prospective parents defining the same property name cannot be combined.
     steps:
       - run: |
@@ -74,7 +70,6 @@ tests:
           error: E_INVARG
 
   - name: chparent_preserves_clear_property_inheritance
-    requires: {builtins: [add_property, chparent, create, recycle]}
     steps:
       - run: |
           p1 = create($nothing);
@@ -94,7 +89,6 @@ tests:
           value: ["from-p1", "from-p2"]
 
   - name: chparent_keeps_explicit_child_value
-    requires: {builtins: [add_property, chparent, create, recycle]}
     steps:
       - run: |
           p1 = create($nothing);
@@ -114,7 +108,6 @@ tests:
           value: "parent2"
 
   - name: multi_parent_verb_lookup_prefers_first_parent
-    requires: {features: [multiple_inheritance], builtins: [add_verb, create, recycle, set_verb_code]}
     steps:
       - run: |
           p1 = create($nothing);
@@ -134,7 +127,6 @@ tests:
           value: "p1"
 
   - name: multi_parent_property_lookup_prefers_first_parent
-    requires: {features: [multiple_inheritance], builtins: [add_property, chparent, create, recycle]}
     steps:
       - run: |
           p1 = create($nothing);
@@ -155,7 +147,6 @@ tests:
           value: "gp"
 
   - name: pass_follows_definer_parents_not_this_parent_list
-    requires: {features: [multiple_inheritance], builtins: [add_verb, create, pass, recycle, set_verb_code]}
     description: >
       pass() from the child's verb reaches the leftmost parent; pass() from
       that parent's verb searches the DEFINER's own (empty) parents, so the
@@ -181,7 +172,6 @@ tests:
           value: ["o", "p1"]
 
   - name: pass_with_no_parent_verb_is_verbnf
-    requires: {builtins: [add_verb, create, pass, recycle, set_verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -197,7 +187,6 @@ tests:
           error: E_INVIND
 
   - name: fork_negative_delay_is_invarg
-    requires: {builtins: [toliteral]}
     steps:
       - run: |
           try
@@ -213,7 +202,6 @@ tests:
           value: "E_INVARG"
 
   - name: fork_float_delay_allowed
-    requires: {builtins: [add_property, delete_property, suspend]}
     steps:
       - run: |
           try
@@ -239,7 +227,6 @@ tests:
         as: wizard
 
   - name: fork_variable_matches_child_task_id
-    requires: {builtins: [add_property, delete_property, suspend, task_id, typeof]}
     steps:
       - run: |
           try
@@ -268,7 +255,6 @@ tests:
         as: wizard
 
   - name: kill_task_prevents_queued_fork
-    requires: {builtins: [add_property, delete_property, kill_task, suspend]}
     steps:
       - run: |
           try
@@ -297,7 +283,6 @@ tests:
         as: wizard
 
   - name: resume_delivers_value_to_suspend
-    requires: {builtins: [add_property, delete_property, resume, suspend, task_id]}
     steps:
       - run: |
           try
@@ -336,7 +321,6 @@ tests:
         as: wizard
 
   - name: resume_error_value_raises_inside_suspended_task
-    requires: {builtins: [add_property, delete_property, resume, suspend, task_id, toliteral]}
     description: resume(id, E_PERM) makes the suspend() call raise E_PERM in the resumed task.
     steps:
       - run: |
@@ -380,7 +364,6 @@ tests:
         as: wizard
 
   - name: resume_non_suspended_task_is_invarg
-    requires: {builtins: [add_property, delete_property, kill_task, resume]}
     steps:
       - run: |
           try
@@ -409,7 +392,6 @@ tests:
         as: wizard
 
   - name: fork_task_runs_with_forking_permissions
-    requires: {builtins: [add_property, add_verb, create, delete_property, length, recycle, set_verb_code, suspend, task_perms]}
     steps:
       - run: |
           try
@@ -447,7 +429,6 @@ tests:
         as: wizard
 
   - name: queued_fork_reports_verb_location
-    requires: {builtins: [add_property, delete_property, kill_task, queued_tasks]}
     steps:
       - run: |
           try

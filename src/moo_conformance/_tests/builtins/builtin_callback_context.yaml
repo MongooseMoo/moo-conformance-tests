@@ -1,11 +1,9 @@
 name: builtin_callback_context
 description: Builtin callbacks inherit caller command context while using the selected verb owner and definer.
 requires:
-  builtins: [create, recreate, recycle, move, callers, caller_perms, add_property, add_verb, set_verb_code, typeof]
-  features: [anonymous]
+  builtins: [create, recreate, recycle, move, callers, caller_perms]
 tests:
   - name: initialize_{kind}_{lookup}_returns_created_object_without_callback
-    requires: {builtins: [parent, raise]}
     permission: wizard
     table:
       product:
@@ -31,20 +29,19 @@ tests:
     expect: {value: [1, 1, 1]}
 
   - name: initialize_{kind}_{outcome}_inherited_frame
-    requires: {builtins: [delete_property, task_perms]}
     permission: wizard
     table:
       product:
         - columns: [kind, operation, init_args]
           rows:
-            - [permanent, "create(parent, {7, 8})", "{7, 8}", {requires: {features: [create_initializer_args]}}]
-            - [anonymous, "create(parent, 1, {7, 8})", "{7, 8}", {requires: {features: [create_initializer_args], builtins: [create/3]}}]
+            - [permanent, "create(parent, {7, 8})", "{7, 8}"]
+            - [anonymous, "create(parent, 1, {7, 8})", "{7, 8}"]
             - [recreated, "recreate(slot, parent)", "{}"]
         - columns: [outcome, tail, error]
           rows:
             - [returns, "return 99;", E_NONE]
-            - [suspends, "suspend(0); return 99;", E_NONE, {requires: {builtins: [suspend]}}]
-            - [raises, "raise(E_INVARG);", E_INVARG, {requires: {builtins: [raise]}}]
+            - [suspends, "suspend(0); return 99;", E_NONE]
+            - [raises, "raise(E_INVARG);", E_INVARG]
     setup:
       code: |
         rec = create($nothing);
@@ -100,7 +97,6 @@ tests:
         recycle(rec);
 
   - name: explicit_recycle_{kind}_has_nested_frame
-    requires: {builtins: [delete_property, delete_verb, suspend, task_perms]}
     permission: wizard
     table:
       columns: [kind, anonymous]

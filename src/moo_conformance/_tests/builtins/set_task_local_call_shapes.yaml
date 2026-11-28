@@ -17,7 +17,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     statement: |
       result = set_task_local({expr});
       set_task_local(0);

@@ -18,7 +18,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "flush_input(#999999, {expr})"
     expect:
       value: 0
@@ -34,7 +34,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'force_input(#999999, "shape-input", {expr})'
     expect:
       value: 0

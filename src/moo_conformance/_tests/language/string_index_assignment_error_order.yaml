@@ -7,7 +7,6 @@ description: >
 
 tests:
   - name: non_string_value_raises_e_type_before_range
-    requires: {features: [64bit]}
     statement: |
       r = {};
       s = "%$a";

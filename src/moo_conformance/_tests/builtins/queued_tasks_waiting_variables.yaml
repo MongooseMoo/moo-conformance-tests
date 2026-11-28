@@ -1,8 +1,7 @@
 name: queued_tasks_waiting_variables
 description: A queued task's variables reflect its current wait.
 requires:
-  builtins: [queued_tasks, read, suspend, task_id, kill_task, create, add_property, recycle, queued_tasks/1]
-  features: [maps]
+  builtins: [queued_tasks, read, suspend, task_id, kill_task, create, add_property, recycle]
 
 tests:
   - name: queued_variables_follow_task_from_read_to_suspend

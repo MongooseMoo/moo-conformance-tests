@@ -5,8 +5,6 @@ description: >
   never be used as a variable or property name: such programs fail to compile
   instead of running. Compile results are observed through eval(), whose first
   element is 0 when the program does not compile.
-requires:
-  builtins: [eval]
 tests:
   - name: uppercase_return_compiles
     code: 'eval("RETURN 5;")'
@@ -44,7 +42,6 @@ tests:
       value: [1, 2]
 
   - name: any_is_not_a_variable_in_expression
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("return ANY;");
       return {r[1], typeof(r[2])};
@@ -52,7 +49,6 @@ tests:
       value: [0, 4]
 
   - name: any_is_not_assignable
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("ANY = 3; return ANY;");
       return {r[1], typeof(r[2])};
@@ -60,7 +56,6 @@ tests:
       value: [0, 4]
 
   - name: mixed_case_any_is_not_a_list_element
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("return {Any};");
       return {r[1], typeof(r[2])};
@@ -68,7 +63,6 @@ tests:
       value: [0, 4]
 
   - name: any_splice_in_catch_codes_does_not_compile
-    requires: {features: [maps], builtins: [pass, typeof]}
     statement: |
       r = eval("return {\"c\", @`pass() ! \"c\", @ ANY => {}'};");
       return {r[1], typeof(r[2])};
@@ -76,7 +70,6 @@ tests:
       value: [0, 4]
 
   - name: any_after_other_codes_does_not_compile
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("try return 1; except (E_INVARG, ANY) return 2; endtry");
       return {r[1], typeof(r[2])};
@@ -84,7 +77,6 @@ tests:
       value: [0, 4]
 
   - name: uppercase_in_is_not_a_property_name
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("x = $nothing; return x.IN;");
       return {r[1], typeof(r[2])};
@@ -92,7 +84,6 @@ tests:
       value: [0, 4]
 
   - name: uppercase_any_is_not_a_verb_name
-    requires: {builtins: [typeof]}
     statement: |
       r = eval("x = $nothing; return x:ANY();");
       return {r[1], typeof(r[2])};
@@ -100,7 +91,6 @@ tests:
       value: [0, 4]
 
   - name: uppercase_keyword_string_map_key_is_a_string
-    requires: {features: [maps]}
     code: 'eval("return [\"ANY\" -> 1][\"ANY\"];")'
     expect:
       value: [1, 1]

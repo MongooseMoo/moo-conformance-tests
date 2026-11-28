@@ -4,7 +4,8 @@ description: >-
   including a descendant whose own value was set in an earlier task.
 
 requires:
-  builtins: [delete_property, add_property, create, properties, recycle]
+  builtins:
+    - delete_property
 
 tests:
   - name: delete_property_removes_committed_child_override

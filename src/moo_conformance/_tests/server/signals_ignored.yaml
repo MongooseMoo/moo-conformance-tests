@@ -2,7 +2,6 @@ name: signals_ignored
 description: FPE and PIPE are ignored; an unsolicited CHLD with no children is harmless.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file]
-  builtins: [add_property, add_verb, delete_verb, set_verb_code]
 tests:
   - name: ignored_{signal}_does_not_dispatch_user_hook
     table:

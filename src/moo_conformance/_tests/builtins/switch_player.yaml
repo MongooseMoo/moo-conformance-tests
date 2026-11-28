@@ -8,14 +8,12 @@ description: Tests for switch_player() builtin function
 tests:
   # Argument validation
   - name: requires_two_arguments
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player()"
     expect:
       error: E_ARGS
 
   - name: requires_two_arguments_not_one
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2)"
     expect:
@@ -26,21 +24,18 @@ tests:
   # These tests pass against toaststunt but fail in cow_py until we implement
   # bytecode-level type checking for builtin function arguments.
   - name: first_arg_must_be_object
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(1, #3)"
     expect:
       error: E_TYPE
 
   - name: second_arg_must_be_object
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, 1)"
     expect:
       error: E_TYPE
 
   - name: third_arg_must_be_int_if_provided
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #3, \"foo\")"
     expect:
@@ -48,14 +43,12 @@ tests:
 
   # Permission checks
   - name: non_wizard_gets_E_PERM
-    requires: {builtins: [switch_player]}
     permission: programmer
     code: "switch_player(player, player)"
     expect:
       error: E_PERM
 
   - name: programmer_cannot_switch_player
-    requires: {builtins: [switch_player]}
     permission: programmer
     code: "switch_player(#2, #3)"
     expect:
@@ -63,28 +56,24 @@ tests:
 
   # Validation checks (wizard permission required)
   - name: cannot_switch_player_to_itself
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #2)"
     expect:
       error: E_INVARG
 
   - name: old_player_must_be_connected
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#999, #2)"
     expect:
       error: E_INVARG
 
   - name: new_player_must_be_valid_user
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #999)"
     expect:
       error: E_INVARG
 
   - name: new_player_must_have_player_flag
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #1)"
     expect:
@@ -92,7 +81,6 @@ tests:
 
   # Silent argument (third parameter)
   - name: accepts_silent_flag_true
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #3, 1)"
     expect:
@@ -100,7 +88,6 @@ tests:
       error: E_INVARG
 
   - name: accepts_silent_flag_false
-    requires: {builtins: [switch_player]}
     permission: wizard
     code: "switch_player(#2, #3, 0)"
     expect:
@@ -109,7 +96,6 @@ tests:
 
   # Multi-step socket test that verifies the fixture players needed for switching.
   - name: wizard_can_call_switch_player
-    requires: {builtins: [typeof]}
     permission: wizard
     steps:
       - run: |

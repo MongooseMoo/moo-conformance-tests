@@ -143,7 +143,6 @@ tests:
       value: 12
 
   - name: tick_exponent_operator
-    requires: {features: [bitwise_operators]}
     permission: programmer
     statement: |
       y = 2;
@@ -227,7 +226,6 @@ tests:
       value: 4
 
   - name: tick_bitwise_operators
-    requires: {features: [bitwise_operators]}
     permission: programmer
     statement: |
       y = 6;
@@ -244,7 +242,6 @@ tests:
       value: 14
 
   - name: tick_ternary
-    requires: {features: [bitwise_operators]}
     permission: programmer
     statement: |
       y = 1;
@@ -326,7 +323,6 @@ tests:
       value: 6
 
   - name: tick_map_literal_is_free
-    requires: {features: [maps]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -364,7 +360,6 @@ tests:
       value: 4
 
   - name: tick_first_last_markers_are_free
-    requires: {features: [index_extensions]}
     permission: programmer
     statement: |
       y = {1, 2, 3};
@@ -411,7 +406,6 @@ tests:
       value: 5
 
   - name: tick_map_index_assignment
-    requires: {features: [maps]}
     permission: programmer
     statement: |
       m = ["a" -> 1];
@@ -496,7 +490,6 @@ tests:
   # ===========================================================================
 
   - name: tick_builtin_call_without_args
-    requires: {builtins: [time]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -507,7 +500,6 @@ tests:
       value: 4
 
   - name: tick_builtin_call_with_args
-    requires: {builtins: [max]}
     description: The first argument's MAKE_SINGLETON_LIST ticks; later arguments do not.
     permission: programmer
     statement: |
@@ -520,7 +512,6 @@ tests:
       value: 8
 
   - name: tick_builtin_call_with_splice
-    requires: {builtins: [max]}
     permission: programmer
     statement: |
       y = {1, 2};
@@ -533,7 +524,6 @@ tests:
       value: 8
 
   - name: tick_nested_builtin_calls
-    requires: {builtins: [length, tostr]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -566,7 +556,6 @@ tests:
       value: [4, 5, 6, 4]
 
   - name: tick_pass_calls
-    requires: {builtins: [pass]}
     permission: programmer
     statement: |
       p = create($nothing);
@@ -679,7 +668,6 @@ tests:
       value: 7
 
   - name: tick_for_list_loop_with_index
-    requires: {features: [for_key_value]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -691,7 +679,6 @@ tests:
       value: 7
 
   - name: tick_for_map_loop
-    requires: {features: [maps, for_key_value]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -703,7 +690,6 @@ tests:
       value: 5
 
   - name: tick_for_string_loop
-    requires: {features: [string_collections]}
     permission: programmer
     statement: |
       a = ticks_left();
@@ -900,7 +886,6 @@ tests:
   # ===========================================================================
 
   - name: tick_exhaustion_stops_before_the_charging_opcode
-    requires: {features: [anonymous]}
     description: >
       With bg_ticks = 1000 the task spends 1 tick on `i = 0` and 4 per
       iteration (WHILE, ADD, PUT, PUT_PROP). After 249 iterations 3 ticks
@@ -937,7 +922,6 @@ tests:
         as: wizard
 
   - name: tick_exhaustion_extended_opcode_does_not_test_the_budget
-    requires: {features: [maps], builtins: [typeof]}
     description: >
       EOP_FOR_LIST tests the budget like an ordinary ticking opcode. With
       bg_ticks = 1001 the setup costs 30 ticks and each iteration 5 (FOR_LIST,

@@ -5,7 +5,7 @@ description: >
   eval'd program resumes after reload, and call_function returns eval's
   {1, value} to its caller.
 requires:
-  builtins: [create, recycle, add_property, delete_property, add_verb, set_verb_code, call_function, eval, callers, suspend, dump_database, raise]
+  builtins: [create, recycle, add_property, delete_property, add_verb, set_verb_code, call_function, eval, callers, suspend, dump_database]
   config: [managed_server]
 tests:
   - name: suspended_call_function_eval_checkpoint_roundtrip

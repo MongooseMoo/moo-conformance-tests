@@ -22,7 +22,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'respond_to({expr}, "call_shape_missing")'
     expect:
       error: E_TYPE

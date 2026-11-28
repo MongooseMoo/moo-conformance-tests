@@ -4,7 +4,6 @@ requires:
   config: [managed_server, posix_signals, server_dir, log_file]
 tests:
   - name: panic_{signal}_dump_can_be_loaded
-    requires: {builtins: [add_property]}
     table:
       rows: [[SIGHUP], [SIGILL], [SIGQUIT], [SIGSEGV], [SIGBUS]]
       columns: [signal]

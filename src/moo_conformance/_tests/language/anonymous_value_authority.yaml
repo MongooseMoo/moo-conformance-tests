@@ -53,7 +53,6 @@ tests:
         - 1
 
   - name: anon_queries_direct_index_and_map_range_endpoint
-    requires: {features: [maps]}
     permission: programmer
     statement: |
       parent = create($nothing);

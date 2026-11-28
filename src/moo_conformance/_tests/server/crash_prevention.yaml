@@ -2,7 +2,10 @@ name: crash_prevention
 description: Tests for scenarios that historically crashed MOO servers
 
 requires:
-  builtins: [add_property, delete_property, load_server_options, seconds_left, suspend, ticks_left]
+  builtins:
+    - add_property
+    - delete_property
+    - load_server_options
 
 setup:
   permission: wizard
@@ -30,7 +33,6 @@ tests:
       error: E_QUOTA
 
   - name: building_long_nested_map_does_not_crash
-    requires: {features: [maps]}
     description: "Building deeply nested maps should trigger E_QUOTA, not crash"
     permission: programmer
     statement: |

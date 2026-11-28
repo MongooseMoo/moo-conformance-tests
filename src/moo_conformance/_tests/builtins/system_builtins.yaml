@@ -6,7 +6,6 @@ requires:
 
 tests:
   - name: getenv_requires_wizard_perms
-    requires: {builtins: [typeof]}
     permission: programmer
     code: 'typeof(getenv("HOME"))'
     expect:
@@ -37,7 +36,6 @@ tests:
       error: E_TYPE
 
   - name: getenv_returns_string_for_existing_var
-    requires: {builtins: [typeof]}
     permission: wizard
     code: 'typeof(getenv("HOME"))'
     expect:

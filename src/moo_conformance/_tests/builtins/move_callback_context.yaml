@@ -1,7 +1,7 @@
 name: move_callback_context
 description: Movement callbacks retain parsed fields across suspension and distinguish driver permissions from callback ownership.
 requires:
-  builtins: [move, callers, caller_perms, add_property, add_verb, create, delete_property, delete_verb, recycle, set_verb_code, task_perms]
+  builtins: [move, callers, caller_perms]
 tests:
   - name: move_{privilege}_{continuation}_frame_chain
     permission: wizard
@@ -10,7 +10,7 @@ tests:
         - columns: [privilege, privileged]
           rows: [[wizard, 1], [programmer, 0]]
         - columns: [continuation, pause]
-          rows: [[immediate, ""], [resumed, "suspend(0);", {requires: {builtins: [suspend]}}]]
+          rows: [[immediate, ""], [resumed, "suspend(0);"]]
     setup:
       code: |
         rec = create($nothing);

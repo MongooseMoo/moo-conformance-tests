@@ -9,8 +9,20 @@ description: >
   next line still completes.
 
 requires:
-  builtins: [add_property, delete_property, add_verb, delete_verb, verb_info, set_verb_info, verb_args, set_verb_args, verb_code, set_verb_code, connection_info, read, notify, tostr]
-  features: [maps]
+  builtins:
+    - add_property
+    - delete_property
+    - add_verb
+    - delete_verb
+    - verb_info
+    - set_verb_info
+    - verb_args
+    - set_verb_args
+    - verb_code
+    - set_verb_code
+    - connection_info
+    - read
+    - notify
 
 tests:
   - name: proxy_prelude_after_delay_reaches_read_login

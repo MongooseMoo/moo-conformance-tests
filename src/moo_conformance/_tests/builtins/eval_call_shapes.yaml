@@ -2,7 +2,8 @@ name: eval_call_shapes
 description: Call-shape coverage for eval() varargs.
 
 requires:
-  builtins: [eval, eval/2]
+  builtins:
+    - eval
 
 tests:
   - name: eval_two_string_arguments
@@ -21,7 +22,7 @@ tests:
         - [obj, "#0"]
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'eval("return 1;", {expr})'
     expect:
       error: E_TYPE

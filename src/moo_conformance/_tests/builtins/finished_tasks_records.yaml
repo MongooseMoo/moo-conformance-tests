@@ -17,13 +17,11 @@ teardown:
     delete_property($server_options, "finished_tasks_limit");
 tests:
   - name: declared_default_limit
-    requires: {builtins: [server_version]}
     code: server_version("options/SAVE_FINISHED_TASKS")
     expect:
       value: 15
 
   - name: record_keys_and_types
-    requires: {features: [maps], builtins: [length, mapkeys, sort, typeof]}
     permission: wizard
     statement: |
       ft = finished_tasks();
@@ -39,7 +37,6 @@ tests:
       error: E_PERM
 
   - name: resumed_run_describes_suspended_activation
-    requires: {features: [maps], builtins: [add_verb, create, recycle, set_verb_code, suspend]}
     permission: wizard
     steps:
       - run: create($nothing)
@@ -66,7 +63,6 @@ tests:
       - run: recycle({obj})
 
   - name: forked_task_runs_are_background
-    requires: {features: [maps], builtins: [add_verb, create, recycle, set_verb_code, suspend]}
     permission: wizard
     steps:
       - run: create($nothing)
@@ -100,7 +96,6 @@ tests:
       - run: recycle({obj})
 
   - name: limit_trims_to_newest
-    requires: {builtins: [length]}
     permission: wizard
     steps:
       - run: |

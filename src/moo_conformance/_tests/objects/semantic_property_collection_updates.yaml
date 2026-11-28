@@ -3,7 +3,7 @@
 name: semantic_property_collection_updates
 description: Collection writeback through property slots preserves saved values and other holders; failures preserve clear state.
 requires:
-  builtins: [create, recycle, add_property, equal, is_clear_property, typeof]
+  builtins: [create, recycle, add_property, equal, is_clear_property]
 tests:
   - name: defining_slot_list_index
     description: "list index through a defining slot; observe writeback, alias isolation and clear state."
@@ -138,7 +138,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_map_replace
-    requires: {features: [maps]}
     description: "map replace through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -161,7 +160,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_map_insert
-    requires: {features: [maps]}
     description: "map insert through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -184,7 +182,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_map_nested_map
-    requires: {features: [maps]}
     description: "map nested map through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -207,7 +204,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_map_nested_list
-    requires: {features: [maps]}
     description: "map nested list through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -230,7 +226,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_list_nested_map
-    requires: {features: [maps]}
     description: "list nested map through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -341,7 +336,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_list_nested_string
-    requires: {features: [bitwise_operators]}
     description: "list nested string through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -364,7 +358,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_map_nested_string
-    requires: {features: [maps]}
     description: "map nested string through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -387,7 +380,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: defining_slot_mixed_three_levels
-    requires: {features: [maps]}
     description: "mixed three levels through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -453,7 +445,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: defining_slot_reject_string_wide_replacement
-    requires: {features: [unicode]}
     description: "reject string wide replacement through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -498,7 +489,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: defining_slot_reject_map_collection_key
-    requires: {features: [maps]}
     description: "reject map collection key through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -521,7 +511,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: defining_slot_reject_missing_intermediate_map_key
-    requires: {features: [maps]}
     description: "reject missing intermediate map key through a defining slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -676,7 +665,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_map_replace
-    requires: {features: [maps]}
     description: "map replace through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -699,7 +687,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_map_insert
-    requires: {features: [maps]}
     description: "map insert through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -722,7 +709,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_map_nested_map
-    requires: {features: [maps]}
     description: "map nested map through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -745,7 +731,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_map_nested_list
-    requires: {features: [maps]}
     description: "map nested list through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -768,7 +753,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_list_nested_map
-    requires: {features: [maps]}
     description: "list nested map through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -879,7 +863,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_list_nested_string
-    requires: {features: [bitwise_operators]}
     description: "list nested string through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -902,7 +885,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_map_nested_string
-    requires: {features: [maps]}
     description: "map nested string through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -925,7 +907,6 @@ tests:
       value: [1,"ok",1,1,1,1,0]
 
   - name: clear_inherited_slot_mixed_three_levels
-    requires: {features: [maps]}
     description: "mixed three levels through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -992,7 +973,6 @@ tests:
       value: [1,"E_TYPE",1,1,1,1,1]
 
   - name: clear_inherited_slot_reject_string_wide_replacement
-    requires: {features: [bitwise_operators, unicode]}
     description: "reject string wide replacement through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1037,7 +1017,6 @@ tests:
       value: [1,"E_TYPE",1,1,1,1,1]
 
   - name: clear_inherited_slot_reject_map_collection_key
-    requires: {features: [maps]}
     description: "reject map collection key through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1060,7 +1039,6 @@ tests:
       value: [1,"E_TYPE",1,1,1,1,1]
 
   - name: clear_inherited_slot_reject_missing_intermediate_map_key
-    requires: {features: [maps]}
     description: "reject missing intermediate map key through a clear inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1215,7 +1193,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_map_replace
-    requires: {features: [maps]}
     description: "map replace through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1238,7 +1215,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_map_insert
-    requires: {features: [maps]}
     description: "map insert through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1261,7 +1237,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_map_nested_map
-    requires: {features: [maps]}
     description: "map nested map through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1284,7 +1259,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_map_nested_list
-    requires: {features: [maps]}
     description: "map nested list through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1307,7 +1281,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_list_nested_map
-    requires: {features: [maps]}
     description: "list nested map through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1418,7 +1391,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_list_nested_string
-    requires: {features: [bitwise_operators]}
     description: "list nested string through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1441,7 +1413,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_map_nested_string
-    requires: {features: [maps]}
     description: "map nested string through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1464,7 +1435,6 @@ tests:
       value: [0,"ok",1,1,1,1,0]
 
   - name: explicit_inherited_slot_mixed_three_levels
-    requires: {features: [maps]}
     description: "mixed three levels through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1531,7 +1501,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: explicit_inherited_slot_reject_string_wide_replacement
-    requires: {features: [bitwise_operators, unicode]}
     description: "reject string wide replacement through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1576,7 +1545,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: explicit_inherited_slot_reject_map_collection_key
-    requires: {features: [maps]}
     description: "reject map collection key through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |
@@ -1599,7 +1567,6 @@ tests:
       value: [0,"E_TYPE",1,1,1,1,0]
 
   - name: explicit_inherited_slot_reject_missing_intermediate_map_key
-    requires: {features: [maps]}
     description: "reject missing intermediate map key through a explicit inherited slot; observe writeback, alias isolation and clear state."
     permission: wizard
     statement: |

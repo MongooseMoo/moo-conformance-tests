@@ -1,8 +1,7 @@
 name: waif_index_callback_context
 description: Both WAIF read opcodes and the setter preserve nested frames, argument values, and suspension continuations.
 requires:
-  builtins: [new_waif, add_property, add_verb, caller_perms, callers, create, delete_property, recycle, set_verb_code, task_perms]
-  features: [waifs]
+  builtins: [new_waif]
 tests:
   - name: waif_{operation}_{continuation}_callback_context
     permission: wizard
@@ -15,7 +14,7 @@ tests:
             - [nested_write, 'result = (w[\"key\"][1] = 9);', '{"_index", "_set_index"}', '{{"key"}, {"key", {9, 2}}}', this, w, "9"]
             - [scalar_setter, 'result = (w[\"key\"] = 42);', '{"_set_index"}', '{{"key", 42}}', "17", "17", "42"]
         - columns: [continuation, pause]
-          rows: [[immediate, ""], [resumed, "suspend(0);", {requires: {builtins: [suspend]}}]]
+          rows: [[immediate, ""], [resumed, "suspend(0);"]]
     setup:
       code: |
         rec = create($nothing);

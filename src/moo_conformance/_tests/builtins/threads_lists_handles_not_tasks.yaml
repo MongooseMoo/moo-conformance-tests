@@ -10,7 +10,6 @@ requires:
 
 tests:
   - name: threads_omits_running_task
-    requires: {builtins: [task_id]}
     description: The running eval task itself is not listed by threads().
     permission: wizard
     statement: |
@@ -19,7 +18,6 @@ tests:
       value: 0
 
   - name: threads_omits_queued_forked_task
-    requires: {builtins: [kill_task]}
     description: A forked task waiting in the queue is not listed by threads().
     permission: wizard
     statement: |
@@ -32,7 +30,6 @@ tests:
       value: 0
 
   - name: threads_omits_suspended_task
-    requires: {builtins: [kill_task, suspend]}
     description: A task suspended with suspend() is not listed by threads().
     permission: wizard
     statement: |

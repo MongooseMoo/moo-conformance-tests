@@ -3,7 +3,6 @@ description: Rebuilds the nested-WAIF fixture from its pinned Toast startup reci
 server_db: RecipePendingWaifNestedTopology.db
 requires:
   config: [managed_server, server_dir, server_db_dir]
-  features: [waifs, toast_db_format]
 tests:
   - name: nested_waif_recipe_output_matches_checked_in_fixture_bytes
     steps:

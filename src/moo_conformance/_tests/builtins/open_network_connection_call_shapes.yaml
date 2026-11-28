@@ -2,8 +2,9 @@ name: open_network_connection_call_shapes
 description: Map-options call-shape coverage for open_network_connection().
 
 requires:
-  builtins: [listeners, open_network_connection]
-  features: [maps]
+  builtins:
+    - listeners
+    - open_network_connection
 
 tests:
   - name: open_network_connection_disabled_three_args_accepts_options_map
@@ -14,7 +15,6 @@ tests:
       error: E_PERM
 
   - name: open_network_connection_enabled_three_args_accepts_options_map
-    requires: {builtins: [typeof]}
     description: Exercises the options-map form only when the managed listener is reachable.
     permission: wizard
     skip_if: not feature.connectable_listener_port

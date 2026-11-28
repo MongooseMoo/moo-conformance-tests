@@ -15,8 +15,9 @@ name: generated_builtin_signature_mapkeys
 description: Generated conformance tests for mapkeys() builtin signature, derived
   from Toast source.
 requires:
-  builtins: [function_info, mapkeys]
-  features: [maps]
+  builtins:
+  - function_info
+  - mapkeys
 tests:
 - name: mapkeys_function_info_signature_matches_source
   permission: wizard

@@ -17,7 +17,6 @@ requires:
 
 tests:
   - name: pcre_cache_stats_counts_hits_per_pattern_and_case
-    requires: {builtins: [length]}
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -49,7 +48,6 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: pcre_cache_stats_full_cache_evicts_fewest_hits
-    requires: {builtins: [length, tostr]}
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -68,7 +66,6 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: pcre_cache_stats_failed_compile_still_evicts_on_full_cache
-    requires: {builtins: [length, tostr]}
     steps:
       - restart_server: {reset_db: true}
       - run: |

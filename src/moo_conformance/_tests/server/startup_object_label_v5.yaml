@@ -5,8 +5,11 @@ description: >
   V5MismatchedLabel.db is labelled #9.
 server_db: V5MismatchedLabel.db
 requires:
-  config: [managed_server, server_dir, log_file, server_db_dir]
-  features: [toast_db_format]
+  config:
+    - managed_server
+    - server_dir
+    - log_file
+    - server_db_dir
 tests:
   - name: mismatched_label_loads_at_record_position
     steps:

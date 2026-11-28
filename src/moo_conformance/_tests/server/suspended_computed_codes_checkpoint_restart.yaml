@@ -8,7 +8,14 @@ description: >
   (`except (c, E_PERM)`), where `c` is a variable. The evaluated codes are part
   of the suspended task's saved state.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, suspend, add_property, delete_property, recycle, create, length, properties, valid]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - suspend
+    - add_property
+    - delete_property
+    - recycle
   config: [managed_server]
 tests:
   - name: suspended_computed_code_handlers_catch_after_checkpoint_restart

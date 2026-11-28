@@ -1,7 +1,6 @@
 name: objects::chparents_type_precedence
 requires:
   builtins: [chparents, create, parents, recycle]
-  features: [multiple_inheritance]
 tests:
   - name: chparents_type_precedence_before_self_parent
     description: A non-object after a self-parent raises E_TYPE and leaves the parents unchanged.

@@ -2,7 +2,6 @@ name: signals_shutdown
 description: INT and TERM take Toast's graceful shutdown path and persist current state.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file]
-  builtins: [add_property, add_verb, delete_verb, set_verb_code]
 tests:
   - name: graceful_{signal}_persists_without_user_signal_hook
     table:

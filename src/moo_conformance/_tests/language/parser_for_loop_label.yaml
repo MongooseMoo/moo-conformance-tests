@@ -1,19 +1,15 @@
 name: parser_for_loop_label
 description: A for loop takes no label; its grammar is "for ID in" or "for ID, ID in", so a name before the loop variables is a syntax error, while while loops do take an optional label
-requires:
-  builtins: [eval]
 tests:
   - name: labeled_range_for_rejected
     code: 'eval("for acc z in [1..3] endfor return 1;")'
     expect:
       value: [0, ["Line 1:  syntax error"]]
   - name: labeled_collection_for_rejected
-    requires: {features: [for_key_value]}
     code: 'eval("for acc z in ({1}) endfor return 1;")'
     expect:
       value: [0, ["Line 1:  syntax error"]]
   - name: labeled_two_variable_for_rejected
-    requires: {features: [for_key_value]}
     code: 'eval("for acc z, k in ({1}) endfor return 1;")'
     expect:
       value: [0, ["Line 1:  syntax error"]]

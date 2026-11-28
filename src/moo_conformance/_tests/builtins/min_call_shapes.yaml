@@ -27,7 +27,7 @@ tests:
         - [str, 'min(1, "x")']
         - [err, "min(1, E_ARGS)"]
         - [list, "min(1, {})"]
-        - [map, "min(1, [1 -> 2])", {requires: {features: [maps]}}]
+        - [map, "min(1, [1 -> 2])"]
     code: "{expr}"
     expect:
       error: E_TYPE
@@ -41,7 +41,7 @@ tests:
         - [str, 'min(1.5, "x")']
         - [err, "min(1.5, E_ARGS)"]
         - [list, "min(1.5, {})"]
-        - [map, "min(1.5, [1 -> 2])", {requires: {features: [maps]}}]
+        - [map, "min(1.5, [1 -> 2])"]
     code: "{expr}"
     expect:
       error: E_TYPE

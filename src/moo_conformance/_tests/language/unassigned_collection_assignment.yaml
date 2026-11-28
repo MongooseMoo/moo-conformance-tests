@@ -30,7 +30,6 @@ tests:
       value: E_VARNF
 
   - name: unassigned_index_assignment_with_bad_index_raises_varnf
-    requires: {features: [bitwise_operators]}
     description: The index would raise E_TYPE; the base is read first
     statement: |
       return `y[~""] = 1 ! ANY';
@@ -107,7 +106,6 @@ tests:
       value: E_VARNF
 
   - name: unassigned_range_assignment_caret_to_dollar
-    requires: {features: [index_extensions]}
     statement: |
       return `y[^..$] = {1} ! ANY';
     expect:

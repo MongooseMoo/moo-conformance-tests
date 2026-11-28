@@ -3,8 +3,20 @@ description: >-
   Pinned-Toast authority for ANON references exposed through task and
   error-stack introspection.
 requires:
-  builtins: [add_property, add_verb, callers, create, kill_task, queued_tasks, recycle, set_verb_code, suspend, task_stack, toliteral, typeof, valid]
-  features: [anonymous]
+  builtins:
+    - add_property
+    - add_verb
+    - callers
+    - create
+    - kill_task
+    - queued_tasks
+    - recycle
+    - set_verb_code
+    - suspend
+    - task_stack
+    - toliteral
+    - typeof
+    - valid
 
 tests:
   - name: callers_preserves_owner_and_wizard_but_redacts_other_viewer

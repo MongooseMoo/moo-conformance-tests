@@ -17,7 +17,6 @@ requires:
     - verb_code
 tests:
   - name: colon_property_reads_prefixed_property_of_waif_class
-    requires: {features: [waifs]}
     permission: wizard
     statement: |
       class = create($waif);
@@ -29,7 +28,6 @@ tests:
       value: [5, 5]
 
   - name: colon_property_assignment_writes_prefixed_property
-    requires: {features: [waifs]}
     permission: wizard
     statement: |
       class = create($waif);
@@ -42,7 +40,6 @@ tests:
       value: [7, 7, 7]
 
   - name: colon_property_on_waif_value_prepends_a_second_colon
-    requires: {features: [waifs]}
     permission: wizard
     statement: |
       class = create($waif);
@@ -80,7 +77,6 @@ tests:
       value: [E_TYPE, E_TYPE]
 
   - name: colon_property_separate_tokens
-    requires: {features: [waifs]}
     permission: wizard
     statement: |
       class = create($waif);
@@ -127,7 +123,6 @@ tests:
       value: [[1, 4], [1, 5]]
 
   - name: high_byte_ends_program_text
-    requires: {features: [unicode]}
     permission: wizard
     statement: |
       return {eval("x = 1; " + chr(195, 169) + " = 2; return x;"),
@@ -140,7 +135,6 @@ tests:
       value: [[1, 0], [1, 5], [1, 0], [1, 0], [1, 6], [1, 8]]
 
   - name: high_byte_inside_expression_is_end_of_input
-    requires: {features: [unicode]}
     permission: wizard
     statement: |
       return eval("return 1 +" + chr(200) + " 2;");
@@ -148,7 +142,6 @@ tests:
       value: [0, ["Line 1:  syntax error"]]
 
   - name: high_byte_ends_program_on_later_line
-    requires: {features: [unicode]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -162,7 +155,6 @@ tests:
       value: [["Line 2:  syntax error"], [], ["x = 1;", "return x;"], 1]
 
   - name: high_byte_kept_in_string_and_comment
-    requires: {features: [unicode]}
     permission: wizard
     statement: |
       s = eval("return \"a" + chr(195, 169) + "b\";");

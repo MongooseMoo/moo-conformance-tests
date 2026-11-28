@@ -15,7 +15,7 @@ tests:
         - [float, "valid(1.5)"]
         - [str, 'valid("x")']
         - [err, "valid(E_ARGS)"]
-        - [map, "valid([1 -> 2])", {requires: {features: [maps]}}]
+        - [map, "valid([1 -> 2])"]
     code: "{expr}"
     expect:
       error: E_TYPE

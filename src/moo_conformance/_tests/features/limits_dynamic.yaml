@@ -1,8 +1,6 @@
 name: limits_dynamic
 description: Dynamic limit tests using runtime server-option updates (ported from Ruby)
 
-requires:
-  builtins: [add_property, delete_property, load_server_options, raise, setadd, value_bytes]
 tests:
   - name: setadd_checks_list_max_value_bytes
     description: Ported from test_limits.rb - verifies setadd respects max_list_value_bytes

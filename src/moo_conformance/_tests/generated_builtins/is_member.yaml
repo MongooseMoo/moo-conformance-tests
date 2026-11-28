@@ -41,7 +41,6 @@ tests:
   expect:
     error: E_ARGS
 - name: is_member_arg_3_rejects_wrong_type
-  requires: {builtins: [is_member/3]}
   permission: wizard
   code: is_member(1, 1, "x")
   expect:

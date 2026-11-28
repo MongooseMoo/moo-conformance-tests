@@ -51,7 +51,6 @@ tests:
   expect:
     error: E_TYPE
 - name: move_arg_3_rejects_wrong_type
-  requires: {builtins: [move/3]}
   permission: wizard
   code: 'move(#0, #0, "x")'
   expect:

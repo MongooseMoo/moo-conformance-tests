@@ -7,7 +7,16 @@ description: >
   evaluated before the protected body runs and are held by the suspended
   frame, so the checkpointed task must carry them across the restart.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, add_verb, set_verb_code, recycle, suspend, create, length, properties, valid]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - add_property
+    - delete_property
+    - add_verb
+    - set_verb_code
+    - recycle
+    - suspend
   config: [managed_server]
 tests:
   - name: suspended_try_computed_codes_resume_after_checkpoint_restart

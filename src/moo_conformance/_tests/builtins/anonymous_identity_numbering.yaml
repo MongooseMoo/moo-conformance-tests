@@ -5,11 +5,9 @@ description: >
   later create() take an existing anonymous object's identity.
 requires:
   builtins: [create, recycle, reset_max_object, valid, max_object]
-  features: [anonymous]
 
 tests:
   - name: anonymous_create_takes_no_object_number
-    requires: {builtins: [toint]}
     permission: wizard
     statement: |
       a = create($nothing);
@@ -23,7 +21,6 @@ tests:
       value: [1, 1]
 
   - name: anonymous_created_after_reset_is_a_new_object
-    requires: {builtins: [add_property]}
     permission: wizard
     statement: |
       k = create($nothing);

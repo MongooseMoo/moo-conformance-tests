@@ -3,7 +3,17 @@ description: >
   recreate() accepts an object number that was recycled before a checkpoint and
   read back from that checkpoint as a recycled slot after a restart.
 requires:
-  builtins: [create, recycle, recreate, valid, parent, children, max_object, dump_database, add_property, delete_property, typeof]
+  builtins:
+    - create
+    - recycle
+    - recreate
+    - valid
+    - parent
+    - children
+    - max_object
+    - dump_database
+    - add_property
+    - delete_property
   config: [managed_server]
 tests:
   - name: recreate_reuses_slot_recycled_before_checkpoint

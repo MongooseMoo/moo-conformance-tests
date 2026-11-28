@@ -655,7 +655,7 @@ def main() -> int:
         check_names = False
         check_content = False
 
-    ignored_keys = DEFAULT_IGNORED_KEYS
+    ignored_keys: tuple[str, ...] = DEFAULT_IGNORED_KEYS
     if args.include_description:
         ignored_keys = tuple(key for key in DEFAULT_IGNORED_KEYS if key != "description")
 

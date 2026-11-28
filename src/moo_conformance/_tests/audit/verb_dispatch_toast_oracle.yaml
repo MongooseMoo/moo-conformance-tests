@@ -186,7 +186,6 @@ tests:
       value: parent
 
   - name: audit_pass_skips_non_executable_shadowing_verb
-    requires: {builtins: [pass]}
     description: >
       pass() resolves the parent verb the same way call dispatch does: a
       non-executable same-named verb on an intermediate ancestor does not
@@ -267,7 +266,6 @@ tests:
         as: wizard
 
   - name: audit_pass_preserves_command_variables
-    requires: {builtins: [move, notify, notify/4, pass]}
     description: pass() preserves command parsing variables when delegating to an inherited command verb.
     steps:
       - run: |
@@ -303,7 +301,6 @@ tests:
         as: wizard
 
   - name: audit_caller_perms_top_level_command_is_nothing
-    requires: {builtins: [notify, toliteral]}
     description: A parser-dispatched top-level command verb has no caller permissions object.
     steps:
       - run: |
@@ -322,7 +319,6 @@ tests:
         as: wizard
 
   - name: audit_callers_top_level_command_is_empty
-    requires: {builtins: [notify, toliteral]}
     description: A parser-dispatched top-level command verb sees no MOO caller frames.
     steps:
       - run: |
@@ -341,7 +337,6 @@ tests:
         as: wizard
 
   - name: audit_call_function_callers_has_no_extra_builtin_frame
-    requires: {builtins: [length]}
     description: call_function("callers") reports the same frames as direct callers().
     steps:
       - run: |
@@ -367,7 +362,6 @@ tests:
         as: wizard
 
   - name: audit_set_task_perms_uses_current_programmer_not_player
-    requires: {builtins: [add_property, delete_property, set_task_perms, task_perms]}
     description: set_task_perms compares the target to the running verb owner, not the connected player.
     steps:
       - run: |
@@ -395,7 +389,6 @@ tests:
         as: wizard
 
   - name: audit_diamond_inheritance_resolution
-    requires: {features: [multiple_inheritance]}
     description: Multi-parent verb lookup follows Toast's parent order.
     permission: wizard
     statement: |
@@ -415,7 +408,6 @@ tests:
       value: left
 
   - name: audit_pass_parent_search_order
-    requires: {features: [multiple_inheritance], builtins: [pass]}
     description: pass() in a multi-parent child continues through Toast's parent search order.
     permission: wizard
     statement: |
@@ -437,7 +429,6 @@ tests:
       value: left
 
   - name: audit_callable_and_pass_search_first_parent_ancestry
-    requires: {features: [multiple_inheritance], builtins: [pass]}
     description: A callable verb on the first parent's parent takes precedence over one on the second parent.
     permission: wizard
     statement: |
@@ -469,7 +460,6 @@ tests:
       value: [deep, right, deep, right]
 
   - name: audit_command_context_nested_call
-    requires: {features: [anonymous], builtins: [move, notify, notify/4]}
     description: Nested verb calls from command-dispatched verbs inherit command variables.
     steps:
       - run: |

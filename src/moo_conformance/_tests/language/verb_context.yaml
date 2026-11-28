@@ -52,7 +52,6 @@ tests:
   # ===========================================================================
 
   - name: nested_verb_inherits_dobj
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access dobj
     setup:
       code: |
@@ -69,7 +68,6 @@ tests:
       code: "recycle(o);"
 
   - name: nested_verb_inherits_iobj
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access iobj
     setup:
       code: |
@@ -86,7 +84,6 @@ tests:
       code: "recycle(o);"
 
   - name: nested_verb_inherits_dobjstr
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access dobjstr
     setup:
       code: |
@@ -102,7 +99,6 @@ tests:
       code: "recycle(o);"
 
   - name: nested_verb_inherits_iobjstr
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access iobjstr
     setup:
       code: |
@@ -118,7 +114,6 @@ tests:
       code: "recycle(o);"
 
   - name: nested_verb_inherits_argstr
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access argstr
     setup:
       code: |
@@ -134,7 +129,6 @@ tests:
       code: "recycle(o);"
 
   - name: nested_verb_inherits_prepstr
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: A verb called from another verb can access prepstr
     setup:
       code: |
@@ -157,7 +151,6 @@ tests:
   # (which is #-1 in non-command context), NOT raise E_VARNF.
 
   - name: scatter_with_dobj_as_implicit_default
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: Scatter ?dobj keeps dobj value when element is missing
     setup:
       code: |
@@ -175,7 +168,6 @@ tests:
       code: "recycle(o);"
 
   - name: scatter_with_iobj_as_implicit_default
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: Scatter ?iobj keeps iobj value when element is missing
     setup:
       code: |
@@ -199,7 +191,6 @@ tests:
   # the inner verb should still see the command context variables.
 
   - name: command_verb_context_propagates_to_nested_call
-    requires: {builtins: [add_verb, create, move, notify, notify/4, recycle, set_verb_code]}
     description: Nested verb call from command-dispatched verb inherits command variables
     steps:
       - run: |

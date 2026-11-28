@@ -1,11 +1,8 @@
 name: parser_depth_boundary
 description: Representative generated source accepts 256 nested constructs
 
-requires:
-  builtins: [add_verb, create, recycle, set_verb_code]
 tests:
   - name: unary_parentheses_list_map
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -32,7 +29,6 @@ tests:
       value: [[], [], [], []]
 
   - name: power_assignment_postfix
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       o = create($nothing);

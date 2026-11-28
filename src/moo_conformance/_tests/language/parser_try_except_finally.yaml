@@ -1,7 +1,5 @@
 name: parser_try_except_finally
 description: MOO's grammar has try/except/endtry and try/finally/endtry but no form that combines except clauses with a finally clause
-requires:
-  builtins: [eval]
 tests:
   - name: except_then_finally_rejected
     code: 'eval("try return 1 / 0; except (ANY) return 0; finally return 1; endtry")'

@@ -8,12 +8,10 @@ description: >
   assignment.
 tests:
 - name: except_string_code_matches_raised_string
-  requires: {builtins: [raise]}
   statement: "try\n  raise(\"E_CUSTOM\");\nexcept e (\"E_CUSTOM\")\n  return e[1];\nendtry\n"
   expect:
     value: E_CUSTOM
 - name: except_without_variable_string_code
-  requires: {builtins: [raise]}
   statement: "try\n  raise(\"E_FUSE\");\nexcept (\"E_FUSE\")\n  return \"caught\";\nendtry\n"
   expect:
     value: caught
@@ -26,7 +24,6 @@ tests:
   expect:
     value: 5
 - name: catch_non_error_code
-  requires: {builtins: [raise]}
   statement: "return `raise(1) ! 1 => \"caught\"';\n"
   expect:
     value: caught
@@ -35,7 +32,6 @@ tests:
   expect:
     value: [[1, 2], [1, 2]]
 - name: chained_assignment_to_true_compiles_as_toast
-  requires: {builtins: [eval]}
   statement: "return eval(\"x = true = {}; return x;\");\n"
   expect:
     value: [1, []]

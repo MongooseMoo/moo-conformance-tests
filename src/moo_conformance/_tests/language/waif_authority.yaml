@@ -1,8 +1,18 @@
 name: waif_authority
 description: Toast-authoritative primitive semantics for lightweight objects.
 requires:
-  builtins: [add_property, add_verb, create, mapkeys, new_waif, recycle, set_verb_code, sort, toliteral, tostr, typeof]
-  features: [waifs]
+  builtins:
+    - add_property
+    - add_verb
+    - create
+    - mapkeys
+    - new_waif
+    - recycle
+    - set_verb_code
+    - sort
+    - toliteral
+    - tostr
+    - typeof
 tests:
   - name: waif_is_false
     statement: |
@@ -61,7 +71,6 @@ tests:
       value: [0, 1, 0, 1, E_TYPE]
 
   - name: waifs_are_reference_identity_map_keys
-    requires: {features: [maps], builtins: [length]}
     statement: |
       class = create($waif);
       first = class:new();
@@ -119,7 +128,6 @@ tests:
       value: [1, 42, 42]
 
   - name: waif_rejects_direct_and_collection_recursion
-    requires: {features: [maps]}
     statement: |
       class = create($waif);
       add_property(class, ":value", 0, {player, ""});

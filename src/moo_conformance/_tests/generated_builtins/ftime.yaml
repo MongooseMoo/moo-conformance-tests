@@ -34,13 +34,11 @@ tests:
   expect:
     error: E_ARGS
 - name: ftime_arg_1_rejects_wrong_type
-  requires: {builtins: [ftime/1]}
   permission: wizard
   code: ftime("x")
   expect:
     error: E_TYPE
 - name: ftime_runtime_outcome_matches_inferred_types
-  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = ftime();\n  return typeof(result) == FLOAT;\nexcept\
     \ e (ANY)\n  return 0;\nendtry\n"

@@ -1,7 +1,5 @@
 name: parser_splice_operand
 description: A splice prefixes an argument entry and cannot be a binary operand
-requires:
-  builtins: [eval]
 tests:
   - name: numeric_division_splice_rejected
     code: 'eval("return {1/@{}};")'
@@ -12,7 +10,6 @@ tests:
     expect:
       value: [0, ["Line 1:  syntax error"]]
   - name: list_and_call_splices_remain_valid
-    requires: {builtins: [length]}
     code: 'eval("return {length(@{{1}}), @{2, 3}};")'
     expect:
       value: [1, [1, 2, 3]]

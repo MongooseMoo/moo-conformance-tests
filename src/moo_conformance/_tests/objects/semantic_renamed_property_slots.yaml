@@ -3,7 +3,7 @@
 name: semantic_renamed_property_slots
 description: Rename a definition with live inherited slots before a second mutation and observe values and metadata.
 requires:
-  builtins: [create, recycle, add_property, set_property_info, property_info, properties, delete_property, clear_property, is_clear_property, chparent, valid]
+  builtins: [create, recycle, add_property, set_property_info, property_info, properties, delete_property, clear_property, is_clear_property, chparent]
 tests:
   - name: clear_child_rename_twice
     description: "rename twice after renaming a definition; observe a clear child."
@@ -531,7 +531,6 @@ tests:
       value: [10,[10,1,"E_PROPNF"],[70,1,10]]
 
   - name: clear_child_detach_after_rename
-    requires: {features: [maps]}
     description: "detach after rename after renaming a definition; observe a clear child."
     permission: wizard
     statement: |
@@ -1132,7 +1131,6 @@ tests:
       value: [40,[40,0,"E_PROPNF"],[40,0,10]]
 
   - name: overridden_child_detach_after_rename
-    requires: {features: [maps]}
     description: "detach after rename after renaming a definition; observe a overridden child."
     permission: wizard
     statement: |
@@ -1733,7 +1731,6 @@ tests:
       value: [40,[40,1,"E_PROPNF"],[40,1,10]]
 
   - name: clear_grandchild_of_override_detach_after_rename
-    requires: {features: [maps]}
     description: "detach after rename after renaming a definition; observe a clear grandchild of override."
     permission: wizard
     statement: |

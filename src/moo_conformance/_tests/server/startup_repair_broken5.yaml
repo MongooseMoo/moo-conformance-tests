@@ -2,8 +2,11 @@ name: startup_repair_broken5
 description: Repairs bottom-up inconsistencies from ToastStunt's Broken5 canned DB.
 server_db: Broken5.db
 requires:
-  config: [managed_server, server_dir, log_file, server_db_dir]
-  features: [toast_db_format]
+  config:
+    - managed_server
+    - server_dir
+    - log_file
+    - server_db_dir
 tests:
   - name: bottom_up_inconsistencies_are_reported
     steps:

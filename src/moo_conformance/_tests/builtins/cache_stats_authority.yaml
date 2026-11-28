@@ -1,8 +1,6 @@
 name: cache_stats_authority
 description: Cache-stat observation and logging require wizard authority
 
-requires:
-  builtins: [log_cache_stats, verb_cache_stats]
 tests:
   - name: programmer_denied
     permission: programmer
@@ -13,7 +11,6 @@ tests:
       value: [E_PERM, E_PERM]
 
   - name: wizard_allowed
-    requires: {builtins: [typeof]}
     permission: wizard
     statement: |
       return {typeof(verb_cache_stats()) == LIST, log_cache_stats()};

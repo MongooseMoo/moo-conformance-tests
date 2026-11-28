@@ -16,8 +16,8 @@ tests:
         - [obj, "#999999", E_INVARG]
         - [str, '"x"', E_TYPE]
         - [err, "E_ARGS", E_TYPE]
-        - [list, "{#999999}", E_INVARG, {requires: {features: [multiple_inheritance]}}]
-        - [map, "[1 -> 2]", E_TYPE, {requires: {features: [maps]}}]
+        - [list, "{#999999}", E_INVARG]
+        - [map, "[1 -> 2]", E_TYPE]
     code: "create({expr})"
     expect:
       error: "{error}"
@@ -32,16 +32,16 @@ tests:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg_kind, arg_expr]
           rows:
-            - [int, "1", {requires: {features: [anonymous]}}]
+            - [int, "1"]
             - [float, "1.5"]
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg_expr})"
     expect:
       error: E_TYPE
@@ -59,7 +59,7 @@ tests:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg_expr})"
     expect:
       error: E_TYPE
@@ -71,18 +71,17 @@ tests:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg_kind, arg_expr]
           rows:
-            - [int, "1", {requires: {features: [anonymous]}}]
+            - [int, "1"]
             - [obj, "#0"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
+            - [list, "{}"]
     code: "create({parent_expr}, {arg_expr})"
     expect:
       error: E_INVARG
 
   - name: create_three_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}
-    requires: {features: [anonymous], builtins: [create/3]}
     permission: wizard
     table:
       product:
@@ -92,7 +91,7 @@ tests:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg2_kind, arg2_expr]
           rows:
             - [int, "1"]
@@ -100,8 +99,8 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
@@ -109,27 +108,26 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg2_expr}, {arg3_expr})"
     expect:
       error: E_TYPE
 
   - name: create_three_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}
-    requires: {features: [anonymous], builtins: [create/3]}
     permission: wizard
     table:
       product:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg2_kind, arg2_expr]
           rows:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
@@ -137,26 +135,24 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg2_expr}, {arg3_expr})"
     expect:
       error: E_TYPE
 
   - name: create_three_args_invalid_parent_int_second_valid_third_{parent_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/3]}
     permission: wizard
     table:
       columns: [parent_kind, parent_expr]
       rows:
         - [obj, "#999999"]
-        - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+        - [list, "{#999999}"]
     code: "create({parent_expr}, 1, {})"
     expect:
       error: E_INVARG
 
   - name: create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}
-    requires: {features: [anonymous], builtins: [create/3]}
     permission: wizard
     table:
       product:
@@ -171,25 +167,23 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, 1, {arg3_expr})"
     expect:
       error: E_TYPE
 
   - name: create_three_args_invalid_parent_list_second_valid_third_{parent_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/3]}
     permission: wizard
     table:
       columns: [parent_kind, parent_expr]
       rows:
         - [obj, "#999999"]
-        - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+        - [list, "{#999999}"]
     code: "create({parent_expr}, {}, 1)"
     expect:
       error: E_INVARG
 
   - name: create_three_args_invalid_parent_list_second_bad_third_{parent_kind}_{arg3_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/3]}
     permission: wizard
     table:
       product:
@@ -204,50 +198,47 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {}, {arg3_expr})"
     expect:
       error: E_TYPE
 
   - name: create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}
-    requires: {features: [anonymous], builtins: [create/3]}
     permission: wizard
     table:
       product:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
+            - [list, "{}"]
     code: "create({parent_expr}, #0, {arg3_expr})"
     expect:
       error: E_INVARG
 
   - name: create_three_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}
-    requires: {features: [anonymous], builtins: [create/3]}
     permission: wizard
     table:
       product:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [float, "1.5"]
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, #0, {arg3_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}
-    requires: {features: [anonymous], builtins: [create/4]}
     permission: wizard
     table:
       product:
@@ -257,7 +248,7 @@ tests:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg2_kind, arg2_expr]
           rows:
             - [int, "1"]
@@ -265,8 +256,8 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
@@ -274,8 +265,8 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [int, "1"]
@@ -283,14 +274,13 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg2_expr}, {arg3_expr}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}
-    requires: {features: [anonymous], builtins: [create/4]}
     permission: wizard
     table:
       product:
@@ -303,7 +293,7 @@ tests:
             - [float, "1.5"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
@@ -311,8 +301,8 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [int, "1"]
@@ -320,14 +310,13 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {arg2_expr}, {arg3_expr}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_int_second_{parent_kind}_{arg3_kind}_{arg4_kind}
-    requires: {features: [anonymous], builtins: [create/4]}
     permission: wizard
     table:
       product:
@@ -342,8 +331,8 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [int, "1"]
@@ -351,21 +340,20 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, 1, {arg3_expr}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_list_second_{parent_kind}_{arg3_kind}_{arg4_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/4]}
     permission: wizard
     table:
       product:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg3_kind, arg3_expr]
           rows:
             - [int, "1"]
@@ -374,7 +362,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [int, "1"]
@@ -383,13 +371,12 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, {}, {arg3_expr}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}
-    requires: {features: [anonymous], builtins: [create/4]}
     permission: wizard
     table:
       product:
@@ -403,7 +390,7 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [int, "1"]
@@ -411,14 +398,13 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [list, "{}", {requires: {features: [create_initializer_args]}}]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [list, "{}"]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, #0, {arg3_expr}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_obj_second_int_third_bad_fourth_{parent_kind}_{arg4_kind}
-    requires: {features: [anonymous], builtins: [create/4]}
     permission: wizard
     table:
       product:
@@ -433,32 +419,30 @@ tests:
             - [obj, "#0"]
             - [str, '"x"']
             - [err, "E_ARGS"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, #0, 1, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_obj_second_int_third_valid_fourth_{parent_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/4]}
     permission: wizard
     table:
       columns: [parent_kind, parent_expr]
       rows:
         - [obj, "#999999"]
-        - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+        - [list, "{#999999}"]
     code: "create({parent_expr}, #0, 1, {})"
     expect:
       error: E_INVARG
 
   - name: create_four_args_invalid_parent_obj_second_list_third_bad_fourth_{parent_kind}_{arg4_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/4]}
     permission: wizard
     table:
       product:
         - columns: [parent_kind, parent_expr]
           rows:
             - [obj, "#999999"]
-            - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+            - [list, "{#999999}"]
         - columns: [arg4_kind, arg4_expr]
           rows:
             - [float, "1.5"]
@@ -466,19 +450,18 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: "create({parent_expr}, #0, {}, {arg4_expr})"
     expect:
       error: E_TYPE
 
   - name: create_four_args_invalid_parent_obj_second_list_third_valid_fourth_{parent_kind}
-    requires: {features: [anonymous, create_initializer_args], builtins: [create/4]}
     permission: wizard
     table:
       columns: [parent_kind, parent_expr]
       rows:
         - [obj, "#999999"]
-        - [list, "{#999999}", {requires: {features: [multiple_inheritance]}}]
+        - [list, "{#999999}"]
     code: "create({parent_expr}, #0, {}, 1)"
     expect:
       error: E_INVARG

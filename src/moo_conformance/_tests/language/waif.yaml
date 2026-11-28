@@ -1,30 +1,23 @@
 name: waif
 description: Tests for waif (lightweight objects) functionality
-requires:
-  features: [waifs]
 tests:
 - name: waifs_are_invalid
-  requires: {builtins: [valid]}
   code: valid($waif:new())
   expect:
     value: 0
 - name: waifs_have_no_parents
-  requires: {features: [multiple_inheritance], builtins: [parents]}
   code: parents($waif:new())
   expect:
     error: E_INVARG
 - name: waifs_have_no_children
-  requires: {builtins: [children]}
   code: children($waif:new())
   expect:
     error: E_INVARG
 - name: waifs_cannot_check_player_flag
-  requires: {builtins: [is_player]}
   code: is_player($waif:new())
   expect:
     error: E_TYPE
 - name: waifs_cannot_set_player_flag
-  requires: {builtins: [set_player_flag]}
   code: set_player_flag($waif:new(), 1)
   expect:
     error: E_TYPE
@@ -108,7 +101,6 @@ tests:
   expect:
     error: E_PERM
 - name: waifs_cant_reference_each_other
-  requires: {builtins: [add_property, create]}
   setup:
     code: 'temp_class = create($waif);
 
@@ -127,7 +119,6 @@ tests:
   expect:
     error: E_RECMOVE
 - name: recycling_parent_invalidates_waif
-  requires: {builtins: [create, recycle]}
   setup:
     code: 'temp_class = create($waif);
 
@@ -142,7 +133,6 @@ tests:
   expect:
     value: 1
 - name: anon_cant_be_waif_parent
-  requires: {features: [anonymous], builtins: [add_verb, create, new_waif, set_verb_code]}
   setup:
     code: 'temp_obj = create($object);
 
@@ -159,7 +149,6 @@ tests:
   expect:
     error: E_INVARG
 - name: task_stack_returns_valid_waifs_for_owners
-  requires: {builtins: [add_verb, create, kill_task, recycle, set_verb_code, suspend, task_stack, typeof]}
   statement: |
     o = create($waif);
     add_verb(o, {player, "xd", ":a"}, {"this", "none", "this"});
@@ -187,7 +176,6 @@ tests:
     - [':b', 1, 1]
     - [':c', 1, 1]
 - name: queued_tasks_returns_valid_waifs_for_programmers
-  requires: {builtins: [add_verb, create, kill_task, length, queued_tasks, recycle, set_verb_code, suspend, typeof]}
   statement: |
     o = create($waif);
     add_verb(o, {player, "xd", ":a"}, {"this", "none", "this"});
@@ -218,7 +206,6 @@ tests:
     - [':c', 1, 1]
     - [':a', 1, 1]
 - name: nested_waif_map_indexes
-  requires: {features: [maps], builtins: [add_property, create]}
   setup:
     code: 'waif_class = create($waif);
 
@@ -235,7 +222,6 @@ tests:
   expect:
     value: value
 - name: deeply_nested_waif_map_indexes
-  requires: {features: [maps], builtins: [add_property, create]}
   setup:
     code: 'waif_class = create($waif);
 
@@ -252,7 +238,6 @@ tests:
   expect:
     value: 42
 - name: waif_colon_properties_are_instance_properties
-  requires: {builtins: [add_property, create, recycle]}
   statement: |
     x = create($waif);
     add_property(x, ":x", 123, {player, ""});
@@ -279,7 +264,6 @@ tests:
     value: [123, abc, 1, E_PROPNF, wxyz]
 
 - name: properties_rejects_waif_instance
-  requires: {builtins: [add_property, create, properties, recycle]}
   description: properties() treats a waif instance as invalid even though instance
     property access works
   statement: |
@@ -297,7 +281,6 @@ tests:
     value: E_INVARG
 
 - name: property_info_rejects_waif_instance_property
-  requires: {builtins: [add_property, create, property_info, recycle]}
   description: property_info() treats a waif instance property as invalid even when
     it is readable through dot syntax
   statement: |
@@ -316,7 +299,6 @@ tests:
     value: [1, E_INVARG]
 
 - name: is_clear_property_rejects_waif_instance_property
-  requires: {builtins: [add_property, create, is_clear_property, recycle]}
   description: is_clear_property() treats a waif instance property as invalid even
     when it exists on the waif
   statement: |
@@ -335,7 +317,6 @@ tests:
     value: [2, E_INVARG]
 
 - name: waif_wildcard_verb_abbreviated_call
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   description: A waif verb defined with a wildcard name (:greet*ing) is callable via its minimum abbreviation (greet)
   statement: |
     c = create($waif);
@@ -349,7 +330,6 @@ tests:
     value: hello
 
 - name: waif_wildcard_verb_full_name_call
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   description: A waif verb defined with a wildcard name (:greet*ing) is callable via its full expanded name (greeting)
   statement: |
     c = create($waif);
@@ -363,7 +343,6 @@ tests:
     value: hello
 
 - name: waif_colon_star_catchall_matches_any_call
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   description: A waif verb named :* catches any verb call on a waif instance
   statement: |
     c = create($waif);
@@ -377,7 +356,6 @@ tests:
     value: 42
 
 - name: waif_colon_star_matches_preexisting_instance
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   description: A :* verb added to the class after instance creation is visible to existing waif instances
   statement: |
     c = create($waif);
@@ -391,7 +369,6 @@ tests:
     value: 42
 
 - name: waif_bare_star_matches_preexisting_instance
-  requires: {builtins: [add_verb, create, recycle]}
   description: A bare * verb added to the class after instance creation also dispatches on waif calls
   statement: |
     c = create($waif);
@@ -404,7 +381,6 @@ tests:
     value: 0
 
 - name: waif_object_call_ignores_waif_only_verbs
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   description: Calling a verb directly on the class object does not find verbs with a colon prefix
   statement: |
     c = create($waif);
@@ -421,7 +397,6 @@ tests:
     value: E_VERBNF
 
 - name: waif_bare_wildcard_prefix_verb_not_found
-  requires: {builtins: [add_verb, create, recycle]}
   description: A waif verb named *test (without colon prefix) is not found for any call on a waif instance
   statement: |
     c = create($waif);
@@ -438,7 +413,6 @@ tests:
     value: E_VERBNF
 
 - name: waif_colon_verbs_are_instance_verbs
-  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
   statement: |
     x = create($waif);
     add_verb(x, {player, "xd", ":x"}, {"this", "none", "this"});
@@ -469,7 +443,6 @@ tests:
     value: [123, abc, 1, E_VERBNF, class-only]
 
 - name: waif_lost_reference_calls_recycle
-  requires: {builtins: [add_property, add_verb, create, raise, recycle, set_verb_code, tostr, typeof]}
   steps:
     - run: |
         a = create($waif);
@@ -496,7 +469,6 @@ tests:
     - run: "recycle({waif_class});"
 
 - name: waif_recycle_hook_runs_once_even_if_it_stashes_self
-  requires: {builtins: [add_property, add_verb, create, raise, recycle, set_verb_code, tostr, typeof]}
   steps:
     - run: |
         a = create($waif);

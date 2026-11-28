@@ -23,26 +23,27 @@ from moo_conformance.transport import SocketTransport  # noqa: E402
 # Each probe compiles and runs through eval(), so a parse error is a "no".
 # The expression must return 1 when the feature is present.
 PROBES = {
-    "maps": 'return typeof([1 -> 2]) == 10;',
-    "waifs": 'return typeof(WAIF) == 0 && WAIF == 13;',
-    "anonymous": 'return typeof(ANON) == 0 && ANON == 12;',
-    "booleans": 'return typeof(true) == 14;',
-    "bitwise_operators": 'return (6 &. 3) == 2;',
-    "index_extensions": 'return {7, 8}[^] == 7;',
-    "for_key_value": 'r = {}; for v, k in ({5}) r = {v, k}; endfor return r == {5, 1};',
+    "maps": "return typeof([1 -> 2]) == 10;",
+    "waifs": "return typeof(WAIF) == 0 && WAIF == 13;",
+    "anonymous": "return typeof(ANON) == 0 && ANON == 12;",
+    "booleans": "return typeof(true) == 14;",
+    "bitwise_operators": "return (6 &. 3) == 2;",
+    "index_extensions": "return {7, 8}[^] == 7;",
+    "for_key_value": "r = {}; for v, k in ({5}) r = {v, k}; endfor return r == {5, 1};",
     "multiple_inheritance": 'return `function_info("parents") ! ANY => 0\' != 0;',
     # Installs a temporary $str_proto with one verb, calls it on a string, removes it.
     "primitive_prototypes": (
         'o = create($nothing); add_verb(o, {player, "rxd", "probe"}, {"this", "none", "this"}); '
-        'set_verb_code(o, "probe", {"return 1;"}); add_property(#0, "str_proto", o, {player, "r"}); '
+        'set_verb_code(o, "probe", {"return 1;"}); '
+        'add_property(#0, "str_proto", o, {player, "r"}); '
         'r = `"abc":probe() ! ANY => 0\'; delete_property(#0, "str_proto"); recycle(o); return r;'
     ),
-    "64bit": 'return 2147483647 + 1 > 0;',
-    "list_addition": 'return {1} + {2} == {1, 2} && {1} + 2 == {1, 2};',
+    "64bit": "return 2147483647 + 1 > 0;",
+    "list_addition": "return {1} + {2} == {1, 2} && {1} + 2 == {1, 2};",
     "string_collections": (
         'r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab";'
     ),
-    "toast_errors": 'return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3};',
+    "toast_errors": "return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3};",
 }
 
 
@@ -113,17 +114,26 @@ def main() -> int:
     for name, line in evidence.items():
         print(f"# {name}: {line}")
     print("# features set to null have no probe; decide them from the engine's source or docs.")
-    print(yaml.safe_dump({
-        "name": args.name,
-        "description": "",
-        "features": features,
-        "options": {
-            "OUTBOUND_NETWORK": options["OUTBOUND_NETWORK"] == "ON",
-            "PROMOTE_NUMBERS": promote.success and isinstance(promote.value, (int, float)) and not isinstance(promote.value, bool),
-            "ONLY_32_BITS": options["ONLY_32_BITS"] not in (None, "#-1", "OFF") and options["ONLY_32_BITS"] != [],
-        },
-        "builtins": builtin_ranges(signatures),
-    }, sort_keys=False, width=100))
+    print(
+        yaml.safe_dump(
+            {
+                "name": args.name,
+                "description": "",
+                "features": features,
+                "options": {
+                    "OUTBOUND_NETWORK": options["OUTBOUND_NETWORK"] == "ON",
+                    "PROMOTE_NUMBERS": promote.success
+                    and isinstance(promote.value, (int, float))
+                    and not isinstance(promote.value, bool),
+                    "ONLY_32_BITS": options["ONLY_32_BITS"] not in (None, "#-1", "OFF")
+                    and options["ONLY_32_BITS"] != [],
+                },
+                "builtins": builtin_ranges(signatures),
+            },
+            sort_keys=False,
+            width=100,
+        )
+    )
     return 0
 
 

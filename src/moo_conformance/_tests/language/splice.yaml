@@ -34,7 +34,6 @@ tests:
       value: [1, 2, 3, 4]
 
   - name: splice_in_function_call
-    requires: {builtins: [max]}
     description: Splice in function call arguments
     statement: |
       args = {1, 2, 3};
@@ -43,7 +42,6 @@ tests:
       value: 3
 
   - name: splice_non_list_in_function_call
-    requires: {builtins: [max]}
     code: 'max(@5)'
     expect:
       error: E_TYPE
@@ -78,14 +76,12 @@ tests:
   # ===========================================================================
 
   - name: string_escape_backslash
-    requires: {builtins: [length]}
     description: Double backslash in string literal produces single backslash
     code: 'length("\\")'
     expect:
       value: 1
 
   - name: string_escape_quote
-    requires: {builtins: [length]}
     description: Escaped double-quote inside a string literal
     statement: |
       x = "he said \"hello\"";
@@ -147,7 +143,6 @@ tests:
       error: E_TYPE
 
   - name: computed_property_assignment_returns_rhs
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -160,7 +155,6 @@ tests:
       value: [99, 99]
 
   - name: computed_property_assignment_evaluation_order
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -175,7 +169,6 @@ tests:
       value: ["second", "unchanged", "second"]
 
   - name: computed_property_write
-    requires: {builtins: [add_property, create, recycle]}
     description: "obj.(name) = value writes a property by computed name"
     permission: wizard
     statement: |
@@ -190,7 +183,6 @@ tests:
       value: 99
 
   - name: computed_verb_call
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: "obj:(name)(args) calls a verb by computed name"
     permission: wizard
     statement: |
@@ -205,13 +197,11 @@ tests:
       value: 42
 
   - name: computed_verb_non_string_name
-    requires: {features: [primitive_prototypes]}
     code: '#0:(1)()'
     expect:
       error: E_TYPE
 
   - name: computed_verb_uses_callable_dispatch
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     permission: wizard
     statement: |
       parent = create($nothing);
@@ -228,7 +218,6 @@ tests:
       value: 42
 
   - name: computed_verb_evaluation_order
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -242,7 +231,6 @@ tests:
       value: ["missing", "missing"]
 
   - name: caught_error_discards_partial_guarded_expression_operands
-    requires: {builtins: [max]}
     statement: |
       return {
         `max(1, @5) ! E_TYPE => 11',

@@ -18,7 +18,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "999999"]
@@ -27,7 +27,7 @@ tests:
             - [str, '"no_such_verb"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+            - [map, "[1 -> 2]"]
     code: '`set_verb_args({object_expr}, {desc_expr}, {"this", "none", "this"}) ! ANY => 1'''
     expect:
       value: 1

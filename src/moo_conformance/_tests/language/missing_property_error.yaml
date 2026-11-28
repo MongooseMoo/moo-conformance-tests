@@ -26,7 +26,6 @@ tests:
       value: ["Property not found: #1.conformance_missing_property", 1]
 
   - name: anonymous_property_read_reports_receiver_and_name
-    requires: {features: [anonymous], builtins: [create]}
     permission: wizard
     statement: |
       object = create($nothing, 1);

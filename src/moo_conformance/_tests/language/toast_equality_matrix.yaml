@@ -28,12 +28,10 @@ tests:
           lhs: "-1"
           rhs: "false"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_neg__bool_true"
           lhs: "-1"
           rhs: "true"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_neg__float_neg_zero"
           lhs: "-1"
           rhs: "-0.0"
@@ -106,17 +104,14 @@ tests:
           lhs: "-1"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_neg__map_lower"
           lhs: "-1"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_neg__map_upper"
           lhs: "-1"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_zero__int_zero"
           lhs: "0"
           rhs: "0"
@@ -133,12 +128,10 @@ tests:
           lhs: "0"
           rhs: "false"
           expected: [1,0,1,1,1]
-          requires: {features: [booleans]}
         - case: "int_zero__bool_true"
           lhs: "0"
           rhs: "true"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_zero__float_neg_zero"
           lhs: "0"
           rhs: "-0.0"
@@ -211,17 +204,14 @@ tests:
           lhs: "0"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_zero__map_lower"
           lhs: "0"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_zero__map_upper"
           lhs: "0"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_one__int_one"
           lhs: "1"
           rhs: "1"
@@ -234,12 +224,10 @@ tests:
           lhs: "1"
           rhs: "false"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_one__bool_true"
           lhs: "1"
           rhs: "true"
           expected: [1,0,1,1,1]
-          requires: {features: [booleans]}
         - case: "int_one__float_neg_zero"
           lhs: "1"
           rhs: "-0.0"
@@ -312,17 +300,14 @@ tests:
           lhs: "1"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_one__map_lower"
           lhs: "1"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_one__map_upper"
           lhs: "1"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_two__int_two"
           lhs: "2"
           rhs: "2"
@@ -331,12 +316,10 @@ tests:
           lhs: "2"
           rhs: "false"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_two__bool_true"
           lhs: "2"
           rhs: "true"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "int_two__float_neg_zero"
           lhs: "2"
           rhs: "-0.0"
@@ -409,232 +392,186 @@ tests:
           lhs: "2"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_two__map_lower"
           lhs: "2"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "int_two__map_upper"
           lhs: "2"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "bool_false__bool_false"
           lhs: "false"
           rhs: "false"
           expected: [1,0,1,1,1]
-          requires: {features: [booleans]}
         - case: "bool_false__bool_true"
           lhs: "false"
           rhs: "true"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__float_neg_zero"
           lhs: "false"
           rhs: "-0.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__float_zero"
           lhs: "false"
           rhs: "0.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__float_one"
           lhs: "false"
           rhs: "1.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__str_empty"
           lhs: "false"
           rhs: "\"\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__str_lower"
           lhs: "false"
           rhs: "\"alpha\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__str_upper"
           lhs: "false"
           rhs: "\"ALPHA\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__str_other"
           lhs: "false"
           rhs: "\"beta\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__obj_nothing"
           lhs: "false"
           rhs: "#-1"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__obj_zero"
           lhs: "false"
           rhs: "#0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__obj_one"
           lhs: "false"
           rhs: "#1"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__err_none"
           lhs: "false"
           rhs: "E_NONE"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__err_type"
           lhs: "false"
           rhs: "E_TYPE"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__err_div"
           lhs: "false"
           rhs: "E_DIV"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__list_empty"
           lhs: "false"
           rhs: "{}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__list_int"
           lhs: "false"
           rhs: "{1}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__list_lower"
           lhs: "false"
           rhs: "{\"alpha\"}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__list_upper"
           lhs: "false"
           rhs: "{\"ALPHA\"}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_false__map_empty"
           lhs: "false"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "bool_false__map_lower"
           lhs: "false"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "bool_false__map_upper"
           lhs: "false"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "bool_true__bool_true"
           lhs: "true"
           rhs: "true"
           expected: [1,0,1,1,1]
-          requires: {features: [booleans]}
         - case: "bool_true__float_neg_zero"
           lhs: "true"
           rhs: "-0.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__float_zero"
           lhs: "true"
           rhs: "0.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__float_one"
           lhs: "true"
           rhs: "1.0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__str_empty"
           lhs: "true"
           rhs: "\"\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__str_lower"
           lhs: "true"
           rhs: "\"alpha\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__str_upper"
           lhs: "true"
           rhs: "\"ALPHA\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__str_other"
           lhs: "true"
           rhs: "\"beta\""
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__obj_nothing"
           lhs: "true"
           rhs: "#-1"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__obj_zero"
           lhs: "true"
           rhs: "#0"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__obj_one"
           lhs: "true"
           rhs: "#1"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__err_none"
           lhs: "true"
           rhs: "E_NONE"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__err_type"
           lhs: "true"
           rhs: "E_TYPE"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__err_div"
           lhs: "true"
           rhs: "E_DIV"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__list_empty"
           lhs: "true"
           rhs: "{}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__list_int"
           lhs: "true"
           rhs: "{1}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__list_lower"
           lhs: "true"
           rhs: "{\"alpha\"}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__list_upper"
           lhs: "true"
           rhs: "{\"ALPHA\"}"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans]}
         - case: "bool_true__map_empty"
           lhs: "true"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "bool_true__map_lower"
           lhs: "true"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "bool_true__map_upper"
           lhs: "true"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [booleans, maps]}
         - case: "float_neg_zero__float_neg_zero"
           lhs: "-0.0"
           rhs: "-0.0"
@@ -707,17 +644,14 @@ tests:
           lhs: "-0.0"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_neg_zero__map_lower"
           lhs: "-0.0"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_neg_zero__map_upper"
           lhs: "-0.0"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_zero__float_zero"
           lhs: "0.0"
           rhs: "0.0"
@@ -786,17 +720,14 @@ tests:
           lhs: "0.0"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_zero__map_lower"
           lhs: "0.0"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_zero__map_upper"
           lhs: "0.0"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_one__float_one"
           lhs: "1.0"
           rhs: "1.0"
@@ -861,17 +792,14 @@ tests:
           lhs: "1.0"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_one__map_lower"
           lhs: "1.0"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "float_one__map_upper"
           lhs: "1.0"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_empty__str_empty"
           lhs: "\"\""
           rhs: "\"\""
@@ -932,17 +860,14 @@ tests:
           lhs: "\"\""
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_empty__map_lower"
           lhs: "\"\""
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_empty__map_upper"
           lhs: "\"\""
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_lower__str_lower"
           lhs: "\"alpha\""
           rhs: "\"alpha\""
@@ -999,17 +924,14 @@ tests:
           lhs: "\"alpha\""
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_lower__map_lower"
           lhs: "\"alpha\""
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_lower__map_upper"
           lhs: "\"alpha\""
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_upper__str_upper"
           lhs: "\"ALPHA\""
           rhs: "\"ALPHA\""
@@ -1062,17 +984,14 @@ tests:
           lhs: "\"ALPHA\""
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_upper__map_lower"
           lhs: "\"ALPHA\""
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_upper__map_upper"
           lhs: "\"ALPHA\""
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_other__str_other"
           lhs: "\"beta\""
           rhs: "\"beta\""
@@ -1121,17 +1040,14 @@ tests:
           lhs: "\"beta\""
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_other__map_lower"
           lhs: "\"beta\""
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "str_other__map_upper"
           lhs: "\"beta\""
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_nothing__obj_nothing"
           lhs: "#-1"
           rhs: "#-1"
@@ -1176,17 +1092,14 @@ tests:
           lhs: "#-1"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_nothing__map_lower"
           lhs: "#-1"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_nothing__map_upper"
           lhs: "#-1"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_zero__obj_zero"
           lhs: "#0"
           rhs: "#0"
@@ -1227,17 +1140,14 @@ tests:
           lhs: "#0"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_zero__map_lower"
           lhs: "#0"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_zero__map_upper"
           lhs: "#0"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_one__obj_one"
           lhs: "#1"
           rhs: "#1"
@@ -1274,17 +1184,14 @@ tests:
           lhs: "#1"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_one__map_lower"
           lhs: "#1"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "obj_one__map_upper"
           lhs: "#1"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_none__err_none"
           lhs: "E_NONE"
           rhs: "E_NONE"
@@ -1317,17 +1224,14 @@ tests:
           lhs: "E_NONE"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_none__map_lower"
           lhs: "E_NONE"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_none__map_upper"
           lhs: "E_NONE"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_type__err_type"
           lhs: "E_TYPE"
           rhs: "E_TYPE"
@@ -1356,17 +1260,14 @@ tests:
           lhs: "E_TYPE"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_type__map_lower"
           lhs: "E_TYPE"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_type__map_upper"
           lhs: "E_TYPE"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_div__err_div"
           lhs: "E_DIV"
           rhs: "E_DIV"
@@ -1391,17 +1292,14 @@ tests:
           lhs: "E_DIV"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_div__map_lower"
           lhs: "E_DIV"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "err_div__map_upper"
           lhs: "E_DIV"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_empty__list_empty"
           lhs: "{}"
           rhs: "{}"
@@ -1422,17 +1320,14 @@ tests:
           lhs: "{}"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_empty__map_lower"
           lhs: "{}"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_empty__map_upper"
           lhs: "{}"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_int__list_int"
           lhs: "{1}"
           rhs: "{1}"
@@ -1449,17 +1344,14 @@ tests:
           lhs: "{1}"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_int__map_lower"
           lhs: "{1}"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_int__map_upper"
           lhs: "{1}"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_lower__list_lower"
           lhs: "{\"alpha\"}"
           rhs: "{\"alpha\"}"
@@ -1472,17 +1364,14 @@ tests:
           lhs: "{\"alpha\"}"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_lower__map_lower"
           lhs: "{\"alpha\"}"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_lower__map_upper"
           lhs: "{\"alpha\"}"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_upper__list_upper"
           lhs: "{\"ALPHA\"}"
           rhs: "{\"ALPHA\"}"
@@ -1491,47 +1380,38 @@ tests:
           lhs: "{\"ALPHA\"}"
           rhs: "[]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_upper__map_lower"
           lhs: "{\"ALPHA\"}"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "list_upper__map_upper"
           lhs: "{\"ALPHA\"}"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "map_empty__map_empty"
           lhs: "[]"
           rhs: "[]"
           expected: [1,0,1,1,1]
-          requires: {features: [maps]}
         - case: "map_empty__map_lower"
           lhs: "[]"
           rhs: "[\"alpha\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "map_empty__map_upper"
           lhs: "[]"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [0,1,0,0,0]
-          requires: {features: [maps]}
         - case: "map_lower__map_lower"
           lhs: "[\"alpha\" -> {1}]"
           rhs: "[\"alpha\" -> {1}]"
           expected: [1,0,1,1,1]
-          requires: {features: [maps]}
         - case: "map_lower__map_upper"
           lhs: "[\"alpha\" -> {1}]"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [1,0,1,0,0]
-          requires: {features: [maps]}
         - case: "map_upper__map_upper"
           lhs: "[\"ALPHA\" -> {1}]"
           rhs: "[\"ALPHA\" -> {1}]"
           expected: [1,0,1,1,1]
-          requires: {features: [maps]}
     code: >-
       {{lhs} == {rhs}, {lhs} != {rhs}, {rhs} == {lhs},
        equal({lhs}, {rhs}), equal({rhs}, {lhs})}

@@ -10,7 +10,6 @@ tests:
   # NOTE: do_command runs with restricted permissions - can't call notify()
 
   - name: do_command_return_true_stops_parsing
-    requires: {builtins: [add_verb, delete_verb, notify, set_verb_code]}
     description: do_command returning true prevents normal verb dispatch
     steps:
       - run: |
@@ -36,7 +35,6 @@ tests:
         as: wizard
 
   - name: do_command_return_false_continues_parsing
-    requires: {builtins: [add_verb, delete_verb, notify, set_verb_code]}
     description: do_command returning false allows normal verb dispatch
     steps:
       - run: |
@@ -64,7 +62,6 @@ tests:
   # NOTE: do_out_of_band_command also runs with restricted permissions
 
   - name: oob_command_bypasses_normal_parsing
-    requires: {builtins: [add_property, add_verb, delete_property, delete_verb, length, property_info, raise, set_verb_args, set_verb_code, set_verb_info, verb_args, verb_code, verb_info]}
     description: '#$# prefix bypasses normal verb dispatch'
     steps:
       - run: |
@@ -222,7 +219,6 @@ tests:
   # object:recycle() is called just before object destruction
 
   - name: recycle_verb_called_on_object
-    requires: {builtins: [add_property, add_verb, create, delete_property, length, recycle, set_verb_code]}
     description: Object recycle verb is called before destruction
     steps:
       - run: |
@@ -246,7 +242,6 @@ tests:
         as: wizard
 
   - name: recycle_verb_this_is_recycled_object
-    requires: {builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code]}
     description: In recycle verb, this refers to the object being recycled
     steps:
       - run: |
@@ -270,7 +265,6 @@ tests:
         as: wizard
 
   - name: recycle_verb_player_is_caller
-    requires: {builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code]}
     description: In recycle verb, player is who initiated recycle
     steps:
       - run: |

@@ -1,9 +1,14 @@
 name: waif_dump_persistence
 description: Verifies v17 WAIF backreferences across a managed server restart.
 requires:
-  builtins: [add_property, create, delete_property, dump_database, new_waif, recycle]
+  builtins:
+    - add_property
+    - create
+    - delete_property
+    - dump_database
+    - new_waif
+    - recycle
   config: [managed_server]
-  features: [waifs]
 tests:
   - name: waif_backreference_identity_survives_dump_and_restart
     permission: wizard

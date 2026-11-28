@@ -7,7 +7,6 @@ requires:
 
 tests:
   - name: parents_arg_obj
-    requires: {features: [multiple_inheritance]}
     permission: wizard
     code: "parents(#0)"
     expect:
@@ -18,11 +17,11 @@ tests:
     table:
       columns: [kind, expr]
       rows:
-        - [float, "parents(1.5)", {requires: {features: [multiple_inheritance]}}]
-        - [str, 'parents("x")', {requires: {features: [multiple_inheritance]}}]
-        - [err, "parents(E_ARGS)", {requires: {features: [multiple_inheritance]}}]
-        - [list, "parents({})", {requires: {features: [multiple_inheritance]}}]
-        - [map, "parents([1 -> 2])", {requires: {features: [maps, multiple_inheritance]}}]
+        - [float, "parents(1.5)"]
+        - [str, 'parents("x")']
+        - [err, "parents(E_ARGS)"]
+        - [list, "parents({})"]
+        - [map, "parents([1 -> 2])"]
     code: "{expr}"
     expect:
       error: E_TYPE

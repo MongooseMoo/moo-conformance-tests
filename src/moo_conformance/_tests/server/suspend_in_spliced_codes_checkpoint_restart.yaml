@@ -7,7 +7,18 @@ description: >
   suspension before saving and explicitly resumes each task after reloading.
   Each handler must still catch E_DIV through its saved spliced prefix.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, suspend, resume, time, typeof, create, add_property, delete_property, recycle, length, properties, valid]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - suspend
+    - resume
+    - time
+    - typeof
+    - create
+    - add_property
+    - delete_property
+    - recycle
   config: [managed_server]
 tests:
   - name: suspend_in_spliced_codes_resumes_after_checkpoint_restart

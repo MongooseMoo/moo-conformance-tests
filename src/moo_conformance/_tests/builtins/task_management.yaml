@@ -30,7 +30,6 @@ tests:
   # ===================================================================
 
   - name: task_id_returns_int
-    requires: {builtins: [typeof]}
     code: "typeof(task_id())"
     expect:
       value: 0  # TYPE_INT
@@ -58,7 +57,6 @@ tests:
   # ===================================================================
 
   - name: seconds_left_returns_int
-    requires: {builtins: [typeof]}
     code: "typeof(seconds_left())"
     expect:
       value: 0  # TYPE_INT
@@ -78,7 +76,6 @@ tests:
   # ===================================================================
 
   - name: ticks_left_returns_int
-    requires: {builtins: [typeof]}
     code: "typeof(ticks_left())"
     expect:
       value: 0  # TYPE_INT
@@ -114,7 +111,6 @@ tests:
   # ===================================================================
 
   - name: callers_at_top_level_returns_eval_frames
-    requires: {builtins: [length]}
     description: "callers() at top level eval returns eval wrapper frames (2 frames, both named 'eval')"
     statement: |
       c = callers();
@@ -123,7 +119,6 @@ tests:
       value: [2, "eval", "eval"]
 
   - name: callers_no_args_returns_list
-    requires: {builtins: [typeof]}
     code: "typeof(callers())"
     expect:
       value: 4  # TYPE_LIST
@@ -134,7 +129,6 @@ tests:
       error: E_ARGS
 
   - name: callers_with_false_returns_without_line_numbers
-    requires: {builtins: [length]}
     description: "callers(0) returns same as callers() - frames have 5 elements (no line numbers)"
     statement: |
       c = callers(0);
@@ -143,7 +137,6 @@ tests:
       value: [2, 5, 5]
 
   - name: callers_with_true_returns_with_line_numbers
-    requires: {builtins: [length]}
     description: "callers(1) returns frames with 6 elements (includes line numbers)"
     statement: |
       c = callers(1);
@@ -169,7 +162,6 @@ tests:
   # ===================================================================
 
   - name: task_perms_returns_obj
-    requires: {builtins: [typeof]}
     code: "typeof(task_perms())"
     expect:
       value: 1  # TYPE_OBJ
@@ -275,14 +267,12 @@ tests:
   # ===================================================================
 
   - name: queue_info_no_args_returns_list
-    requires: {builtins: [typeof]}
     permission: wizard
     code: "typeof(queue_info())"
     expect:
       value: 4  # TYPE_LIST
 
   - name: queue_info_no_args_contains_objects
-    requires: {builtins: [length, typeof]}
     permission: wizard
     statement: |
       info = queue_info();
@@ -315,7 +305,6 @@ tests:
       error: E_TYPE
 
   - name: queue_info_wizard_with_player_returns_map
-    requires: {features: [maps], builtins: [typeof]}
     description: "Wizard gets a MAP for a specific player"
     permission: wizard
     code: "typeof(queue_info(player))"
@@ -323,7 +312,6 @@ tests:
       value: 10  # TYPE_MAP (ToastStunt MAP type is 10)
 
   - name: queue_info_wizard_map_has_player_key
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       info = queue_info(player);
@@ -332,7 +320,6 @@ tests:
       value: 1
 
   - name: queue_info_wizard_map_has_connected_key
-    requires: {features: [maps]}
     description: "Connected player's queue_info map has connected == true"
     permission: wizard
     statement: |
@@ -342,7 +329,6 @@ tests:
       value: 1
 
   - name: queue_info_wizard_map_has_num_bg_tasks_key
-    requires: {features: [maps], builtins: [typeof]}
     permission: wizard
     statement: |
       info = queue_info(player);
@@ -358,7 +344,6 @@ tests:
       value: 0
 
   - name: queue_info_programmer_with_player_returns_int
-    requires: {builtins: [typeof]}
     description: "Non-wizard gets an INT (num_bg_tasks) for a specific player"
     permission: programmer
     code: "typeof(queue_info(player))"
@@ -378,7 +363,6 @@ tests:
   # ===================================================================
 
   - name: finished_tasks_no_args_wizard
-    requires: {builtins: [typeof]}
     description: "finished_tasks() returns a list for wizards"
     skip_if: "missing builtin.finished_tasks"
     permission: wizard
@@ -446,7 +430,6 @@ tests:
       value: 123
 
   - name: call_function_max_obj
-    requires: {builtins: [typeof]}
     description: "call_function can call max_object()"
     statement: |
       return typeof(call_function("max_object")) == OBJ;
@@ -556,7 +539,6 @@ tests:
       error: E_INVARG
 
   - name: kill_task_perm_follows_suspended_verb_programmer
-    requires: {builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: |
       For a suspended task, kill_task() checks the caller against the
       programmer of the verb the task is suspended in (tasks.cc kill_task,
@@ -590,7 +572,6 @@ tests:
       value: 0
 
   - name: kill_task_perm_refuses_starter_when_suspended_verb_programmer_differs
-    requires: {builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: |
       The converse: a task forked inside a verb owned by non-wizard p that
       suspends inside a wizard-owned verb cannot be killed by a verb running
@@ -651,7 +632,6 @@ tests:
       value: 1
 
   - name: kill_task_removes_suspended_task_from_callers_queued_tasks
-    requires: {builtins: [typeof]}
     description: |
       A task killed while suspended is gone from queued_tasks() at once, in
       the same task that killed it.
@@ -754,7 +734,6 @@ tests:
       error: E_INVARG
 
   - name: resume_of_reading_task_is_invarg
-    requires: {builtins: [read, toliteral]}
     description: |
       resume() reaches only tasks waiting in suspend() or already resumed
       (tasks.cc do_resume searches waiting_tasks and the background queues).
@@ -772,7 +751,6 @@ tests:
       value: "E_INVARG"
 
   - name: resume_perm_follows_suspended_verb_programmer
-    requires: {builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: |
       resume() checks the caller against the programmer of the verb the task
       is suspended in (tasks.cc do_resume, progr_of_cur_verb). A wizard forks
@@ -857,7 +835,6 @@ tests:
       value: E_INVARG
 
   - name: task_stack_perm_follows_suspended_verb_programmer
-    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: |
       task_stack() checks the caller against the programmer of the verb the
       task is suspended in (execute.cc bf_task_stack, progr_of_cur_verb). A
@@ -890,7 +867,6 @@ tests:
       value: "park"
 
   - name: task_stack_suspended_returns_list
-    requires: {builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: "task_stack() on a suspended task returns a list of frames"
     permission: wizard
     steps:
@@ -915,7 +891,6 @@ tests:
         as: wizard
 
   - name: task_stack_suspended_has_frames
-    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: "task_stack() on a suspended task returns non-empty list of frames"
     permission: wizard
     steps:
@@ -940,7 +915,6 @@ tests:
         as: wizard
 
   - name: task_stack_frame_has_five_elements
-    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: "Without line numbers, each task_stack frame has 5 elements"
     permission: wizard
     steps:
@@ -965,7 +939,6 @@ tests:
         as: wizard
 
   - name: task_stack_with_line_numbers_frame_has_six_elements
-    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: "With line numbers (2nd arg = 1), each task_stack frame has 6 elements"
     permission: wizard
     steps:
@@ -990,7 +963,6 @@ tests:
         as: wizard
 
   - name: task_stack_frame_verb_name
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: "The first frame's verb name (element 2) matches the suspended verb"
     permission: wizard
     steps:
@@ -1015,7 +987,6 @@ tests:
         as: wizard
 
   - name: task_stack_line_number_value
-    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: "With line numbers, the line number of the suspended frame is 1 (suspend is line 1)"
     permission: wizard
     steps:
@@ -1051,14 +1022,12 @@ tests:
       error: E_ARGS
 
   - name: queued_tasks_type_check
-    requires: {builtins: [queued_tasks/1]}
     permission: wizard
     code: 'queued_tasks("not_an_int")'
     expect:
       error: E_TYPE
 
   - name: queued_tasks_count_mode_returns_int
-    requires: {builtins: [queued_tasks/2, typeof]}
     description: "queued_tasks(0, 1) returns a count (integer) instead of a list"
     permission: wizard
     code: "typeof(queued_tasks(0, 1))"
@@ -1066,14 +1035,12 @@ tests:
       value: 0  # TYPE_INT
 
   - name: queued_tasks_count_mode_non_negative
-    requires: {builtins: [queued_tasks/2]}
     permission: wizard
     code: "queued_tasks(0, 1) >= 0"
     expect:
       value: 1
 
   - name: queued_tasks_count_matches_length
-    requires: {builtins: [length, queued_tasks/2]}
     description: "Count mode should match length of list mode"
     permission: wizard
     statement: |

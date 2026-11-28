@@ -1,8 +1,6 @@
 name: output_byte_accounting
 description: Connection output length counts queued MOO output bytes within a task.
 
-requires:
-  builtins: [buffered_output_length, notify]
 tests:
   - name: no_flush_output_counts_crlf_bytes
     permission: wizard
@@ -14,7 +12,6 @@ tests:
       value: [1, 5]
 
   - name: no_newline_output_counts_payload_bytes
-    requires: {builtins: [notify/4]}
     permission: wizard
     statement: |
       before = buffered_output_length(player);
@@ -37,7 +34,6 @@ tests:
       value: [1, 1, 3, 7]
 
   - name: binary_output_counts_decoded_bytes_without_newline
-    requires: {builtins: [connection_options, connection_options/2, set_connection_option]}
     permission: wizard
     statement: |
       old_binary = connection_options(player, "binary");

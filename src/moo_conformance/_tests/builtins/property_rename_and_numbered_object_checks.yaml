@@ -82,7 +82,6 @@ tests:
 
   # The same rename, with setup, rename and reads in separate tasks.
   - name: rename_descendant_slots_across_tasks
-    requires: {builtins: [children]}
     permission: wizard
     steps:
       - run: |
@@ -104,7 +103,6 @@ tests:
 
   # An anonymous child's slot follows the rename too.
   - name: rename_anonymous_child_slot
-    requires: {features: [anonymous]}
     permission: wizard
     statement: |
       p = create($nothing);
@@ -149,7 +147,7 @@ tests:
         - [builtin_name, 'name']
         - [builtin_owner_other_case, 'Owner']
         - [builtin_location, 'location']
-        - [builtin_a_flag, 'A', {requires: {features: [anonymous]}}]
+        - [builtin_a_flag, 'A']
     statement: |
       q = create($nothing);
       add_property(q, "anc", 0, {player, "r"});
@@ -275,7 +273,6 @@ tests:
   # The verb builtins that take a numbered object (Toast is_obj()) reject an
   # anonymous object with E_TYPE, in the same place they reject a non-object.
   - name: anonymous_object_{kind}
-    requires: {features: [anonymous]}
     permission: wizard
     table:
       columns: [kind, expr, error]
@@ -308,7 +305,6 @@ tests:
 
   # The verb readers take any object (Toast is_object()), anonymous included.
   - name: anonymous_object_verb_readers
-    requires: {features: [anonymous]}
     permission: wizard
     statement: |
       a = create($nothing, 1);

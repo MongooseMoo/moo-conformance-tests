@@ -6,7 +6,7 @@ description: |
   and execution continues on the next line.
 
 requires:
-  builtins: [add_verb, set_verb_code, verb_info, create, recycle]
+  builtins: [add_verb, set_verb_code, verb_info]
 
 tests:
   # --- Non-debug verb: errors become values ---
@@ -104,7 +104,6 @@ tests:
   # --- Explicit raise() is also affected by debug flag ---
 
   - name: raise_in_non_debug_verb_becomes_value
-    requires: {builtins: [raise]}
     description: >
       In a non-debug verb, raise(E_PERM) is caught as a value and
       execution continues. The variable captures E_PERM and the verb
@@ -121,7 +120,6 @@ tests:
       code: "recycle(o);"
 
   - name: raise_in_debug_verb_raises_exception
-    requires: {builtins: [raise]}
     description: >
       In a debug verb, raise(E_PERM) propagates as an exception.
     setup:

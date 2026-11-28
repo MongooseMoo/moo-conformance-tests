@@ -44,7 +44,6 @@ tests:
   expect:
     error: E_TYPE
 - name: sqlite_close_runtime_outcome_matches_inferred_types
-  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = sqlite_close(1);\n  return typeof(result) == INT;\n\
     except e (E_INVARG, E_PERM)\n  return 1;\nendtry\n"

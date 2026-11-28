@@ -9,7 +9,8 @@ description: >
   reads its own value and never the shadowed "dup" slot's value.
 server_db: shadowed_propname_later_slot.db
 requires:
-  builtins: [dump_database, boot_player, callers, create, length, max_object, move, properties, property_info, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
+  builtins:
+    - dump_database
   config: [managed_server, server_dir, server_db_dir]
 tests:
   - name: slot_after_shadowed_name_keeps_value_across_checkpoints

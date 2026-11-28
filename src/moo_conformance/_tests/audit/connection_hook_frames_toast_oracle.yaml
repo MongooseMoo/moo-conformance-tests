@@ -3,7 +3,6 @@ description: Toast-oracle coverage for server-origin login and same-listener lif
 
 requires:
   builtins: [create, recycle, valid, add_property, add_verb, set_verb_code, set_player_flag, boot_player, listen, unlisten]
-  features: [maps]
 
 tests:
   - name: initial_empty_do_login_command_has_server_origin_frame

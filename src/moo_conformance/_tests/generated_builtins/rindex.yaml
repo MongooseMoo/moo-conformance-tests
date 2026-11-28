@@ -52,7 +52,6 @@ tests:
   expect:
     error: E_TYPE
 - name: rindex_arg_4_rejects_wrong_type
-  requires: {builtins: [rindex/4]}
   permission: wizard
   code: rindex("x", "x", 1, "x")
   expect:

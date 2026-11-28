@@ -9,7 +9,8 @@ description: >
   issue #1143).
 
 requires:
-  builtins: [pcre_match, length]
+  builtins:
+    - pcre_match
 
 tests:
   - name: pcre_empty_match_resume_word_boundary_raises

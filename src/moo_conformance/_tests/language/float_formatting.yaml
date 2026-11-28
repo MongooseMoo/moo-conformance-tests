@@ -3,11 +3,8 @@ description: >
   Canonical float-to-string formatting. ToastStunt renders floats with 15
   significant digits (equivalent to printf "%.15g"), appending ".0" when the
   result would otherwise have no decimal point or exponent so the value stays
-  visibly a float. These pin the exact textual representation that tostr()
-  and value output must produce. toliteral() instead prints as many digits
-  (15 to 19) as it takes to read back the same double, as LambdaMOO
-  1.9.0alpha's stream_unparse_float does; ToastStunt prints 15 there too
-  (list.cc), so its toliteral() text can read back as a different value.
+  visibly a float. These pin the exact textual representation that tostr(),
+  toliteral(), and value output must produce. Verified against ToastStunt.
 
 requires:
   builtins: [tostr, toliteral, sqrt, exp]
@@ -59,10 +56,8 @@ tests:
     expect:
       value: "10000000000.0"
 
-  - name: toliteral_float_reads_back_exactly
-    description: >-
-      toliteral of a float prints enough digits to read back the same double:
-      1.0/3.0 needs 16, where tostr prints 15.
+  - name: toliteral_float_matches_tostr
+    description: toliteral of a float uses the same 15-significant-digit formatting as tostr.
     code: "toliteral(1.0 / 3.0)"
     expect:
-      value: "0.3333333333333333"
+      value: "0.333333333333333"

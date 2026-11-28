@@ -34,7 +34,6 @@ tests:
   expect:
     error: E_ARGS
 - name: new_waif_runtime_outcome_matches_inferred_types
-  requires: {features: [waifs, booleans], builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = new_waif();\n  return typeof(result) == WAIF;\nexcept\
     \ e (E_INVARG, E_INVIND)\n  return 1;\nendtry\n"

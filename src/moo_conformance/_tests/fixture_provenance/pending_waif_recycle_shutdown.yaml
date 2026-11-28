@@ -3,7 +3,6 @@ description: Rebuilds the recycle-shutdown fixture from its pinned Toast startup
 server_db: RecipePendingWaifRecycleShutdown.db
 requires:
   config: [managed_server, server_dir, server_db_dir]
-  features: [toast_db_format]
 tests:
   - name: recycle_recipe_output_matches_checked_in_fixture_bytes
     steps:

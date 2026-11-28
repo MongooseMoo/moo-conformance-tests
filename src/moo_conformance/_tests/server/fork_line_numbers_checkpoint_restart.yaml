@@ -8,7 +8,16 @@ description: >
   numbers, exactly as an unreloaded run of the same fork does, not lines
   counted from 1 in the saved body.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, callers, typeof]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - create
+    - recycle
+    - add_property
+    - add_verb
+    - set_verb_code
+    - callers
   config: [managed_server]
 tests:
   - name: queued_fork_keeps_verb_line_numbers_after_checkpoint_restart

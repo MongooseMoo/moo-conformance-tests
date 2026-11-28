@@ -2,8 +2,11 @@ name: startup_repair_anon3
 description: Cleans up garbage from ToastStunt's Anon3 canned DB.
 server_db: Anon3.db
 requires:
-  config: [managed_server, server_dir, log_file, server_db_dir]
-  features: [toast_db_format]
+  config:
+    - managed_server
+    - server_dir
+    - log_file
+    - server_db_dir
 tests:
   - name: garbage_cleanup_is_written_to_output_db
     steps:

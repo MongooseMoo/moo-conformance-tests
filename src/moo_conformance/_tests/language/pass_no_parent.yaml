@@ -6,8 +6,6 @@ description: >
   E_VERBNF raised when a real parent simply lacks the verb. These pin pass()'s
   behavior across the no-parent, parent-without-verb, and parent-with-verb cases.
 
-requires:
-  builtins: [add_verb, create, pass, set_verb_code]
 tests:
   - name: pass_with_no_parent_raises_e_invind
     statement: |

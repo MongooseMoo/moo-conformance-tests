@@ -53,7 +53,6 @@ tests:
       error: E_INVARG
 
   - name: reverse_map_is_error
-    requires: {features: [maps]}
     code: 'reverse(["a" -> 1])'
     expect:
       error: E_INVARG

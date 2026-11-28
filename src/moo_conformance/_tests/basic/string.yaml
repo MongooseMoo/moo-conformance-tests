@@ -3,127 +3,106 @@ description: Basic string operations
 
 tests:
   - name: length_returns_string_length
-    requires: {builtins: [length]}
     code: 'length("foo")'
     expect:
       value: 3
 
   - name: strsub_substitutes_substring
-    requires: {builtins: [strsub]}
     code: 'strsub("foobarbaz", "bar", "quxx")'
     expect:
       value: "fooquxxbaz"
 
   - name: index_finds_substring_position
-    requires: {builtins: [index]}
     code: 'index("foobar", "bar")'
     expect:
       value: 4
 
   - name: index_returns_zero_when_not_found
-    requires: {builtins: [index]}
     code: 'index("foobar", "baz")'
     expect:
       value: 0
 
   - name: index_case_sensitive_finds_match
-    requires: {builtins: [index]}
     code: 'index("fooBar", "bar")'
     expect:
       value: 4
 
   - name: index_case_sensitive_no_match_basic
-    requires: {builtins: [index]}
     code: 'index("fooBar", "baz")'
     expect:
       value: 0
 
   - name: index_case_insensitive_no_match
-    requires: {builtins: [index]}
     code: 'index("fooBar", "bar", 1)'
     expect:
       value: 0
 
   - name: rindex_finds_last_occurrence_basic
-    requires: {builtins: [rindex]}
     code: 'rindex("bazbarbazfoo", "baz")'
     expect:
       value: 7
 
   - name: rindex_returns_zero_when_not_found
-    requires: {builtins: [rindex]}
     code: 'rindex("bazbarbazfoo", "quxx")'
     expect:
       value: 0
 
   - name: rindex_case_sensitive_finds_match
-    requires: {builtins: [rindex]}
     code: 'rindex("bazbarBazfoo", "baz")'
     expect:
       value: 7
 
   - name: rindex_case_insensitive_finds_first
-    requires: {builtins: [rindex]}
     code: 'rindex("bazbarBazfoo", "baz", 1)'
     expect:
       value: 1
 
   - name: strcmp_less_than
-    requires: {builtins: [strcmp]}
     code: 'strcmp("abc", "abd") < 0'
     expect:
       value: 1
 
   - name: strcmp_greater_than
-    requires: {builtins: [strcmp]}
     code: 'strcmp("abd", "abc") > 0'
     expect:
       value: 1
 
   - name: strcmp_equal
-    requires: {builtins: [strcmp]}
     code: 'strcmp("abc", "abc")'
     expect:
       value: 0
 
   - name: decode_binary_simple_string
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("foo")'
     expect:
       value: ["foo"]
 
   - name: decode_binary_with_escapes
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("foo~0D~0A")'
     expect:
       value: ["foo", 13, 10]
 
   - name: decode_binary_multiple_lines
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("foo~0Abar~0A")'
     expect:
       value: ["foo", 10, "bar", 10]
 
   - name: decode_binary_to_bytes
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("foo~0D~0A", 1)'
     expect:
       value: [102, 111, 111, 13, 10]
 
   - name: encode_binary_escapes_tilde
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary("~foo")'
     expect:
       value: "~7Efoo"
 
   - name: encode_binary_with_list
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary({"foo", 10}, {"bar", 13})'
     expect:
       value: "foo~0Abar~0D"
 
   - name: encode_binary_with_varargs
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary("foo", 10, "bar", 13)'
     expect:
       value: "foo~0Abar~0D"
@@ -133,73 +112,61 @@ tests:
   # ===========================================================================
 
   - name: decode_binary_empty_string
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("")'
     expect:
       value: []
 
   - name: decode_binary_null_byte
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("~00")'
     expect:
       value: [0]
 
   - name: decode_binary_null_byte_fully
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("~00", 1)'
     expect:
       value: [0]
 
   - name: decode_binary_bad_escape
-    requires: {builtins: [decode_binary]}
     code: 'decode_binary("~ZZ")'
     expect:
       error: E_INVARG
 
   - name: encode_binary_no_args
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary()'
     expect:
       value: ""
 
   - name: encode_binary_empty_list
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary({})'
     expect:
       value: ""
 
   - name: encode_binary_out_of_range
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary(256)'
     expect:
       error: E_INVARG
 
   - name: encode_binary_negative
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary(-1)'
     expect:
       error: E_INVARG
 
   - name: encode_binary_object_type
-    requires: {builtins: [encode_binary]}
     code: 'encode_binary(#1)'
     expect:
       error: E_INVARG
 
   - name: encode_binary_roundtrip
-    requires: {builtins: [decode_binary, encode_binary]}
     code: 'decode_binary(encode_binary(65, 0, 10), 1)'
     expect:
       value: [65, 0, 10]
 
   - name: crypt_hashes_string
-    requires: {builtins: [crypt]}
     code: 'crypt("foobar", "SA")'
     expect:
       value: "SAEmC5UwrAl2A"
 
   - name: crypt_bcrypt_2b_unsupported_returns_failure_marker
-    requires: {builtins: [crypt]}
     code: 'crypt("password", "$2b$05$1234567890123456")'
     expect:
       value: "*0"
@@ -209,48 +176,41 @@ tests:
   # ===========================================================================
 
   - name: strsub_case_insensitive_default
-    requires: {builtins: [strsub]}
     description: "Default is case-insensitive (case_matters=0)"
     code: 'strsub("FooBarFoo", "foo", "baz")'
     expect:
       value: "bazBarbaz"
 
   - name: strsub_case_sensitive
-    requires: {builtins: [strsub]}
     description: "Case-sensitive mode, no match for different case"
     code: 'strsub("FooBarFoo", "foo", "baz", 1)'
     expect:
       value: "FooBarFoo"
 
   - name: strsub_case_sensitive_match
-    requires: {builtins: [strsub]}
     description: "Case-sensitive mode matches only exact case"
     code: 'strsub("FooBarfoo", "foo", "baz", 1)'
     expect:
       value: "FooBarbaz"
 
   - name: strsub_empty_what_is_invarg
-    requires: {builtins: [strsub]}
     description: "Empty search string returns E_INVARG"
     code: 'strsub("foobar", "", "x")'
     expect:
       error: E_INVARG
 
   - name: strsub_empty_source
-    requires: {builtins: [strsub]}
     code: 'strsub("", "x", "y")'
     expect:
       value: ""
 
   - name: strsub_with_empty_replacement
-    requires: {builtins: [strsub]}
     description: "Replacing with empty string removes matches"
     code: 'strsub("foobar", "o", "")'
     expect:
       value: "fbar"
 
   - name: strsub_multiple_occurrences
-    requires: {builtins: [strsub]}
     code: 'strsub("abcabcabc", "abc", "x")'
     expect:
       value: "xxx"
@@ -260,34 +220,29 @@ tests:
   # ===========================================================================
 
   - name: strcmp_case_differs
-    requires: {builtins: [strcmp]}
     description: "Case-sensitive comparison, result is platform-consistent type"
     code: 'strcmp("abc", "ABC")'
     expect:
       type: int
 
   - name: strcmp_case_differs_direction
-    requires: {builtins: [strcmp]}
     description: "In ASCII, 'a' (97) > 'A' (65), so strcmp returns positive"
     code: 'strcmp("abc", "ABC") > 0'
     expect:
       value: 1
 
   - name: strcmp_empty_strings
-    requires: {builtins: [strcmp]}
     code: 'strcmp("", "")'
     expect:
       value: 0
 
   - name: strcmp_empty_vs_nonempty
-    requires: {builtins: [strcmp]}
     description: "Empty string is less than any non-empty string"
     code: 'strcmp("", "a") < 0'
     expect:
       value: 1
 
   - name: strcmp_prefix
-    requires: {builtins: [strcmp]}
     description: "Shorter prefix is less than longer string"
     code: 'strcmp("abc", "abcd") < 0'
     expect:
@@ -298,19 +253,16 @@ tests:
   # ===========================================================================
 
   - name: length_empty_string
-    requires: {builtins: [length]}
     code: 'length("")'
     expect:
       value: 0
 
   - name: length_type_error_on_int
-    requires: {builtins: [length]}
     code: 'length(42)'
     expect:
       error: E_TYPE
 
   - name: length_type_error_on_object
-    requires: {builtins: [length]}
     code: 'length(#0)'
     expect:
       error: E_TYPE

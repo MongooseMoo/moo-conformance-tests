@@ -7,8 +7,6 @@ description: >
   spread over several source lines is one line, and an `elseif` arm, `else`
   and `except` arm each take one line.
 
-requires:
-  builtins: [add_verb, create, recycle, set_verb_code]
 tests:
   - name: empty_statements_take_no_line
     setup:

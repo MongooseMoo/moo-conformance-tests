@@ -2,7 +2,6 @@ name: signals_timers
 description: Alarm-driven checkpoint and task timeout paths preserve server responsiveness.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file]
-  builtins: [add_property, add_verb, delete_verb, server_log, set_verb_code, tostr]
 tests:
   - name: idle_sigalrm_dispatches_checkpoint_timer_and_rearms
     description: At idle, with no outbound connect or active task, the only timer is the checkpoint timer.
@@ -35,7 +34,6 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: task_seconds_alarm_aborts_only_task_and_can_fire_again
-    requires: {builtins: [load_server_options]}
     description: WSL uses SIGALRM; native Linux uses SIGVTALRM for this same virtual timer API.
     steps:
       - restart_server: {reset_db: true}
@@ -80,7 +78,6 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: sigalrm_during_running_task_requests_checkpoint_without_aborting_task
-    requires: {builtins: [load_server_options, time]}
     description: >
       Task seconds limits use the virtual timer, so the checkpoint timer is still the first
       real-time timer while a task runs; the checkpoint follows and the task completes.
@@ -115,7 +112,6 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: sigalrm_during_blocked_outbound_connect_fires_connect_timeout_not_checkpoint
-    requires: {builtins: [load_server_options, open_network_connection, time, toliteral]}
     description: >
       SIGALRM runs the earliest real-time timer. While an outbound connect is blocked, that
       is the connect timeout, so the connect fails at once and no checkpoint runs.

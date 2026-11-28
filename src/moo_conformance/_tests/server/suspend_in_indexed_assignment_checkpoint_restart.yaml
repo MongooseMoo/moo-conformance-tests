@@ -7,9 +7,17 @@ description: >
   resumes after reload, suspend() returns 0, and the assignment completes
   against the collection it held when it suspended.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, suspend, tostr]
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - create
+    - recycle
+    - add_property
+    - add_verb
+    - set_verb_code
+    - suspend
   config: [managed_server]
-  features: [maps, index_extensions]
 tests:
   - name: suspend_in_indexed_assignment_survives_checkpoint_restart
     permission: wizard

@@ -28,7 +28,6 @@ tests:
       error: E_FLOAT
 
   - name: chained_overflow_propagates
-    requires: {builtins: [floor]}
     code: 'floor(1.0e308 * 10.0)'
     expect:
       error: E_FLOAT

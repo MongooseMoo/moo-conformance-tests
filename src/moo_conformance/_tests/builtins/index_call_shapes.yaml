@@ -16,13 +16,12 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'index("foo", "o", {expr})'
     expect:
       type: int
 
   - name: index_third_arg_{kind}_with_start
-    requires: {builtins: [index/4]}
     permission: wizard
     table:
       columns: [kind, expr]
@@ -32,7 +31,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'index("foo", "o", {expr}, 1)'
     expect:
       type: int

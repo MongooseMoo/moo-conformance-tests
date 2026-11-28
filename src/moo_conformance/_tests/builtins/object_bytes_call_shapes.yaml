@@ -19,7 +19,7 @@ tests:
       rows:
         - [err, "object_bytes(E_ARGS)"]
         - [list, "object_bytes({})"]
-        - [map, "object_bytes([1 -> 2])", {requires: {features: [maps]}}]
+        - [map, "object_bytes([1 -> 2])"]
     code: "{expr}"
     expect:
       error: E_TYPE

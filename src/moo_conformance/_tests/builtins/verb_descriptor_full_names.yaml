@@ -5,11 +5,8 @@ description: >
   ToastStunt matches it because verbs() hands back the verb's own name string.
   Part of a names string that is neither an alias nor the whole string is still
   E_VERBNF. Expected values were taken from ToastStunt.
-requires:
-  builtins: [add_verb, create, recycle, toliteral]
 tests:
   - name: verb_info_accepts_names_from_verbs
-    requires: {builtins: [verb_info, verbs]}
     permission: programmer
     steps:
       - run: create($nothing)
@@ -29,7 +26,6 @@ tests:
       - run: recycle({obj})
 
   - name: verb_args_and_verb_code_accept_names_from_verbs
-    requires: {builtins: [set_verb_code, verb_args, verb_code, verbs]}
     permission: programmer
     steps:
       - run: create($nothing)
@@ -44,7 +40,6 @@ tests:
       - run: recycle({obj})
 
   - name: set_verb_info_and_delete_verb_accept_names_from_verbs
-    requires: {builtins: [delete_verb, set_verb_info, verb_info, verbs]}
     permission: programmer
     steps:
       - run: create($nothing)
@@ -62,7 +57,6 @@ tests:
       - run: recycle({obj})
 
   - name: aliases_still_match_and_partial_names_strings_do_not
-    requires: {builtins: [verb_info]}
     permission: programmer
     steps:
       - run: create($nothing)
@@ -81,7 +75,6 @@ tests:
       - run: recycle({obj})
 
   - name: typed_literal_of_names_string_is_not_the_names_string
-    requires: {builtins: [verb_info]}
     description: >
       Toast matches the names string by identity, not text: a literal with the
       same text is E_VERBNF, while the string verb_info() returns can be passed

@@ -7,7 +7,6 @@ description: >
 server_db: unknown_builtin_load.db
 requires:
   config: [managed_server, server_dir, server_db_dir, log_file]
-  builtins: [boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
 tests:
   - name: load_warns_with_verb_and_line
     steps:
@@ -17,7 +16,6 @@ tests:
           contains: "Line 2:  Unknown built-in function: diagnostic_load_missing"
 
   - name: verb_code_shows_the_call_function_form
-    requires: {builtins: [verb_code]}
     permission: wizard
     statement: return verb_code(#6, "probe");
     expect:

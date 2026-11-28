@@ -204,7 +204,6 @@ tests:
       error: E_QUOTA
 
   - name: setremove_fails_if_result_too_large
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       a = create($nothing);
@@ -223,7 +222,6 @@ tests:
       error: E_QUOTA
 
   - name: listdelete_fails_if_result_too_large
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       a = create($nothing);
@@ -347,7 +345,6 @@ tests:
       error: E_QUOTA
 
   - name: decode_binary_checks_list_max_value_bytes
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       a = create($nothing);
@@ -372,7 +369,6 @@ tests:
       error: E_QUOTA
 
   - name: decode_binary_with_fully_decode_checks_list_max_value_bytes
-    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     statement: |
       a = create($nothing);
@@ -395,7 +391,6 @@ tests:
       error: E_QUOTA
 
   - name: list_plus_bypasses_max_list_value_bytes
-    requires: {features: [list_addition]}
     permission: wizard
     statement: |
       original = $server_options.max_list_value_bytes;
@@ -418,7 +413,6 @@ tests:
       value: [[1, 2], [1, 2], 1, 1]
 
   - name: mapdelete_uses_list_not_map_max_value_bytes
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       x = [];
@@ -434,7 +428,6 @@ tests:
       error: E_QUOTA
 
   - name: indexset_on_map_uses_list_not_map_max_value_bytes
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       n = 90;
@@ -456,7 +449,6 @@ tests:
       error: E_QUOTA
 
   - name: rangeset_on_map_uses_list_not_map_max_value_bytes
-    requires: {features: [maps]}
     permission: wizard
     statement: |
       n = 90;
@@ -478,7 +470,6 @@ tests:
       error: E_QUOTA
 
   - name: list_literal_checks_max_value_bytes
-    requires: {builtins: [eval]}
     permission: wizard
     statement: |
       $server_options.max_list_value_bytes = 2000;
@@ -496,7 +487,6 @@ tests:
       error: E_QUOTA
 
   - name: map_literal_bypasses_map_value_bytes
-    requires: {features: [maps], builtins: [eval]}
     permission: wizard
     statement: |
       s = "return [";
@@ -515,7 +505,6 @@ tests:
       error: E_QUOTA
 
   - name: string_concat_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -529,7 +518,6 @@ tests:
       value: 3210
 
   - name: string_concat_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -543,7 +531,6 @@ tests:
       error: E_QUOTA
 
   - name: tostr_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -557,7 +544,6 @@ tests:
       value: 3210
 
   - name: tostr_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -571,7 +557,6 @@ tests:
       error: E_QUOTA
 
   - name: toliteral_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -585,7 +570,6 @@ tests:
       value: 2046
 
   - name: toliteral_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -599,7 +583,6 @@ tests:
       error: E_QUOTA
 
   - name: strsub_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -613,7 +596,6 @@ tests:
       value: 2048
 
   - name: strsub_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -627,7 +609,6 @@ tests:
       error: E_QUOTA
 
   - name: encode_binary_limit
-    requires: {features: [unicode], builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -641,7 +622,6 @@ tests:
       value: 3209
 
   - name: encode_binary_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -655,7 +635,6 @@ tests:
       error: E_QUOTA
 
   - name: substitute_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -669,7 +648,6 @@ tests:
       value: 2048
 
   - name: substitute_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -683,7 +661,6 @@ tests:
       error: E_QUOTA
 
   - name: encode_base64_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -697,7 +674,6 @@ tests:
       value: 2616
 
   - name: encode_base64_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -711,7 +687,6 @@ tests:
       error: E_QUOTA
 
   - name: random_bytes_within_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -722,7 +697,6 @@ tests:
       value: 1
 
   - name: random_bytes_exceeds_limit
-    requires: {builtins: [length]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;
@@ -733,7 +707,6 @@ tests:
       error: E_QUOTA
 
   - name: quota_errors_do_not_leak_memory
-    requires: {features: [maps], builtins: [random]}
     permission: wizard
     statement: |
       $server_options.max_string_concat = 3210;

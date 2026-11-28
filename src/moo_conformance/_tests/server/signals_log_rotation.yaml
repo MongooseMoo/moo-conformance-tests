@@ -2,7 +2,6 @@ name: signals_log_rotation
 description: USR1 fallback reopens the named log after rotation; hooks can suppress it.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file, named_log_file]
-  builtins: [add_verb, delete_verb, server_log, set_verb_code]
 tests:
   - name: usr1_{label}_reopens_rotated_log
     table:
@@ -52,12 +51,11 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: usr1_{label}_hook_keeps_rotated_descriptor_open
-    requires: {builtins: [suspend]}
     table:
       columns: [label, body]
       rows:
         - [handled, "return 1;"]
-        - [aborted, "raise(E_PERM);", {requires: {builtins: [raise]}}]
+        - [aborted, "raise(E_PERM);"]
         - [suspended, "suspend(10); return 0;"]
     steps:
       - restart_server: {reset_db: true}

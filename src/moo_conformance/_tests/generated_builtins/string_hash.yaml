@@ -46,7 +46,6 @@ tests:
   expect:
     error: E_TYPE
 - name: string_hash_arg_2_rejects_wrong_type
-  requires: {builtins: [string_hash/2]}
   permission: wizard
   code: string_hash("x", 1)
   expect:

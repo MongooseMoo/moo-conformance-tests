@@ -1,7 +1,7 @@
 name: protected_callback_context
 description: Protected builtin redirects receive raw arguments before native validation and the caller's activation context.
 requires:
-  builtins: [valid, load_server_options, add_property, add_verb, caller_perms, callers, create, delete_verb, set_verb_code, task_perms]
+  builtins: [valid, load_server_options]
   config: [managed_server]
 tests:
   - name: protected_valid_{shape}_{continuation}_raw_args_and_frame
@@ -16,8 +16,8 @@ tests:
         - columns: [continuation, pause, tail, error]
           rows:
             - [immediate, "", "return args;", E_NONE]
-            - [resumed, "suspend(0);", "return args;", E_NONE, {requires: {builtins: [suspend]}}]
-            - [raises, "", "raise(E_INVARG);", E_INVARG, {requires: {builtins: [raise]}}]
+            - [resumed, "suspend(0);", "return args;", E_NONE]
+            - [raises, "", "raise(E_INVARG);", E_INVARG]
     steps:
       - restart_server: {reset_db: true}
       - run: |

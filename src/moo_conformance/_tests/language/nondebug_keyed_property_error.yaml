@@ -4,8 +4,6 @@ description: >
   value and execution continues. A failing property read inside obj.prop[key]
   must leave the surrounding expression intact, both in the verb that fails
   and in its caller.
-requires:
-  builtins: [add_verb, create, recycle, set_verb_code]
 tests:
 - name: nondebug_missing_property_index_in_list
   steps:

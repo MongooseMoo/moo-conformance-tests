@@ -41,7 +41,6 @@ tests:
   expect:
     error: E_ARGS
 - name: value_hash_arg_2_rejects_wrong_type
-  requires: {builtins: [value_hash/2]}
   permission: wizard
   code: value_hash(1, 1)
   expect:

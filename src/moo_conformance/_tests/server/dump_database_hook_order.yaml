@@ -1,7 +1,7 @@
 name: dump_database_hook_order
 description: A requested checkpoint starts after the requesting task finishes.
 requires:
-  builtins: [dump_database, add_property, add_verb, create, delete_verb, length, set_verb_code, strsub, suspend]
+  builtins: [dump_database]
   config: [managed_server]
 
 tests:

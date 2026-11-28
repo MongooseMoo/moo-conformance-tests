@@ -1,9 +1,8 @@
 name: deferred_callback_context
 description: Deferred anonymous and WAIF recycling uses server-origin frames without observer records retaining the receiver.
 requires:
-  builtins: [create, new_waif, add_property, add_verb, caller_perms, callers, length, set_verb_code, suspend, task_perms, typeof]
+  builtins: [create, new_waif]
   config: [managed_server]
-  features: [anonymous]
 tests:
   - name: deferred_{kind}_{continuation}_recycle_frame_and_once_only
     table:
@@ -11,7 +10,7 @@ tests:
         - columns: [kind, hook, base, prop, make, type, verb]
           rows:
             - [anonymous, recycle, "$nothing", marker, "create(child, 1)", ANON, recycle]
-            - [waif, ":recycle", "$waif", ":marker", "child:new()", WAIF, ":recycle", {requires: {features: [waifs]}}]
+            - [waif, ":recycle", "$waif", ":marker", "child:new()", WAIF, ":recycle"]
         - columns: [continuation, pause]
           rows: [[immediate, ""], [resumed, "suspend(0);"]]
     steps:

@@ -80,10 +80,13 @@ def authored_tests():
         if suite.get("server_db"):
             context["suite_server_db"] = suite["server_db"]
         for test in suite.get("tests") or []:
-            yield f"{rel}::{test['name']}", {
-                **context,
-                "test_yaml": yaml.safe_dump(test, sort_keys=False, width=100),
-            }
+            yield (
+                f"{rel}::{test['name']}",
+                {
+                    **context,
+                    "test_yaml": yaml.safe_dump(test, sort_keys=False, width=100),
+                },
+            )
 
 
 def _row_values(row, columns) -> dict:
@@ -119,7 +122,9 @@ def table_items():
         if "rows" in table:
             axes = [(None, table.get("columns"), table["rows"])]
         else:
-            axes = [(a, axis.get("columns"), axis["rows"]) for a, axis in enumerate(table["product"])]
+            axes = [
+                (a, axis.get("columns"), axis["rows"]) for a, axis in enumerate(table["product"])
+            ]
         for a, columns, rows in axes:
             for i, row in enumerate(rows):
                 values = _row_values(row, columns)
@@ -141,8 +146,10 @@ def decide(key: str, state: dict, qs: dict) -> dict:
                 return json.loads(response.read())
         except urllib.error.HTTPError as exc:
             text = exc.read().decode(errors="replace")
-            transient = exc.code == 429 or exc.code >= 500 or (
-                exc.code == 402 and "openrouter_in_flight_budget" in text
+            transient = (
+                exc.code == 429
+                or exc.code >= 500
+                or (exc.code == 402 and "openrouter_in_flight_budget" in text)
             )
             if not transient or attempt == 5:
                 raise RuntimeError(f"HTTP {exc.code}: {text[:500]}") from exc
@@ -163,7 +170,8 @@ def main() -> int:
     parser.add_argument("--only", type=Path, help="file of case ids, one per line")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument(
-        "--tables", action="store_true",
+        "--tables",
+        action="store_true",
         help="classify each table template and each table row instead of whole tests",
     )
     args = parser.parse_args()

@@ -2,7 +2,10 @@ name: move
 description: Behavioral tests for ToastStunt's move() builtin.
 
 requires:
-  builtins: [create, recycle, move, move/3]
+  builtins:
+    - create
+    - recycle
+    - move
 
 tests:
   - name: move_position_reorders_existing_contents

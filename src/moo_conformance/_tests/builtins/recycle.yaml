@@ -23,7 +23,6 @@ tests:
   expect:
     error: E_TYPE
 - name: recycle_rejects_waif
-  requires: {features: [maps, waifs, anonymous]}
   description: recycle() rejects waif argument
   permission: wizard
   code: recycle({[]})
@@ -37,7 +36,6 @@ tests:
   expect:
     error: E_INVARG
 - name: recycle_accepts_object
-  requires: {features: [anonymous]}
   description: recycle() accepts regular object and returns 0
   permission: wizard
   statement: 'obj = create($object, 0);
@@ -48,7 +46,6 @@ tests:
   expect:
     value: 0
 - name: recycle_accepts_anonymous
-  requires: {features: [anonymous]}
   description: recycle() accepts anonymous object and returns 0
   permission: wizard
   statement: 'obj = create($anonymous, 1);
@@ -65,14 +62,12 @@ tests:
   expect:
     error: E_TYPE
 - name: recycle_rejects_list
-  requires: {features: [maps]}
   description: recycle() rejects list argument
   permission: wizard
   code: recycle([])
   expect:
     error: E_TYPE
 - name: recycle_rejects_map
-  requires: {features: [maps]}
   description: recycle() rejects map argument
   permission: wizard
   code: recycle({})
@@ -85,7 +80,6 @@ tests:
   expect:
     error: E_TYPE
 - name: recycle_invalid_already_recycled_object
-  requires: {features: [anonymous]}
   description: recycle() fails with E_INVARG if object already recycled
   permission: programmer
   statement: 'x = create($object, 0);
@@ -98,7 +92,6 @@ tests:
   expect:
     error: E_INVARG
 - name: recycle_invalid_already_recycled_anonymous
-  requires: {features: [anonymous]}
   description: recycle() fails with E_INVARG if anonymous object already recycled
   permission: programmer
   statement: 'x = create($anonymous, 1);
@@ -111,7 +104,6 @@ tests:
   expect:
     error: E_INVARG
 - name: wizard_can_recycle_non_wizard_object
-  requires: {features: [anonymous]}
   description: Wizard can recycle non-wizard owned object
   permission: wizard
   steps:
@@ -122,7 +114,6 @@ tests:
     expect:
       value: 0
 - name: wizard_can_recycle_wizard_object
-  requires: {features: [anonymous]}
   description: Wizard can recycle wizard-owned object
   permission: wizard
   steps:
@@ -133,7 +124,6 @@ tests:
     expect:
       value: 0
 - name: wizard_can_recycle_others_object
-  requires: {features: [anonymous]}
   description: Wizard can recycle object owned by someone else
   permission: wizard
   steps:
@@ -149,7 +139,6 @@ tests:
   cleanup:
   - run: recycle({parent})
 - name: wizard_can_recycle_others_anonymous
-  requires: {features: [anonymous]}
   description: Wizard can recycle anonymous object owned by someone else
   permission: wizard
   steps:
@@ -165,7 +154,6 @@ tests:
   cleanup:
   - run: recycle({parent})
 - name: programmer_can_recycle_owned_object
-  requires: {features: [anonymous]}
   description: Programmer can recycle object they own
   permission: programmer
   steps:
@@ -179,7 +167,6 @@ tests:
   cleanup:
   - run: recycle({parent})
 - name: programmer_can_recycle_owned_anonymous
-  requires: {features: [anonymous]}
   description: Programmer can recycle anonymous object they own
   permission: programmer
   steps:
@@ -193,7 +180,6 @@ tests:
   cleanup:
   - run: recycle({parent})
 - name: programmer_cannot_recycle_object_owned_by_another_programmer
-  requires: {builtins: [set_task_perms]}
   permission: wizard
   steps:
   - run: create($nothing)
@@ -215,7 +201,6 @@ tests:
   - run: recycle({target})
   - run: recycle({other})
 - name: recycle_returns_zero
-  requires: {features: [anonymous]}
   description: recycle() returns 0 on success
   permission: programmer
   statement: 'obj = create($object, 0);
@@ -226,7 +211,6 @@ tests:
   expect:
     value: 0
 - name: valid_returns_false_after_recycle
-  requires: {features: [anonymous]}
   description: valid() returns 0 after object is recycled
   permission: programmer
   statement: 'obj = create($object, 0);
@@ -239,7 +223,6 @@ tests:
   expect:
     value: 0
 - name: recycling_object_calls_recycle_verb
-  requires: {features: [anonymous], builtins: [raise]}
   description: Recycling an object calls its :recycle verb
   permission: programmer
   steps:
@@ -259,7 +242,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycle_hook_error_propagates_after_recycling_permanent_object
-  requires: {builtins: [delete_verb, raise]}
   permission: programmer
   steps:
   - run: create($object)
@@ -277,7 +259,6 @@ tests:
   - run: recycle({child})
   - run: recycle({parent})
 - name: recycling_anonymous_calls_recycle_verb
-  requires: {features: [anonymous], builtins: [raise]}
   description: Recycling an anonymous object calls its :recycle verb
   permission: programmer
   steps:
@@ -297,7 +278,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: calling_recycle_in_recycle_verb_on_anonymous_fails
-  requires: {features: [anonymous], builtins: [raise]}
   description: Calling recycle(this) inside :recycle verb on anonymous object fails
   permission: programmer
   steps:
@@ -317,7 +297,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycled_object_saved_in_verb_becomes_invalid
-  requires: {features: [anonymous], builtins: [raise]}
   description: Object recycled and saved in :recycle verb becomes invalid
   permission: programmer
   steps:
@@ -345,7 +324,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycled_anonymous_saved_in_verb_becomes_invalid
-  requires: {features: [anonymous], builtins: [raise]}
   description: Anonymous object recycled and saved in :recycle verb becomes invalid
   permission: programmer
   steps:
@@ -373,7 +351,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycling_object_recycles_property_values_on_object
-  requires: {features: [anonymous]}
   description: Recycling an object also recycles anonymous objects stored in properties
     defined on the object
   permission: wizard
@@ -395,7 +372,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycling_object_recycles_property_values_on_parent
-  requires: {features: [anonymous]}
   description: Recycling an object also recycles anonymous objects stored in properties
     defined on the parent
   permission: wizard
@@ -418,7 +394,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycling_anonymous_recycles_property_values_on_object
-  requires: {features: [anonymous]}
   description: Recycling an anonymous object also recycles anonymous objects stored
     in properties defined on the object. Upstream Toast master does not recycle
     the nested anonymous value in this case.
@@ -446,7 +421,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycling_anonymous_recycles_property_values_on_parent
-  requires: {features: [anonymous]}
   description: Recycling an anonymous object also recycles anonymous objects stored
     in properties defined on the parent
   permission: wizard
@@ -474,7 +448,6 @@ tests:
   cleanup:
   - run: recycle({a})
 - name: recycling_created_child_leaves_parents_anonymous_value
-  requires: {features: [anonymous]}
   description: A child's inherited slot is clear and holds no value, so recycling the child does not recycle an anonymous object held by its parent
   permission: wizard
   steps:
@@ -494,7 +467,6 @@ tests:
   cleanup:
   - run: recycle({parent})
 - name: recycling_child_leaves_anonymous_value_of_property_added_later
-  requires: {features: [anonymous]}
   description: A property added to a parent gives existing children a clear slot holding no value, so recycling a child does not recycle the parent's anonymous object
   permission: wizard
   statement: |

@@ -35,13 +35,11 @@ tests:
   expect:
     error: E_ARGS
 - name: queued_tasks_arg_1_rejects_wrong_type
-  requires: {builtins: [queued_tasks/1]}
   permission: wizard
   code: queued_tasks("x")
   expect:
     error: E_TYPE
 - name: queued_tasks_arg_2_rejects_wrong_type
-  requires: {builtins: [queued_tasks/2]}
   permission: wizard
   code: queued_tasks(1, "x")
   expect:

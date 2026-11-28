@@ -1,11 +1,8 @@
 name: command_parser_basic
 description: Basic tests for command parser and verb dispatch
 
-requires:
-  builtins: [add_verb, notify, set_verb_code]
 tests:
   - name: verb_on_iobj_dispatches_correctly
-    requires: {builtins: [create, move, notify/4, recycle]}
     description: '"put X in Y" dispatches to Y''s put verb with correct parsed values'
     steps:
       # Create box with put verb
@@ -48,7 +45,6 @@ tests:
         as: wizard
 
   - name: failed_dobj_match_is_minus_3
-    requires: {builtins: [create, move, recycle, toliteral]}
     description: Non-existent dobj resolves to #-3 (FAILED_MATCH)
     steps:
       - run: |
@@ -70,7 +66,6 @@ tests:
         as: wizard
 
   - name: wrong_preposition_no_match
-    requires: {builtins: [create, move, recycle]}
     description: Verb with "in" spec doesn't match "on" command
     steps:
       - run: |
@@ -91,7 +86,6 @@ tests:
         as: wizard
 
   - name: player_verb_dispatches
-    requires: {builtins: [delete_verb]}
     description: Verbs on player are found by command dispatch
     steps:
       - run: |
@@ -106,7 +100,6 @@ tests:
         as: wizard
 
   - name: dobj_resolution_to_object
-    requires: {builtins: [create, delete_verb, move, recycle, toliteral]}
     description: dobj string resolves to actual object
     steps:
       - run: |
@@ -133,7 +126,6 @@ tests:
   # ============================================
 
   - name: me_resolves_to_player
-    requires: {builtins: [delete_verb, tostr]}
     description: The special object name "me" resolves to the current player
     steps:
       - run: |
@@ -149,7 +141,6 @@ tests:
         as: wizard
 
   - name: here_resolves_to_player_location
-    requires: {builtins: [delete_verb, tostr]}
     description: The special object name "here" resolves to the player's location
     steps:
       - run: |
@@ -165,7 +156,6 @@ tests:
         as: wizard
 
   - name: exact_match_preferred_over_partial_match
-    requires: {builtins: [create, delete_verb, move, recycle]}
     description: Exact object name matches win over partial matches
     steps:
       - run: |
@@ -192,7 +182,6 @@ tests:
         as: wizard
 
   - name: unique_partial_match_resolves_to_object
-    requires: {builtins: [create, delete_verb, move, recycle]}
     description: A unique partial object name resolves successfully
     steps:
       - run: |
@@ -214,7 +203,6 @@ tests:
         as: wizard
 
   - name: ambiguous_partial_match_is_minus_2
-    requires: {builtins: [create, delete_verb, move, recycle, toliteral]}
     description: Ambiguous partial object names resolve to #-2
     steps:
       - run: |
@@ -241,7 +229,6 @@ tests:
         as: wizard
 
   - name: duplicate_exact_matches_are_ambiguous
-    requires: {builtins: [create, delete_verb, move, recycle, toliteral]}
     description: Matching exact names in inventory and room produce #-2
     steps:
       - run: |
@@ -268,7 +255,6 @@ tests:
         as: wizard
 
   - name: invalid_numeric_object_reference_is_failed_match
-    requires: {builtins: [delete_verb, toliteral]}
     description: Invalid #object references resolve to FAILED_MATCH
     steps:
       - run: |
@@ -284,7 +270,6 @@ tests:
         as: wizard
 
   - name: numeric_object_reference_bypasses_visibility
-    requires: {builtins: [create, delete_verb, recycle]}
     description: Valid #object references resolve even when the object is not in inventory or room
     steps:
       - run: |
@@ -305,7 +290,6 @@ tests:
         as: wizard
 
   - name: nested_contents_are_not_matched
-    requires: {builtins: [create, delete_verb, move, recycle, toliteral]}
     description: Objects inside other objects are not considered during direct matching
     steps:
       - run: |
@@ -332,7 +316,6 @@ tests:
         as: wizard
 
   - name: quoted_multiword_name_matches_single_object
-    requires: {builtins: [create, delete_verb, move, recycle]}
     description: Quoted object names are preserved for matching
     steps:
       - run: |
@@ -354,7 +337,6 @@ tests:
         as: wizard
 
   - name: ambiguous_iobj_match_is_minus_2
-    requires: {features: [anonymous], builtins: [create, delete_verb, move, recycle, toliteral]}
     description: Ambiguous indirect object names resolve to #-2
     steps:
       - run: |
@@ -396,7 +378,6 @@ tests:
   # It does not continue into dobj.location or iobj.location.
 
   - name: dispatch_player_before_dobj
-    requires: {builtins: [create, delete_verb, move, recycle]}
     description: Verb on player is found before verb on dobj
     steps:
       - run: |
@@ -420,7 +401,6 @@ tests:
         as: wizard
 
   - name: dispatch_dobj_when_no_player_verb
-    requires: {builtins: [create, move, recycle]}
     description: Verb on dobj is found when player has no matching verb
     steps:
       - run: |
@@ -440,7 +420,6 @@ tests:
         as: wizard
 
   - name: dispatch_iobj_verb
-    requires: {builtins: [create, move, recycle]}
     description: Verb on iobj is found for two-object command
     steps:
       - run: |
@@ -469,7 +448,6 @@ tests:
         as: wizard
 
   - name: dispatch_location_verb
-    requires: {builtins: [delete_verb]}
     description: Verb on player location is found
     steps:
       - run: |
@@ -487,7 +465,6 @@ tests:
         as: wizard
 
   - name: dispatch_player_before_location
-    requires: {builtins: [delete_verb]}
     description: Verb on player is found before verb on location
     steps:
       - run: |
@@ -509,7 +486,6 @@ tests:
         as: wizard
 
   - name: dispatch_dobj_location_is_not_searched
-    requires: {features: [anonymous], builtins: [create, delete_verb, move, recycle]}
     description: dobj.location is not searched by ToastStunt's command parser
     steps:
       - run: |
@@ -541,7 +517,6 @@ tests:
         as: wizard
 
   - name: dispatch_iobj_location_is_not_searched
-    requires: {features: [anonymous], builtins: [create, delete_verb, move, recycle]}
     description: iobj.location is not searched by ToastStunt's command parser
     steps:
       - run: |
@@ -579,7 +554,6 @@ tests:
         as: wizard
 
   - name: preposition_whitespace_and_quoting_match
-    requires: {builtins: [create, delete_verb, move, notify/4, recycle]}
     description: Extra whitespace and quoted multiword objects still parse correctly
     steps:
       - run: |
@@ -615,7 +589,6 @@ tests:
         as: wizard
 
   - name: do_command_sees_normalized_wordlist_before_parsing
-    requires: {builtins: [add_property, create, delete_property, delete_verb, move, notify/4, recycle]}
     description: do_command receives the normalized command word list and false allows parsing to continue
     steps:
       - run: |
@@ -682,7 +655,6 @@ tests:
         as: wizard
 
   - name: do_command_sees_command_verb_and_argstr
-    requires: {builtins: [add_property, create, delete_property, delete_verb, move, recycle]}
     description: inside #0:do_command the verb variable is the hook name, argstr is the full typed line, and caller is #-1 (server-initiated)
     steps:
       - run: |
@@ -751,7 +723,6 @@ tests:
   # e.g., "look l*" matches "l", "lo", "loo", "look"
 
   - name: verb_alias_full_match
-    requires: {builtins: [delete_verb]}
     description: Full verb name matches exactly
     steps:
       - run: |
@@ -767,7 +738,6 @@ tests:
         as: wizard
 
   - name: verb_alias_short_match
-    requires: {builtins: [delete_verb]}
     description: Shortened verb name matches with * alias
     steps:
       - run: |
@@ -783,7 +753,6 @@ tests:
         as: wizard
 
   - name: verb_alias_partial_match
-    requires: {builtins: [delete_verb]}
     description: Partial verb name matches with * alias
     steps:
       - run: |
@@ -799,7 +768,6 @@ tests:
         as: wizard
 
   - name: verb_alias_single_letter
-    requires: {builtins: [delete_verb]}
     description: Single letter matches with * alias
     steps:
       - run: |
@@ -815,7 +783,6 @@ tests:
         as: wizard
 
   - name: verb_multiple_aliases
-    requires: {builtins: [delete_verb]}
     description: Verb with multiple aliases works
     steps:
       - run: |
@@ -836,7 +803,6 @@ tests:
   # When no matching verb is found, player.location:huh is called
 
   - name: huh_verb_called_on_no_match
-    requires: {builtins: [delete_verb]}
     description: huh verb is called when command does not match any verb
     steps:
       - run: |
@@ -854,7 +820,6 @@ tests:
         as: wizard
 
   - name: huh_receives_parsed_command
-    requires: {builtins: [delete_verb]}
     description: huh verb receives the attempted command info
     steps:
       - run: |
@@ -878,7 +843,6 @@ tests:
   # : prefix → emote command
 
   - name: say_shortcut_quote
-    requires: {builtins: [delete_verb]}
     description: '"hello expands to say hello'
     steps:
       - run: |
@@ -894,7 +858,6 @@ tests:
         as: wizard
 
   - name: emote_shortcut_colon
-    requires: {builtins: [delete_verb]}
     description: ':waves expands to emote waves'
     steps:
       - run: |
@@ -910,7 +873,6 @@ tests:
         as: wizard
 
   - name: emote_with_spaces
-    requires: {builtins: [delete_verb]}
     description: ':waves happily expands correctly'
     steps:
       - run: |

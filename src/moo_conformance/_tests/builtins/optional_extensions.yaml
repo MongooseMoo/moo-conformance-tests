@@ -3,14 +3,12 @@ description: Deterministic behavior coverage for optional extension builtins.
 
 tests:
   - name: spellcheck_correct_word_returns_true
-    requires: {builtins: [spellcheck]}
     skip_if: "missing builtin.spellcheck"
     code: 'spellcheck("the")'
     expect:
       value: 1
 
   - name: spellcheck_misspelled_word_returns_suggestions
-    requires: {builtins: [length, spellcheck, typeof]}
     skip_if: "missing builtin.spellcheck"
     statement: |
       suggestions = spellcheck("teh");
@@ -19,28 +17,24 @@ tests:
       value: 1
 
   - name: simplex_noise_requires_float_members
-    requires: {builtins: [simplex_noise]}
     skip_if: "missing builtin.simplex_noise"
     code: 'simplex_noise({1})'
     expect:
       error: E_TYPE
 
   - name: simplex_noise_rejects_empty_coordinate_list
-    requires: {builtins: [simplex_noise]}
     skip_if: "missing builtin.simplex_noise"
     code: 'simplex_noise({})'
     expect:
       value: E_TYPE
 
   - name: simplex_noise_rejects_five_dimensions
-    requires: {builtins: [simplex_noise]}
     skip_if: "missing builtin.simplex_noise"
     code: 'simplex_noise({0.0, 0.0, 0.0, 0.0, 0.0})'
     expect:
       value: E_TYPE
 
   - name: simplex_noise_one_dimension_is_deterministic_float
-    requires: {builtins: [simplex_noise, typeof]}
     skip_if: "missing builtin.simplex_noise"
     statement: |
       first = simplex_noise({0.25});
@@ -50,14 +44,12 @@ tests:
       value: 1
 
   - name: simplex_noise_four_dimensions_returns_float
-    requires: {builtins: [simplex_noise, typeof]}
     skip_if: "missing builtin.simplex_noise"
     code: 'typeof(simplex_noise({0.0, 0.0, 0.0, 0.0})) == FLOAT'
     expect:
       value: 1
 
   - name: malloc_stats_returns_seven_element_list
-    requires: {features: [booleans], builtins: [length, typeof]}
     skip_if: "missing builtin.malloc_stats"
     statement: |
       stats = malloc_stats();
@@ -66,7 +58,6 @@ tests:
       value: 1
 
   - name: malloc_stats_entries_are_ints
-    requires: {builtins: [typeof]}
     skip_if: "missing builtin.malloc_stats"
     statement: |
       stats = malloc_stats();

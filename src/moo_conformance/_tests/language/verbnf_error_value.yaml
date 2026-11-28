@@ -16,7 +16,6 @@ tests:
       value: [E_VERBNF, "Verb not found: #0:conformance_no_such_verb()", ["#0", "conformance_no_such_verb"]]
 
   - name: verbnf_error_value_for_computed_verb_name
-    requires: {features: [primitive_prototypes]}
     description: >
       A computed verb name is inserted into the E_VERBNF message verbatim (not
       quoted or escaped), and the value carries the name as a string.
@@ -47,7 +46,6 @@ tests:
       value: [["#0", "conformance_nope"], ["#0", "conformance_nope"]]
 
   - name: verbnf_error_value_for_integer_prototype
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, length, recycle]}
     description: A missing integer prototype verb uses the short message for -1 and preserves the original receiver.
     permission: wizard
     statement: |

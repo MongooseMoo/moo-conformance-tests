@@ -2,7 +2,6 @@ name: error_handler_outcomes
 description: Handler completion and truth control printing the original traceback without recursive dispatch.
 requires:
   config: [managed_server]
-  builtins: [add_property, add_verb, caller_perms, callers, create, delete_verb, length, raise, set_verb_code, task_perms]
 tests:
   - name: uncaught_handler_{outcome}_fallback_and_context
     table:
@@ -11,7 +10,7 @@ tests:
         - [false, 1, rxd, "return 0;", '.*original-callback-error.*\(End of traceback\).*', 1]
         - [true, 1, rxd, "return 1;", '^$', 1]
         - [abort, 1, rxd, 'raise(E_PERM, \"handler-error\");', '.*handler-error.*\(End of traceback\).*original-callback-error.*\(End of traceback\).*', 1]
-        - [blocked, 1, rxd, "suspend(0); return 0;", '^$', 1, {requires: {builtins: [suspend]}}]
+        - [blocked, 1, rxd, "suspend(0); return 0;", '^$', 1]
         - [absent, 0, rxd, "return 1;", '.*original-callback-error.*\(End of traceback\).*', 0]
         - [nonexecutable, 1, rd, "return 1;", '.*original-callback-error.*\(End of traceback\).*', 0]
     steps:

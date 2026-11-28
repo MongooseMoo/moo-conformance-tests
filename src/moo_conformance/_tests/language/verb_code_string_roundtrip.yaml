@@ -1,9 +1,6 @@
 name: verb_code_string_roundtrip
 description: Canonical verb source preserves MOO string bytes when recompiled
 
-requires:
-  features: [unicode]
-  builtins: [add_verb, chr, create, recycle, set_verb_code, strsub, verb_code]
 tests:
   - name: control_high_quote_backslash_bytes
     permission: wizard

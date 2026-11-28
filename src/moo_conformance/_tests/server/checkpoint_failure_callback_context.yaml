@@ -1,7 +1,7 @@
 name: checkpoint_failure_callback_context
 description: Failed checkpoint open reports status zero with the server frame and permits recovery.
 requires:
-  builtins: [dump_database, add_property, add_verb, caller_perms, callers, create, delete_verb, length, set_verb_code, suspend, task_perms]
+  builtins: [dump_database]
   config: [managed_server, unprivileged_posix, server_dir]
 tests:
   - name: checkpoint_failed_open_calls_finished_zero_then_recovers

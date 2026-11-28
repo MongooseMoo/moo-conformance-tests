@@ -15,7 +15,7 @@ tests:
         - [float, "1.5"]
         - [obj, "#0"]
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'call_function("typeof", {expr})'
     expect:
       type: int

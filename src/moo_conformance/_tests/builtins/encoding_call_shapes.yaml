@@ -19,7 +19,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'decode_base64("YQ==", {expr})'
     expect:
       value: "a"
@@ -34,7 +34,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'decode_binary("", {expr})'
     expect:
       value: []
@@ -49,7 +49,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: 'encode_base64("aaa", {expr})'
     expect:
       value: "YWFh"
@@ -61,7 +61,7 @@ tests:
       rows:
         - [float, "1.5"]
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "encode_binary({expr})"
     expect:
       error: E_INVARG

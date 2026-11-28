@@ -13,7 +13,6 @@ tests:
       error: E_RECMOVE
 
   - name: move_three_args_accepts_objects_and_position
-    requires: {builtins: [move/3]}
     permission: wizard
     code: "move(#0, #0, 1)"
     expect:

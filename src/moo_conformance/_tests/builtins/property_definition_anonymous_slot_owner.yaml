@@ -44,9 +44,6 @@ teardown:
     delete_property(#0, "pdas_owner");
 
     '
-requires:
-  features: [anonymous]
-  builtins: [add_property, create, create/3, is_clear_property, property_info, recycle]
 tests:
   - name: chown_property_anonymous_child_owns_its_slot_same_task
     permission: wizard
@@ -113,7 +110,6 @@ tests:
       value: [1, "r", 1, 5]
 
   - name: chown_property_anonymous_child_owns_its_slot_separate_tasks
-    requires: {builtins: [valid]}
     permission: wizard
     steps:
       - run: |
@@ -142,7 +138,6 @@ tests:
           value: [1, "rc", 1, 5]
 
   - name: plain_property_anonymous_child_slot_owned_by_property_owner_separate_tasks
-    requires: {builtins: [valid]}
     permission: wizard
     steps:
       - run: |
@@ -171,7 +166,6 @@ tests:
           value: [1, "r", 1, 5]
 
   - name: chown_property_anonymous_grandchild_owns_its_slot_separate_tasks
-    requires: {builtins: [valid]}
     permission: wizard
     steps:
       - run: |
@@ -201,7 +195,6 @@ tests:
           value: [1, "rc", 1, 5]
 
   - name: plain_property_anonymous_grandchild_slot_owned_by_property_owner_separate_tasks
-    requires: {builtins: [valid]}
     permission: wizard
     steps:
       - run: |

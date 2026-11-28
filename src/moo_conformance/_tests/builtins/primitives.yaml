@@ -19,21 +19,18 @@ tests:
   # So these tests only pass for types without prototypes
 
   - name: integer_without_prototype
-    requires: {features: [primitive_prototypes]}
     permission: programmer
     code: "123:foo()"
     expect:
       error: E_TYPE
 
   - name: float_without_prototype
-    requires: {features: [primitive_prototypes]}
     permission: programmer
     code: "1.23:foo()"
     expect:
       error: E_TYPE
 
   - name: string_without_prototype
-    requires: {features: [primitive_prototypes]}
     permission: programmer
     code: '"abc":foo()'
     expect:
@@ -46,14 +43,12 @@ tests:
       error: E_TYPE
 
   - name: list_without_prototype
-    requires: {features: [primitive_prototypes]}
     permission: programmer
     code: "{}:foo()"
     expect:
       error: E_TYPE
 
   - name: map_without_prototype
-    requires: {features: [maps, primitive_prototypes]}
     permission: programmer
     code: "[]:foo()"
     expect:
@@ -61,7 +56,6 @@ tests:
 
   # Test that with prototypes but no verb, calling methods raises E_VERBNF
   - name: integer_prototype_no_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -76,7 +70,6 @@ tests:
       error: E_VERBNF
 
   - name: integer_prototype_with_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -92,7 +85,6 @@ tests:
       value: 0
 
   - name: float_prototype_no_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -107,7 +99,6 @@ tests:
       error: E_VERBNF
 
   - name: float_prototype_with_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -123,7 +114,6 @@ tests:
       value: 0
 
   - name: string_prototype_no_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -138,7 +128,6 @@ tests:
       error: E_VERBNF
 
   - name: string_prototype_with_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -154,7 +143,6 @@ tests:
       value: 0
 
   - name: error_prototype_no_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -169,7 +157,6 @@ tests:
       error: E_VERBNF
 
   - name: error_prototype_with_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -185,7 +172,6 @@ tests:
       value: 0
 
   - name: list_prototype_no_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -200,7 +186,6 @@ tests:
       error: E_VERBNF
 
   - name: list_prototype_with_verb
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -216,7 +201,6 @@ tests:
       value: 0
 
   - name: map_prototype_no_verb
-    requires: {features: [maps, primitive_prototypes], builtins: [add_property, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -231,7 +215,6 @@ tests:
       error: E_VERBNF
 
   - name: map_prototype_with_verb
-    requires: {features: [maps, primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, recycle]}
     permission: wizard
     setup:
       code: |
@@ -249,7 +232,6 @@ tests:
   # Test that queued_tasks() 'this' field shows prototype object when calling via primitive
   # Note: toast returns the prototype object, not the primitive value itself
   - name: queued_tasks_includes_this_map
-    requires: {features: [maps, primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, kill_task, queued_tasks, recycle, set_verb_code, suspend, typeof]}
     permission: wizard
     setup:
       code: |
@@ -273,7 +255,6 @@ tests:
   # Note: The 'this' variable in callers() is the primitive value, not an object reference
   # This matches ToastStunt behavior where primitives retain their value through the call chain.
   - name: callers_includes_primitive_this
-    requires: {features: [primitive_prototypes], builtins: [add_property, add_verb, callers, create, delete_property, recycle, set_verb_code]}
     permission: wizard
     setup:
       code: |
@@ -295,7 +276,6 @@ tests:
       value: [1, 2, "three", 4.0]
   # Test that inheritance works with prototypes
   - name: inheritance_with_prototypes
-    requires: {features: [maps, primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, length, recycle, set_verb_code]}
     permission: wizard
     setup:
       code: |
@@ -321,7 +301,6 @@ tests:
 
   # Test that pass() works with prototypes
   - name: pass_works_with_prototypes
-    requires: {features: [maps, primitive_prototypes], builtins: [add_property, add_verb, create, delete_property, length, pass, recycle, set_verb_code, tostr]}
     permission: wizard
     setup:
       code: |

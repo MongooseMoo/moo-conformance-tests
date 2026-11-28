@@ -15,7 +15,7 @@ tests:
         - [float, 'delete_property(1.5, "name")']
         - [str, 'delete_property("x", "name")']
         - [err, 'delete_property(E_ARGS, "name")']
-        - [map, 'delete_property([1 -> 2], "name")', {requires: {features: [maps]}}]
+        - [map, 'delete_property([1 -> 2], "name")']
     code: "{expr}"
     expect:
       error: E_TYPE

@@ -1,16 +1,15 @@
 name: lag_callback_context
 description: Lag callbacks use elapsed interpreter-slice time and preserve the originating player and payload shape.
 requires:
-  builtins: [ftime, load_server_options, add_property, add_verb, caller_perms, callers, create, delete_verb, ftime/1, set_verb_code, task_perms]
+  builtins: [ftime, load_server_options]
   config: [managed_server]
 tests:
   - name: lag_{outcome}_payload_and_root_frame
-    requires: {builtins: [length, suspend, typeof]}
     table:
       columns: [outcome, tail]
       rows:
         - [completed, "return 37;"]
-        - [aborted, 'raise(E_INVARG, \"lag payload\", 37);', {requires: {builtins: [raise]}}]
+        - [aborted, 'raise(E_INVARG, \"lag payload\", 37);']
         - [blocked, "suspend(0); return 37;"]
     steps:
       - restart_server: {reset_db: true}

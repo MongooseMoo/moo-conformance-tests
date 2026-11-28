@@ -4,12 +4,10 @@ requires:
   builtins: [server_version]
 tests:
   - name: source_has_vcs
-    requires: {builtins: [typeof]}
     code: typeof(server_version("source/vcs"))
     expect:
       value: 2
   - name: source_metadata_values_are_strings
-    requires: {builtins: [typeof]}
     statement: |
       for entry in (server_version("source"))
         if (typeof(entry[2]) != STR)
@@ -20,7 +18,6 @@ tests:
     expect:
       value: 1
   - name: version_extension_reconstructs_string
-    requires: {builtins: [tostr]}
     code: tostr(server_version("major"), ".", server_version("minor"), ".", server_version("release"), server_version("ext")) == server_version()
     expect:
       value: 1

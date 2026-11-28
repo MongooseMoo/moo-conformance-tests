@@ -45,7 +45,6 @@ tests:
       value: 1
 
   - name: crypt_bcrypt_{variant}_exact_two_digit_cost_wizard_succeeds
-    requires: {builtins: [index]}
     permission: wizard
     table:
       rows:

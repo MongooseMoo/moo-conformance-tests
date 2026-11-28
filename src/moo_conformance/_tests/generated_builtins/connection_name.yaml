@@ -45,7 +45,6 @@ tests:
   expect:
     error: E_TYPE
 - name: connection_name_arg_2_rejects_wrong_type
-  requires: {builtins: [connection_name/2]}
   permission: wizard
   code: connection_name(#0, "x")
   expect:

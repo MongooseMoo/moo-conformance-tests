@@ -53,20 +53,30 @@ def test_unknown_skip_if_feature_is_rejected() -> None:
 
 
 def test_test_level_requires_parses_features_and_builtins() -> None:
-    suite = validate_test_suite({
-        "name": "s",
-        "tests": [{"name": "t", "code": "1", "requires": {"features": ["maps"], "builtins": ["mapkeys"]}}],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "tests": [
+                {
+                    "name": "t",
+                    "code": "1",
+                    "requires": {"features": ["maps"], "builtins": ["mapkeys"]},
+                }
+            ],
+        }
+    )
     assert suite.tests[0].requires.features == ["maps"]
     assert suite.tests[0].requires.builtins == ["mapkeys"]
 
 
 def test_test_level_requires_rejects_suite_only_fields() -> None:
     with pytest.raises(ValueError, match="Unknown field"):
-        validate_test_suite({
-            "name": "s",
-            "tests": [{"name": "t", "code": "1", "requires": {"config": ["server_dir"]}}],
-        })
+        validate_test_suite(
+            {
+                "name": "s",
+                "tests": [{"name": "t", "code": "1", "requires": {"config": ["server_dir"]}}],
+            }
+        )
 
 
 def test_every_packaged_profile_loads() -> None:
@@ -87,16 +97,20 @@ def test_profile_must_declare_every_feature(tmp_path: Path) -> None:
 
 def test_unmet_requirements_lists_each_missing_need(tmp_path: Path) -> None:
     profile = load_profile(str(_profile_file(tmp_path, features={"waifs": True})))
-    suite = validate_test_suite({
-        "name": "s",
-        "requires": {"features": ["maps"], "builtins": ["length"]},
-        "tests": [{
-            "name": "t",
-            "code": "1",
-            "skip_if": "not feature.64bit",
-            "requires": {"features": ["waifs"], "builtins": ["mapkeys"]},
-        }],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "requires": {"features": ["maps"], "builtins": ["length"]},
+            "tests": [
+                {
+                    "name": "t",
+                    "code": "1",
+                    "skip_if": "not feature.64bit",
+                    "requires": {"features": ["waifs"], "builtins": ["mapkeys"]},
+                }
+            ],
+        }
+    )
     assert unmet_requirements(profile, suite, suite.tests[0]) == [
         "feature.maps",
         "builtin.mapkeys",
@@ -106,19 +120,21 @@ def test_unmet_requirements_lists_each_missing_need(tmp_path: Path) -> None:
 
 def test_builtin_argument_count_is_checked_against_profile_range(tmp_path: Path) -> None:
     profile = load_profile(str(_profile_file(tmp_path)))
-    suite = validate_test_suite({
-        "name": "s",
-        "tests": [
-            {"name": name, "code": "1", "requires": {"builtins": [spec]}}
-            for name, spec in [
-                ("within", "notify/3"),
-                ("above", "notify/4"),
-                ("below", "notify/1"),
-                ("unlimited", "tostr/9"),
-                ("absent", "mapkeys/1"),
-            ]
-        ],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "tests": [
+                {"name": name, "code": "1", "requires": {"builtins": [spec]}}
+                for name, spec in [
+                    ("within", "notify/3"),
+                    ("above", "notify/4"),
+                    ("below", "notify/1"),
+                    ("unlimited", "tostr/9"),
+                    ("absent", "mapkeys/1"),
+                ]
+            ],
+        }
+    )
     unmet = {t.name: unmet_requirements(profile, suite, t) for t in suite.tests}
     assert unmet == {
         "within": [],
@@ -141,13 +157,15 @@ def test_builtin_requirement_rejects_malformed_argument_count() -> None:
 
 def test_profile_option_drives_skip_if(tmp_path: Path) -> None:
     profile = load_profile(str(_profile_file(tmp_path)))
-    suite = validate_test_suite({
-        "name": "s",
-        "tests": [
-            {"name": "off", "code": "1", "skip_if": "option.OUTBOUND_NETWORK"},
-            {"name": "on", "code": "1", "skip_if": "not option.OUTBOUND_NETWORK"},
-        ],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "tests": [
+                {"name": "off", "code": "1", "skip_if": "option.OUTBOUND_NETWORK"},
+                {"name": "on", "code": "1", "skip_if": "not option.OUTBOUND_NETWORK"},
+            ],
+        }
+    )
     assert unmet_requirements(profile, suite, suite.tests[0]) == []
     assert unmet_requirements(profile, suite, suite.tests[1]) == [
         "skip_if Requires option: OUTBOUND_NETWORK"
@@ -170,11 +188,13 @@ tests:
     )
     profile = _profile_file(tmp_path)
     pytester.makeconftest(
-        "\n".join([
-            "from pathlib import Path",
-            "from moo_conformance import plugin",
-            f"plugin.get_tests_dir = lambda: Path({str(suites)!r})",
-        ])
+        "\n".join(
+            [
+                "from pathlib import Path",
+                "from moo_conformance import plugin",
+                f"plugin.get_tests_dir = lambda: Path({str(suites)!r})",
+            ]
+        )
     )
     pytester.makepyfile(
         """
@@ -192,18 +212,29 @@ tests:
 
 
 def test_table_row_requires_applies_only_to_cases_from_that_row() -> None:
-    suite = validate_test_suite({
-        "name": "s",
-        "tests": [{
-            "name": "shape_{kind}",
-            "code": "typeof({expr})",
-            "requires": {"builtins": ["typeof"]},
-            "table": {
-                "columns": ["kind", "expr"],
-                "rows": [["int", "1"], ["map", "[1 -> 2]", {"requires": {"features": ["maps"], "builtins": ["mapkeys"]}}]],
-            },
-        }],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "tests": [
+                {
+                    "name": "shape_{kind}",
+                    "code": "typeof({expr})",
+                    "requires": {"builtins": ["typeof"]},
+                    "table": {
+                        "columns": ["kind", "expr"],
+                        "rows": [
+                            ["int", "1"],
+                            [
+                                "map",
+                                "[1 -> 2]",
+                                {"requires": {"features": ["maps"], "builtins": ["mapkeys"]}},
+                            ],
+                        ],
+                    },
+                }
+            ],
+        }
+    )
     by_name = {t.name: t for t in suite.tests}
     assert by_name["shape_int"].requires.features == []
     assert by_name["shape_map"].requires.features == ["maps"]
@@ -213,18 +244,35 @@ def test_table_row_requires_applies_only_to_cases_from_that_row() -> None:
 
 
 def test_product_table_unions_axis_row_requires() -> None:
-    suite = validate_test_suite({
-        "name": "s",
-        "tests": [{
-            "name": "pair_{a}_{b}",
-            "code": "{{{a_expr}, {b_expr}}}",
-            "requires": {"features": ["booleans"]},
-            "table": {"product": [
-                {"columns": ["a", "a_expr"], "rows": [["i", "1"], ["m", "[]", {"requires": {"features": ["maps"]}}]]},
-                {"rows": [{"b": "w", "b_expr": "W", "requires": {"features": ["waifs"]}}, {"b": "o", "b_expr": "#0"}]},
-            ]},
-        }],
-    })
+    suite = validate_test_suite(
+        {
+            "name": "s",
+            "tests": [
+                {
+                    "name": "pair_{a}_{b}",
+                    "code": "{{{a_expr}, {b_expr}}}",
+                    "requires": {"features": ["booleans"]},
+                    "table": {
+                        "product": [
+                            {
+                                "columns": ["a", "a_expr"],
+                                "rows": [
+                                    ["i", "1"],
+                                    ["m", "[]", {"requires": {"features": ["maps"]}}],
+                                ],
+                            },
+                            {
+                                "rows": [
+                                    {"b": "w", "b_expr": "W", "requires": {"features": ["waifs"]}},
+                                    {"b": "o", "b_expr": "#0"},
+                                ]
+                            },
+                        ]
+                    },
+                }
+            ],
+        }
+    )
     features = {t.name: t.requires.features for t in suite.tests}
     assert features == {
         "pair_i_w": ["booleans", "waifs"],
@@ -236,11 +284,18 @@ def test_product_table_unions_axis_row_requires() -> None:
 
 def test_table_row_requires_rejects_unknown_feature() -> None:
     with pytest.raises(ValueError, match="missing from features.yaml: mapz"):
-        validate_test_suite({
-            "name": "s",
-            "tests": [{
-                "name": "t_{k}",
-                "code": "1",
-                "table": {"columns": ["k"], "rows": [["x", {"requires": {"features": ["mapz"]}}]]},
-            }],
-        })
+        validate_test_suite(
+            {
+                "name": "s",
+                "tests": [
+                    {
+                        "name": "t_{k}",
+                        "code": "1",
+                        "table": {
+                            "columns": ["k"],
+                            "rows": [["x", {"requires": {"features": ["mapz"]}}]],
+                        },
+                    }
+                ],
+            }
+        )

@@ -26,7 +26,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "occupants({}, {parent_expr})"
     expect:
       error: E_TYPE
@@ -51,7 +51,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "occupants({}, {parent_expr}, 1)"
     expect:
       error: E_TYPE
@@ -76,7 +76,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]"]
     code: "occupants({}, {parent_expr}, 1, 1)"
     expect:
       error: E_TYPE

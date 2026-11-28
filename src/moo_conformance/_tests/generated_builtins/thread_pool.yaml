@@ -56,7 +56,6 @@ tests:
   expect:
     error: E_TYPE
 - name: thread_pool_runtime_outcome_matches_inferred_types
-  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = thread_pool(\"x\", \"x\");\n  return typeof(result)\
     \ == INT;\nexcept e (E_INVARG, E_PERM)\n  return 1;\nendtry\n"

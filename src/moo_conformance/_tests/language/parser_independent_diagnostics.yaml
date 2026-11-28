@@ -1,6 +1,8 @@
 name: parser_independent_diagnostics
 description: Independent compilation errors remain ordered and preserve the old verb
 
+requires:
+  builtins: [add_verb, create, recycle, set_verb_code]
 tests:
   - name: loop_exits
     permission: wizard
@@ -55,6 +57,7 @@ tests:
       value: [["Line 1:  Scattering assignment targets must be simple variables.", "Line 2:  More than one `@' target in scattering assignment.", "Line 3:  Empty list in scattering assignment."], 99]
 
   - name: index_boundaries
+    requires: {features: [index_extensions]}
     permission: wizard
     statement: |
       o = create($nothing);

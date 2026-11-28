@@ -20,7 +20,7 @@ tests:
         - [float, "parent(1.5)"]
         - [err, "parent(E_ARGS)"]
         - [list, "parent({})"]
-        - [map, "parent([1 -> 2])"]
+        - [map, "parent([1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

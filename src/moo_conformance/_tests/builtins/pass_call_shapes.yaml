@@ -2,11 +2,8 @@ name: pass_call_shapes
 description: Vararg call-shape coverage for pass() inside verb bodies.
 
 requires:
-  builtins:
-    - create
-    - pass
-    - recycle
-    - typeof
+  builtins: [create, pass, recycle, typeof, length]
+  features: [maps]
 
 tests:
   - name: pass_vararg_type_shapes

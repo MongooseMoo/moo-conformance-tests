@@ -4,10 +4,8 @@ description: >
   writes, against the class's colon-prefixed property definitions and the
   built-in owner/class/wizard/programmer names.
 requires:
-  builtins:
-    - add_property
-    - create
-    - recycle
+  builtins: [add_property, create, recycle]
+  features: [waifs]
 tests:
   - name: waif_property_set_is_readable_under_other_case
     statement: |

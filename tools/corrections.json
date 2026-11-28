@@ -1,0 +1,10 @@
+{
+  "builtins/property_rename_and_numbered_object_checks.yaml::rename_clash_{kind}::row8": {
+    "features": ["anonymous"],
+    "evidence": "Renaming a property to \"A\" clashes only with the builtin property a, which is ToastStunt's anonymous flag (db_properties.cc BP_A reads FLAG_ANONYMOUS). Both table readers labelled the row as needing nothing; on LambdaMOO 1.9.0alpha-extensions and waterpoint the rename succeeds and the test fails with E_PROPNF (2026-11-28 runs)."
+  },
+  "builtins/queued_tasks_waiting_variables.yaml::queued_variables_follow_task_from_read_to_suspend": {
+    "features": ["maps"],
+    "evidence": "row[11][\"marker\"] indexes the task's variables, which queued_tasks(1) returns as a map. Jev scored maps 0.37, under the 0.55 threshold."
+  }
+}

@@ -1,5 +1,7 @@
 name: parser_list_range
 description: List entries are expressions, not standalone ranges
+requires:
+  builtins: [eval]
 tests:
   - name: range_in_list_rejected
     code: 'eval("return {0..0};")'

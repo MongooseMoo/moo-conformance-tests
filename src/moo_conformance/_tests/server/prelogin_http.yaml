@@ -3,6 +3,7 @@ description: An anonymous listener connection can receive a binary HTTP request 
 
 requires:
   builtins: [create, add_property, add_verb, set_verb_code, listen, unlisten, recycle, set_connection_option, read_http]
+  features: [maps]
 
 tests:
   - name: read_http_in_login_hook_preserves_request_line_endings

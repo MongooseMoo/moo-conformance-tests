@@ -11,10 +11,10 @@ tests:
     table:
       columns: [kind, expr]
       rows:
-        - [int, "maphaskey([], 1, 1)"]
-        - [float, "maphaskey([], 1.5, 1)"]
-        - [obj, "maphaskey([], #0, 1)"]
-        - [err, "maphaskey([], E_ARGS, 1)"]
+        - [int, "maphaskey([], 1, 1)", {requires: {features: [maps]}}]
+        - [float, "maphaskey([], 1.5, 1)", {requires: {features: [maps]}}]
+        - [obj, "maphaskey([], #0, 1)", {requires: {features: [maps]}}]
+        - [err, "maphaskey([], E_ARGS, 1)", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       value: 0
@@ -24,8 +24,8 @@ tests:
     table:
       columns: [kind, expr]
       rows:
-        - [list, "maphaskey([], {}, 1)"]
-        - [map, "maphaskey([], [1 -> 2], 1)"]
+        - [list, "maphaskey([], {}, 1)", {requires: {features: [maps]}}]
+        - [map, "maphaskey([], [1 -> 2], 1)", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

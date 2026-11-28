@@ -17,12 +17,13 @@ tests:
         - [str, '"no_such_listener"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "unlisten({desc_expr})"
     expect:
       error: E_INVARG
 
   - name: unlisten_two_args_rejects_missing_listener_{desc_kind}_{ipv6_kind}
+    requires: {builtins: [unlisten/2]}
     permission: wizard
     table:
       product:
@@ -34,7 +35,7 @@ tests:
             - [str, '"no_such_listener"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [ipv6_kind, ipv6_expr]
           rows:
             - [int, "1"]
@@ -43,7 +44,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "unlisten({desc_expr}, {ipv6_expr})"
     expect:
       error: E_INVARG

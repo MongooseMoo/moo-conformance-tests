@@ -42,6 +42,7 @@ tests:
       match: "^\\w{3} \\w{3} .+ \\d{2}:\\d{2}:\\d{2} \\d{4} \\w+$"
 
   - name: audit_ftime_args_are_clock_selectors
+    requires: {builtins: [ftime/1, typeof]}
     description: ftime(1) and ftime(2) are clock selectors returning floats, not timestamp formatters.
     statement: |
       a = ftime(1);
@@ -55,6 +56,7 @@ tests:
         - 1
 
   - name: audit_shutdown_accepts_two_args_before_permission_check
+    requires: {builtins: [shutdown/2]}
     description: shutdown(message, delay) accepts Toast's optional second argument before rejecting non-wizards.
     permission: programmer
     code: 'shutdown("audit shutdown", 0)'
@@ -62,6 +64,7 @@ tests:
       error: E_PERM
 
   - name: audit_queue_info_no_arg_allowed_for_programmer
+    requires: {builtins: [typeof]}
     description: queue_info() with no arguments is allowed for non-wizards.
     permission: programmer
     code: "typeof(queue_info())"
@@ -69,6 +72,7 @@ tests:
       value: 4
 
   - name: audit_queue_info_wizard_map_shape
+    requires: {features: [maps], builtins: [maphaskey, typeof]}
     description: queue_info(player) for wizards returns Toast's connected-player map shape.
     permission: wizard
     statement: |
@@ -105,6 +109,7 @@ tests:
         as: wizard
 
   - name: audit_memory_usage_windows_behavior
+    requires: {builtins: [length, typeof]}
     description: Unix-like Toast builds return five memory_usage() values from /proc/self/statm.
     permission: programmer
     statement: |
@@ -114,6 +119,7 @@ tests:
       value: [4, 5]
 
   - name: audit_protected_builtin_dispatches_bf_verb
+    requires: {builtins: [length]}
     description: $server_options.protect_length routes non-wizard length() calls through #0:bf_length.
     steps:
       - run: |
@@ -183,6 +189,7 @@ tests:
         as: wizard
 
   - name: audit_set_player_flag_false_boots_active_player
+    requires: {builtins: [suspend]}
     description: Clearing an active player's player flag boots its live connection.
     steps:
       - run: |

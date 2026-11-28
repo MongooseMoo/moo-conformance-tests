@@ -51,6 +51,7 @@ tests:
   expect:
     error: E_TYPE
 - name: force_input_runtime_outcome_matches_inferred_types
+  requires: {features: [booleans], builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = force_input(#0, \"x\");\n  return typeof(result) ==\
     \ INT;\nexcept e (E_PERM)\n  return 1;\nendtry\n"

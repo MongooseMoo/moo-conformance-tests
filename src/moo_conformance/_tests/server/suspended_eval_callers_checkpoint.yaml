@@ -7,7 +7,7 @@ description: >
   (execute.cc OP_BI_FUNC_CALL records the called builtin on the eval
   activation; write_activ saves its name).
 requires:
-  builtins: [create, recycle, add_property, delete_property, add_verb, set_verb_code, call_function, eval, callers, suspend, dump_database]
+  builtins: [create, recycle, add_property, delete_property, add_verb, set_verb_code, call_function, eval, callers, suspend, dump_database, raise]
   config: [managed_server]
 tests:
   - name: suspended_{via}_callers_checkpoint_roundtrip

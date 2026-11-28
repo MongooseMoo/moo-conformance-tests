@@ -17,6 +17,7 @@ tests:
       value: E_NONE
 
   - name: parse_json_null_type_is_err
+    requires: {builtins: [typeof]}
     code: 'typeof(parse_json("null"))'
     expect:
       value: 3

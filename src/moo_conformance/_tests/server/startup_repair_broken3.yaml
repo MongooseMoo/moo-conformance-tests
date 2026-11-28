@@ -2,11 +2,8 @@ name: startup_repair_broken3
 description: Repairs parent/location cycles from ToastStunt's Broken3 canned DB.
 server_db: Broken3.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [toast_db_format]
 tests:
   - name: cycle_repair_is_reported
     steps:

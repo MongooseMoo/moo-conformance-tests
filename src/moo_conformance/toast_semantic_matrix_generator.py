@@ -67,6 +67,14 @@ VALUES = (
 )
 VALUE_BY_NAME = {value.name: value for value in VALUES}
 
+# Features (moo_conformance/features.yaml) a row needs because of its values.
+FEATURE_BY_KIND = {"map": "maps", "bool": "booleans"}
+
+
+def row_requires(*values: Value) -> dict[str, Any]:
+    features = sorted({FEATURE_BY_KIND[v.kind] for v in values if v.kind in FEATURE_BY_KIND})
+    return {"requires": features} if features else {}
+
 
 CONTAINERS = (
     ("empty", ()),
@@ -209,7 +217,9 @@ def render_rows(rows: list[dict[str, Any]]) -> str:
     for row in rows:
         lines.append(f"        - case: {scalar(row['case'])}")
         for key, value in row.items():
-            if key != "case":
+            if key == "requires":
+                lines.append(f"          requires: {{features: [{', '.join(value)}]}}")
+            elif key != "case":
                 lines.append(f"          {key}: {scalar(value)}")
     return "\n".join(lines)
 
@@ -241,6 +251,7 @@ def render_equality() -> tuple[str, int]:
                 "lhs": left.expr,
                 "rhs": right.expr,
                 "expected": equality_expected(left, right),
+                **row_requires(left, right),
             }
         )
     lines = header(
@@ -273,6 +284,7 @@ def render_relational() -> tuple[str, int]:
                 "lhs": left.expr,
                 "rhs": right.expr,
                 "expected": relational_expected(left, right),
+                **row_requires(left, right),
             }
         )
     lines = header(
@@ -312,12 +324,14 @@ def render_membership() -> tuple[str, int]:
                     "probe": probe.expr,
                     "container": container_expr,
                     "expected": [ci_position, cs_position, ci_position],
+                    **row_requires(probe, *members),
                 }
             )
     lines = header(
         "toast_membership_matrix",
         "First-position, type-boundary, recursive, and case-mode membership contracts.",
-        ("is_member",),
+        # is_member/3: the case-mode argument is ToastStunt's; LambdaMOO's takes two.
+        ("is_member", "is_member/3"),
     )
     lines.extend(
         [
@@ -367,7 +381,8 @@ def render_string_offsets() -> tuple[str, int]:
     lines = header(
         "toast_string_search_offset_matrix",
         "Source-derived index/rindex case and asymmetric offset contracts.",
-        ("index", "rindex"),
+        # The fourth (offset) argument is ToastStunt's; LambdaMOO's index/rindex take three.
+        ("index", "index/4", "rindex", "rindex/4"),
     )
     lines.extend(
         [

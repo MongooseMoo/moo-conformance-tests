@@ -18,7 +18,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [right_kind, right_expr]
           rows:
             - [int, "1"]
@@ -27,7 +27,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "equal({left_expr}, {right_expr})"
     expect:
       type: int

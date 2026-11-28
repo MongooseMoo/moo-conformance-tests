@@ -66,6 +66,7 @@ tests:
   cleanup:
   - run: recycle({child}); recycle({parent});
 - name: delete_verb_inherited_verb_is_verbnf
+  requires: {builtins: [verbs]}
   description: delete_verb on a child for a verb only its parent defines raises E_VERBNF
     and leaves the parent's verb in place
   permission: wizard

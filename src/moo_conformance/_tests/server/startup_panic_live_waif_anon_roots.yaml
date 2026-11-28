@@ -2,11 +2,8 @@ name: startup_panic_live_waif_anon_roots
 description: Verifies panic dumping while a suspended task owns WAIF and anonymous roots.
 server_db: PanicLiveWaifAnonRoots.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [waifs, anonymous, toast_db_format]
 tests:
   - name: panic_dump_preserves_live_task_roots_without_pending_root_promotion
     steps:

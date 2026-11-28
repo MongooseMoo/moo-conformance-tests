@@ -3,17 +3,8 @@ description: >
   Portable MAP comparator, key-surface, literal-evaluation, and multi-delete
   error behavior.
 requires:
-  builtins:
-    - create
-    - equal
-    - length
-    - mapdelete
-    - maphaskey
-    - mapkeys
-    - mapvalues
-    - new_waif
-    - recycle
-    - toliteral
+  builtins: [create, equal, length, mapdelete, maphaskey, mapkeys, mapvalues, new_waif, recycle, toliteral]
+  features: [maps]
 tests:
   - name: int_keys_separated_by_2_to_32_collide_and_replace
     skip_if: "not feature.64bit"
@@ -70,6 +61,7 @@ tests:
         - "{#-4294967295, #0, #1, #2147483648, #4294967297}"
 
   - name: anon_keys_work_in_vm_and_mapvalues_but_not_key_builtins
+    requires: {features: [anonymous]}
     statement: |
       anon = create($anonymous, 1);
       literal = [anon -> "literal"];
@@ -85,6 +77,7 @@ tests:
       value: ["literal", "indexed", ["literal"], 1, {}]
 
   - name: maphaskey_finds_present_anon_key_and_not_absent_anon_key
+    requires: {features: [anonymous]}
     statement: |
       present = create($anonymous, 1);
       absent = create($anonymous, 1);
@@ -97,6 +90,7 @@ tests:
       value: [1, 0]
 
   - name: mapdelete_removes_present_anon_keys_singly_and_by_list
+    requires: {features: [anonymous]}
     statement: |
       first = create($anonymous, 1);
       second = create($anonymous, 1);
@@ -114,6 +108,7 @@ tests:
       value: [1, 0, 1, 0]
 
   - name: mapdelete_absent_anon_key_raises_range
+    requires: {features: [anonymous]}
     statement: |
       absent = create($anonymous, 1);
       try
@@ -128,6 +123,7 @@ tests:
       value: E_RANGE
 
   - name: multi_key_mapdelete_absent_anon_key_raises_range_with_that_key
+    requires: {features: [anonymous]}
     statement: |
       present = create($anonymous, 1);
       absent = create($anonymous, 1);
@@ -144,6 +140,7 @@ tests:
       value: [E_RANGE, "Key *anonymous* not found in map", 1, 0]
 
   - name: reverse_inserted_bool_key_maps_expose_reverse_topology
+    requires: {features: [booleans]}
     statement: |
       false_first = [false -> 0, true -> 1];
       true_first = [true -> 1, false -> 0];
@@ -162,6 +159,7 @@ tests:
   # such keys comes first is unspecified; the order must not depend on the
   # order the keys were inserted in.
   - name: reverse_inserted_waif_key_maps_expose_reverse_topology
+    requires: {features: [waifs]}
     statement: |
       class = create($waif);
       first = class:new();
@@ -182,6 +180,7 @@ tests:
       value: [1, 1, 1, 1, 1, 1]
 
   - name: reverse_inserted_anon_key_maps_expose_reverse_topology
+    requires: {features: [anonymous]}
     statement: |
       first = create($anonymous, 1);
       second = create($anonymous, 1);

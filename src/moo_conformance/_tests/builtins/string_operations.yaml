@@ -3,206 +3,247 @@ description: String operation builtins (index, rindex, strtr)
 
 tests:
   - name: index_not_found
+    requires: {builtins: [index]}
     code: 'index("foobar", "x")'
     expect:
       value: 0
 
   - name: index_finds_first_occurrence
+    requires: {builtins: [index]}
     code: 'index("foobar", "o")'
     expect:
       value: 2
 
   - name: index_case_sensitive_no_match
+    requires: {builtins: [index]}
     code: 'index("foobar", "O", 1)'
     expect:
       value: 0
 
   - name: index_case_insensitive_match
+    requires: {builtins: [index]}
     code: 'index("foobar", "O", 0)'
     expect:
       value: 2
 
   - name: index_with_offset_3
+    requires: {builtins: [index, index/4]}
     code: 'index("foobar", "o", 0, 3)'
     expect:
       value: 0
 
   - name: index_with_offset_1
+    requires: {builtins: [index, index/4]}
     code: 'index("foobar", "o", 0, 1)'
     expect:
       value: 1
 
   - name: index_with_offset_0
+    requires: {builtins: [index, index/4]}
     code: 'index("foobar", "o", 0, 0)'
     expect:
       value: 2
 
   - name: index_negative_offset_invalid
+    requires: {builtins: [index, index/4]}
     code: 'index("foobar", "o", 0, -1)'
     expect:
       error: E_INVARG
 
   - name: index_offset_larger_than_string
+    requires: {builtins: [index, index/4]}
     code: 'index("foobar", "o", 0, 10)'
     expect:
       value: 0
 
   - name: rindex_not_found
+    requires: {builtins: [rindex]}
     code: 'rindex("foobar", "x")'
     expect:
       value: 0
 
   - name: rindex_finds_last_occurrence
+    requires: {builtins: [rindex]}
     code: 'rindex("foobar", "o")'
     expect:
       value: 3
 
   - name: rindex_case_sensitive_no_match
+    requires: {builtins: [rindex]}
     code: 'rindex("foobar", "O", 1)'
     expect:
       value: 0
 
   - name: rindex_case_insensitive_match
+    requires: {builtins: [rindex]}
     code: 'rindex("foobar", "O", 0)'
     expect:
       value: 3
 
   - name: rindex_with_offset_neg_4
+    requires: {builtins: [rindex, rindex/4]}
     code: 'rindex("foobar", "o", 0, -4)'
     expect:
       value: 2
 
   - name: rindex_with_offset_neg_3
+    requires: {builtins: [rindex, rindex/4]}
     code: 'rindex("foobar", "o", 0, -3)'
     expect:
       value: 3
 
   - name: rindex_with_offset_0
+    requires: {builtins: [rindex, rindex/4]}
     code: 'rindex("foobar", "o", 0, 0)'
     expect:
       value: 3
 
   - name: rindex_positive_offset_invalid
+    requires: {builtins: [rindex, rindex/4]}
     code: 'rindex("foobar", "o", 0, 1)'
     expect:
       error: E_INVARG
 
   - name: rindex_offset_larger_than_string
+    requires: {builtins: [rindex, rindex/4]}
     code: 'rindex("foobar", "o", 0, -10)'
     expect:
       value: 0
 
   - name: strtr_swap_characters
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "ob", "bo")'
     expect:
       value: "fbboar"
 
   - name: strtr_replace_character
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "o", "i")'
     expect:
       value: "fiibar"
 
   - name: strtr_empty_from_to
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "", "")'
     expect:
       value: "foobar"
 
   - name: strtr_from_shorter_than_to
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "o", "bo")'
     expect:
       value: "fbbbar"
 
   - name: strtr_from_longer_than_to
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "ob", "b")'
     expect:
       value: "fbbar"
 
   - name: strtr_empty_source
+    requires: {builtins: [strtr]}
     code: 'strtr("", "x", "y")'
     expect:
       value: ""
 
   - name: strtr_no_matches
+    requires: {builtins: [strtr]}
     code: 'strtr("foobar", "x", "y")'
     expect:
       value: "foobar"
 
   - name: strtr_with_numbers_case_insensitive
+    requires: {builtins: [strtr]}
     code: 'strtr("12345", "135", "0aB")'
     expect:
       value: "02a4B"
 
   - name: strtr_with_numbers_case_sensitive
+    requires: {builtins: [strtr]}
     code: 'strtr("12345", "135", "0aB", 1)'
     expect:
       value: "02a4B"
 
   - name: strtr_with_symbols_case_insensitive
+    requires: {builtins: [strtr]}
     code: 'strtr("!@#$%", "!#%", "0aB")'
     expect:
       value: "0@a$B"
 
   - name: strtr_with_symbols_case_sensitive
+    requires: {builtins: [strtr]}
     code: 'strtr("!@#$%", "!#%", "0aB", 1)'
     expect:
       value: "0@a$B"
 
   - name: strtr_case_insensitive_preserves_case_lowercase
+    requires: {builtins: [strtr]}
     code: 'strtr("FoObar", "o", "x", 0)'
     expect:
       value: "FxXbar"
 
   - name: strtr_case_insensitive_preserves_case_uppercase
+    requires: {builtins: [strtr]}
     code: 'strtr("FoObar", "O", "X", 0)'
     expect:
       value: "FxXbar"
 
   - name: strtr_case_sensitive_lowercase
+    requires: {builtins: [strtr]}
     code: 'strtr("FoObar", "o", "x", 1)'
     expect:
       value: "FxObar"
 
   - name: strtr_case_sensitive_uppercase
+    requires: {builtins: [strtr]}
     code: 'strtr("FoObar", "O", "X", 1)'
     expect:
       value: "FoXbar"
 
   - name: strtr_complex_case_insensitive_1
+    requires: {builtins: [strtr]}
     code: 'strtr("5xX", "135x", "0aBB", 0)'
     expect:
       value: "BbB"
 
   - name: strtr_complex_case_sensitive_1
+    requires: {builtins: [strtr]}
     code: 'strtr("5xX", "135x", "0aBB", 1)'
     expect:
       value: "BBX"
 
   - name: strtr_complex_case_insensitive_2
+    requires: {builtins: [strtr]}
     code: 'strtr("xXxX", "xXxX", "1234", 0)'
     expect:
       value: "4444"
 
   - name: strtr_complex_case_sensitive_2
+    requires: {builtins: [strtr]}
     code: 'strtr("xXxX", "xXxX", "1234", 1)'
     expect:
       value: "3434"
 
   - name: strtr_complex_case_insensitive_3
+    requires: {builtins: [strtr]}
     code: 'strtr("xX", "x", "1", 0)'
     expect:
       value: "11"
 
   - name: strtr_complex_case_sensitive_3
+    requires: {builtins: [strtr]}
     code: 'strtr("xX", "x", "1", 1)'
     expect:
       value: "1X"
 
   - name: strtr_complex_case_insensitive_4
+    requires: {builtins: [strtr]}
     code: 'strtr("1", "1", "X", 0)'
     expect:
       value: "X"
 
   - name: strtr_complex_case_sensitive_4
+    requires: {builtins: [strtr]}
     code: 'strtr("1", "1", "X", 1)'
     expect:
       value: "X"

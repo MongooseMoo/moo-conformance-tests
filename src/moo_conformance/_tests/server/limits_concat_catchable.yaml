@@ -32,6 +32,7 @@ teardown:
 
 tests:
   - name: list_splice_past_limit_aborts_when_not_catchable
+    requires: {builtins: [length]}
     description: The barn #1089 reproducer; `{@r, i}` past max_list_value_bytes aborts, skipping except and finally.
     steps:
       - run: |
@@ -71,6 +72,7 @@ tests:
         as: wizard
 
   - name: list_splice_past_limit_raises_when_catchable
+    requires: {builtins: [length]}
     description: With max_concat_catchable true the same splice raises a catchable E_QUOTA.
     steps:
       - run: |
@@ -100,6 +102,7 @@ tests:
         as: wizard
 
   - name: string_concat_past_limit_aborts_when_not_catchable
+    requires: {builtins: [length]}
     description: String `+` past max_string_concat aborts the task.
     steps:
       - run: |
@@ -139,6 +142,7 @@ tests:
         as: wizard
 
   - name: string_concat_past_limit_raises_when_catchable
+    requires: {builtins: [length]}
     description: With max_concat_catchable true string `+` past max_string_concat raises E_QUOTA.
     steps:
       - run: |
@@ -168,6 +172,7 @@ tests:
         as: wizard
 
   - name: map_indexset_past_limit_aborts_when_not_catchable
+    requires: {features: [maps], builtins: [length]}
     description: Map index assignment past max_map_value_bytes aborts the task; only the map limit is lowered.
     steps:
       - run: |
@@ -207,6 +212,7 @@ tests:
         as: wizard
 
   - name: map_indexset_past_limit_raises_when_catchable
+    requires: {features: [maps], builtins: [length]}
     description: With max_concat_catchable true map index assignment past max_map_value_bytes raises E_QUOTA.
     steps:
       - run: |
@@ -236,6 +242,7 @@ tests:
         as: wizard
 
   - name: listappend_past_limit_aborts_when_not_catchable
+    requires: {builtins: [length]}
     description: listappend() past max_list_value_bytes aborts the task (make_space_pack).
     steps:
       - run: |
@@ -275,6 +282,7 @@ tests:
         as: wizard
 
   - name: listappend_past_limit_raises_when_catchable
+    requires: {builtins: [length]}
     description: With max_concat_catchable true listappend() past max_list_value_bytes raises E_QUOTA.
     steps:
       - run: |
@@ -304,6 +312,7 @@ tests:
         as: wizard
 
   - name: tostr_past_limit_aborts_when_not_catchable
+    requires: {builtins: [length]}
     description: tostr() building a string past max_string_concat aborts the task (make_space_pack).
     steps:
       - run: |
@@ -341,6 +350,7 @@ tests:
         as: wizard
 
   - name: tostr_past_limit_raises_when_catchable
+    requires: {builtins: [length]}
     description: With max_concat_catchable true tostr() past max_string_concat raises E_QUOTA.
     steps:
       - run: |
@@ -367,6 +377,7 @@ tests:
         as: wizard
 
   - name: unset_option_aborts_like_false
+    requires: {builtins: [length]}
     description: With max_concat_catchable not defined on $server_options the limit aborts the task (the option defaults to 0).
     steps:
       - run: |
@@ -396,6 +407,7 @@ tests:
         as: wizard
 
   - name: limit_aborts_in_verb_without_debug_flag
+    requires: {builtins: [typeof, valid]}
     description: A verb without the d flag still aborts; the limit never becomes a pushed E_QUOTA value.
     steps:
       - run: |
@@ -423,6 +435,7 @@ tests:
         as: wizard
 
   - name: limit_abort_calls_handle_task_timeout_with_seconds
+    requires: {builtins: [delete_verb, index, set_verb_args, set_verb_info, suspend, typeof, verb_args, verb_code, verb_info]}
     description: The abort is an out-of-seconds abort; #0:handle_task_timeout gets "seconds" and a "Task ran out of seconds" traceback.
     steps:
       - run: |
@@ -492,6 +505,7 @@ tests:
         as: wizard
 
   - name: builtin_argument_list_past_list_limit_aborts_when_not_catchable
+    requires: {features: [maps]}
     description: Toast builds builtin arguments as a list (OP_LIST_ADD_TAIL), so two arguments whose list passes max_list_value_bytes abort the task.
     steps:
       - run: |
@@ -520,6 +534,7 @@ tests:
         as: wizard
 
   - name: argument_lists_past_list_limit_raise_when_catchable
+    requires: {features: [maps, anonymous], builtins: [length, typeof, valid]}
     description: With max_concat_catchable true a builtin or verb call whose argument list passes max_list_value_bytes raises E_QUOTA; a lone argument is never checked.
     steps:
       - run: |
@@ -554,6 +569,7 @@ tests:
         as: wizard
 
   - name: chr_past_string_limit_aborts_when_not_catchable
+    requires: {builtins: [typeof]}
     description: chr() building a string past max_string_concat aborts the task (make_space_pack).
     steps:
       - run: |
@@ -585,6 +601,7 @@ tests:
         as: wizard
 
   - name: chr_past_string_limit_raises_when_catchable
+    requires: {builtins: [typeof]}
     description: With max_concat_catchable true, chr() building a string past max_string_concat raises E_QUOTA.
     steps:
       - run: |
@@ -616,6 +633,7 @@ tests:
         as: wizard
 
   - name: value_hash_past_string_limit_aborts_when_not_catchable
+    requires: {builtins: [typeof]}
     description: value_hash() of a value whose literal passes max_string_concat aborts the task (make_space_pack).
     steps:
       - run: |
@@ -647,6 +665,7 @@ tests:
         as: wizard
 
   - name: value_hash_past_string_limit_raises_when_catchable
+    requires: {features: [maps], builtins: [typeof]}
     description: With max_concat_catchable true, value_hash() of a value whose literal passes max_string_concat raises E_QUOTA.
     steps:
       - run: |
@@ -678,6 +697,7 @@ tests:
         as: wizard
 
   - name: value_hmac_past_string_limit_aborts_when_not_catchable
+    requires: {builtins: [typeof]}
     description: value_hmac() of a value whose literal passes max_string_concat aborts the task (make_space_pack).
     steps:
       - run: |
@@ -709,6 +729,7 @@ tests:
         as: wizard
 
   - name: value_hmac_past_string_limit_raises_when_catchable
+    requires: {builtins: [typeof]}
     description: With max_concat_catchable true, value_hmac() of a value whose literal passes max_string_concat raises E_QUOTA.
     steps:
       - run: |
@@ -740,6 +761,7 @@ tests:
         as: wizard
 
   - name: encode_base64_past_string_limit_aborts_when_not_catchable
+    requires: {builtins: [typeof]}
     description: encode_base64() when (length / 3) * 4 passes max_string_concat + 1 aborts the task (make_space_pack).
     steps:
       - run: |
@@ -771,6 +793,7 @@ tests:
         as: wizard
 
   - name: encode_base64_past_string_limit_raises_when_catchable
+    requires: {builtins: [typeof]}
     description: With max_concat_catchable true, encode_base64() when (length / 3) * 4 passes max_string_concat + 1 raises E_QUOTA.
     steps:
       - run: |
@@ -802,6 +825,7 @@ tests:
         as: wizard
 
   - name: decode_base64_past_string_limit_aborts_when_not_catchable
+    requires: {builtins: [typeof]}
     description: decode_base64() when (length / 4) * 3 passes max_string_concat + 1 aborts the task (make_space_pack).
     steps:
       - run: |
@@ -833,6 +857,7 @@ tests:
         as: wizard
 
   - name: decode_base64_past_string_limit_raises_when_catchable
+    requires: {builtins: [typeof]}
     description: With max_concat_catchable true, decode_base64() when (length / 4) * 3 passes max_string_concat + 1 raises E_QUOTA.
     steps:
       - run: |
@@ -864,6 +889,7 @@ tests:
         as: wizard
 
   - name: builtin_list_result_at_list_limit_is_allowed
+    requires: {builtins: [typeof]}
     description: Toast's list builtins refuse only a result of more than max_list_value_bytes; decode_binary() returning exactly the limit succeeds.
     steps:
       - run: |
@@ -895,6 +921,7 @@ tests:
         as: wizard
 
   - name: list_splice_result_at_list_limit_is_allowed
+    requires: {builtins: [typeof]}
     description: Toast's interpreter refuses only a list of more than max_list_value_bytes; a splice building exactly the limit succeeds.
     steps:
       - run: |

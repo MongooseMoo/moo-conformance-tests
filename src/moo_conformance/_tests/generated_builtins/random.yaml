@@ -40,6 +40,7 @@ tests:
   expect:
     error: E_TYPE
 - name: random_arg_2_rejects_wrong_type
+  requires: {builtins: [random/2]}
   permission: wizard
   code: random(1, "x")
   expect:

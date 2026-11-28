@@ -15,7 +15,7 @@ tests:
         - [obj, "#0"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "listappend({}, {expr})"
     expect:
       type: list
@@ -30,7 +30,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "listappend({}, {expr}, 1)"
     expect:
       type: list

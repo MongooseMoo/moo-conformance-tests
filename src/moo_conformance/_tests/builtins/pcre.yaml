@@ -34,6 +34,7 @@ tests:
       error: E_INVARG
 
   - name: pcre_match_case_insensitive_default
+    requires: {builtins: [length]}
     description: "Default is case-insensitive (PCRE2_CASELESS)"
     statement: |
       r = pcre_match("FooBar", "foo");
@@ -48,6 +49,7 @@ tests:
       value: []
 
   - name: pcre_match_find_all_default
+    requires: {builtins: [length]}
     description: "Default find_all=1 returns all matches"
     statement: |
       r = pcre_match("banana", "a");
@@ -56,6 +58,7 @@ tests:
       value: 3
 
   - name: pcre_match_find_first_only
+    requires: {builtins: [length]}
     description: "find_all=0 returns only first match"
     statement: |
       r = pcre_match("banana", "a", 0, 0);
@@ -64,6 +67,7 @@ tests:
       value: 1
 
   - name: pcre_match_named_group
+    requires: {features: [maps]}
     description: "Named capture groups returned as map keys"
     statement: |
       r = pcre_match("2024-01-15", "(?P<year>\\d{4})-(?P<month>\\d{2})-(?P<day>\\d{2})", 0, 0);
@@ -107,6 +111,7 @@ tests:
   # ===========================================================================
 
   - name: pcre_match_return_structure
+    requires: {features: [maps]}
     description: "pcre_match returns list of maps with match and position keys"
     statement: |
       r = pcre_match("hello", "ell", 0, 0);
@@ -123,6 +128,7 @@ tests:
       value: [2, 4]
 
   - name: pcre_match_numbered_capture_groups
+    requires: {features: [maps]}
     description: "Numbered capture groups appear as string keys"
     statement: |
       r = pcre_match("2024-01-15", "([0-9]{4})-([0-9]{2})-([0-9]{2})", 0, 0);
@@ -131,6 +137,7 @@ tests:
       value: ["2024", "01", "15"]
 
   - name: pcre_match_capture_group_positions
+    requires: {features: [maps]}
     description: "Capture group positions are accurate"
     statement: |
       r = pcre_match("2024-01-15", "([0-9]{4})-([0-9]{2})-([0-9]{2})", 0, 0);
@@ -159,6 +166,7 @@ tests:
       value: ["cat", "bat", "hat"]
 
   - name: pcre_match_find_all_count
+    requires: {features: [primitive_prototypes], builtins: [length]}
     description: "find_all returns correct number of matches"
     statement: |
       r = pcre_match("aaa", "a", 0, 1);
@@ -171,6 +179,7 @@ tests:
   # ===========================================================================
 
   - name: pcre_match_named_group_replaces_numbered
+    requires: {features: [maps]}
     description: "Named groups replace numbered entries in the map"
     statement: |
       r = pcre_match("hello", "(?P<word>[a-z]+)", 0, 0);
@@ -200,6 +209,7 @@ tests:
       value: []
 
   - name: pcre_match_negative_lookbehind_url_pattern_finds_url
+    requires: {builtins: [length]}
     description: "Mongoose url_re strips trailing punctuation via the lookbehind"
     statement: |
       r = pcre_match("see https://example.com/x, now", "(?:\\w+://|www\\.)[^ ,.?!#%=+][^ ]*(?<![.,;:!?)])", 0, 1);
@@ -208,6 +218,7 @@ tests:
       value: [1, "https://example.com/x", [5, 25]]
 
   - name: pcre_match_positive_lookbehind
+    requires: {builtins: [length]}
     statement: |
       r = pcre_match("price: $42 or $7", "(?<=\\$)\\d+", 0, 1);
       return {length(r), r[1]["0"]["match"], r[2]["0"]["match"]};
@@ -215,6 +226,7 @@ tests:
       value: [2, "42", "7"]
 
   - name: pcre_match_positive_lookahead
+    requires: {builtins: [length]}
     statement: |
       r = pcre_match("foobar foobaz", "foo(?=bar)", 0, 1);
       return {length(r), r[1]["0"]["position"]};
@@ -222,6 +234,7 @@ tests:
       value: [1, [1, 3]]
 
   - name: pcre_match_negative_lookahead
+    requires: {builtins: [length]}
     statement: |
       r = pcre_match("foobar foobaz", "foo(?!bar)", 0, 1);
       return {length(r), r[1]["0"]["position"]};
@@ -229,6 +242,7 @@ tests:
       value: [1, [8, 10]]
 
   - name: pcre_match_backreference
+    requires: {builtins: [length]}
     statement: |
       r = pcre_match("abcabc xyzxy", "(\\w{3})\\1", 0, 1);
       return {length(r), r[1]["0"]["match"], r[1]["1"]["match"]};
@@ -444,6 +458,7 @@ tests:
   # ===========================================================================
 
   - name: pcre_cache_stats_returns_list
+    requires: {builtins: [pcre_cache_stats, typeof]}
     description: "pcre_cache_stats returns a list (wizard only)"
     permission: wizard
     code: 'typeof(pcre_cache_stats()) == typeof({})'
@@ -451,6 +466,7 @@ tests:
       value: 1
 
   - name: pcre_cache_stats_permission
+    requires: {builtins: [pcre_cache_stats]}
     description: "Non-wizard calling pcre_cache_stats gets E_PERM"
     permission: programmer
     code: 'pcre_cache_stats()'
@@ -458,6 +474,7 @@ tests:
       error: E_PERM
 
   - name: pcre_cache_stats_after_match
+    requires: {builtins: [length, pcre_cache_stats]}
     description: "After pcre_match, pattern appears in cache stats"
     permission: wizard
     statement: |
@@ -478,6 +495,7 @@ tests:
   # ===========================================================================
 
   - name: pcre_match_iteration_limit_default_allows_999_matches
+    requires: {builtins: [length]}
     description: "With no server option, 999 matches are returned"
     statement: |
       s = "";
@@ -489,6 +507,7 @@ tests:
       value: 999
 
   - name: pcre_match_iteration_limit_default_raises_on_1000th_match
+    requires: {builtins: [length]}
     description: "With no server option, the 1000th match raises E_MAXREC with Toast's message"
     statement: |
       s = "";
@@ -504,6 +523,7 @@ tests:
       value: [1, "Too many iterations of matching loop: 1000"]
 
   - name: pcre_match_iteration_limit_no_match_on_limit_pass_returns
+    requires: {builtins: [length]}
     description: "The 1000th pass finding no match is not an error: 999 matches then unmatched text"
     statement: |
       s = "";
@@ -515,6 +535,7 @@ tests:
       value: 999
 
   - name: pcre_match_iteration_limit_not_reached_without_find_all
+    requires: {builtins: [length]}
     description: "find_all=0 stops after one pass, so 1000 possible matches return one"
     statement: |
       s = "";
@@ -526,6 +547,7 @@ tests:
       value: 1
 
   - name: pcre_match_iteration_limit_server_option_raises_limit
+    requires: {builtins: [add_property, delete_property, length]}
     description: "pcre_match_max_iterations = 1500 allows 1499 matches and raises on the 1500th, with no reload"
     permission: wizard
     statement: |
@@ -549,6 +571,7 @@ tests:
       value: [1499, [1, "Too many iterations of matching loop: 1500"]]
 
   - name: pcre_match_iteration_limit_server_option_lowers_limit
+    requires: {builtins: [add_property, delete_property, length]}
     description: "pcre_match_max_iterations = 150 allows 149 matches and raises on the 150th"
     permission: wizard
     statement: |
@@ -572,6 +595,7 @@ tests:
       value: [149, [1, "Too many iterations of matching loop: 150"]]
 
   - name: pcre_match_iteration_limit_server_option_clamped_to_100
+    requires: {builtins: [add_property, delete_property, length]}
     description: "pcre_match_max_iterations below 100 acts as 100: 99 matches pass, the 100th raises"
     permission: wizard
     statement: |
@@ -595,6 +619,7 @@ tests:
       value: [99, [1, "Too many iterations of matching loop: 100"]]
 
   - name: pcre_match_iteration_limit_negative_server_option_is_maximum
+    requires: {builtins: [add_property, delete_property, length]}
     description: "A negative pcre_match_max_iterations is read as unsigned and clamps to the maximum, so 1200 matches pass"
     permission: wizard
     statement: |
@@ -612,6 +637,7 @@ tests:
       value: 1200
 
   - name: pcre_match_iteration_limit_non_integer_server_option_is_default
+    requires: {builtins: [add_property, delete_property, length]}
     description: "A non-integer pcre_match_max_iterations is ignored: the default 1000 applies"
     permission: wizard
     statement: |

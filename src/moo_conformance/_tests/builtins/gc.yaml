@@ -4,12 +4,14 @@ description: Tests for garbage collection builtins (run_gc, gc_stats)
 tests:
   # Permission tests
   - name: run_gc_requires_wizard_perms
+    requires: {builtins: [run_gc]}
     permission: programmer
     code: "run_gc()"
     expect:
       error: E_PERM
 
   - name: run_gc_allows_wizard
+    requires: {builtins: [run_gc, typeof]}
     permission: wizard
     statement: |
       x = run_gc();
@@ -18,12 +20,14 @@ tests:
       value: 1
 
   - name: gc_stats_requires_wizard_perms
+    requires: {builtins: [gc_stats]}
     permission: programmer
     code: "gc_stats()"
     expect:
       error: E_PERM
 
   - name: gc_stats_allows_wizard
+    requires: {builtins: [gc_stats, typeof]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -33,6 +37,7 @@ tests:
 
   # GC stats structure tests
   - name: gc_stats_returns_map
+    requires: {features: [maps], builtins: [gc_stats, typeof]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -41,6 +46,7 @@ tests:
       value: 1
 
   - name: gc_stats_has_purple_key
+    requires: {features: [maps], builtins: [gc_stats, maphaskey]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -49,6 +55,7 @@ tests:
       value: 1
 
   - name: gc_stats_has_black_key
+    requires: {features: [maps], builtins: [gc_stats, maphaskey]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -57,6 +64,7 @@ tests:
       value: 1
 
   - name: gc_stats_purple_is_int
+    requires: {builtins: [gc_stats, typeof]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -65,6 +73,7 @@ tests:
       value: 1
 
   - name: gc_stats_black_is_int
+    requires: {features: [maps], builtins: [gc_stats, typeof]}
     permission: wizard
     statement: |
       x = gc_stats();
@@ -74,6 +83,7 @@ tests:
 
   # Nested structure tests - these verify GC behavior with nested data structures
   - name: nested_list_no_possible_root
+    requires: {builtins: [gc_stats]}
     permission: wizard
     statement: |
       {1, {2, {3}, 4}, 5};
@@ -83,6 +93,7 @@ tests:
       value: 1
 
   - name: nested_map_no_possible_root
+    requires: {features: [maps], builtins: [gc_stats]}
     permission: wizard
     statement: |
       before = gc_stats();
@@ -98,6 +109,7 @@ tests:
 
   # Basic GC safety tests
   - name: run_gc_doesnt_crash_with_anonymous
+    requires: {features: [anonymous], builtins: [create, run_gc]}
     permission: wizard
     statement: |
       create($nothing, 1);
@@ -107,6 +119,7 @@ tests:
       value: 1
 
   - name: gc_recycle_hook_created_anonymous_survives_current_sweep
+    requires: {features: [anonymous], builtins: [add_property, add_verb, create, delete_verb, recycle, run_gc, set_verb_code, suspend, tostr, typeof, valid]}
     description: An anonymous object created and rooted by an orphan's recycle hook is not collected by the same sweep
     permission: wizard
     steps:
@@ -162,6 +175,7 @@ tests:
 
   # Cyclic reference tests - verify GC handles cycles without crashing
   - name: single_cyclic_self_reference_basic
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -188,6 +202,7 @@ tests:
       value: 1
 
   - name: single_cyclic_self_reference_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -213,6 +228,7 @@ tests:
       value: 1
 
   - name: dual_cyclic_self_references
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -241,6 +257,7 @@ tests:
       value: 1
 
   - name: dual_cyclic_self_references_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -268,6 +285,7 @@ tests:
       value: 1
 
   - name: cyclic_references_through_list
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -295,6 +313,7 @@ tests:
       value: 1
 
   - name: cyclic_references_through_list_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -321,6 +340,7 @@ tests:
       value: 1
 
   - name: cyclic_references_through_map
+    requires: {features: [maps, anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -348,6 +368,7 @@ tests:
       value: 1
 
   - name: cyclic_references_through_map_with_recycle
+    requires: {features: [maps, anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -375,6 +396,7 @@ tests:
 
   # Empty list/map tests - ensure they don't create GC roots
   - name: empty_list_is_green
+    requires: {features: [anonymous], builtins: [add_property, create, gc_stats, recycle, run_gc, suspend, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -405,6 +427,7 @@ tests:
       value: 1
 
   - name: empty_map_is_green
+    requires: {features: [maps, anonymous], builtins: [add_property, create, gc_stats, recycle, run_gc, suspend, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -436,6 +459,7 @@ tests:
 
   # Tests for cycles where different value types are the root
   - name: list_as_cycle_root
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -464,6 +488,7 @@ tests:
       value: 1
 
   - name: object_pointing_to_list_cycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -492,6 +517,7 @@ tests:
       value: 1
 
   - name: map_as_cycle_root
+    requires: {features: [maps, anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -520,6 +546,7 @@ tests:
       value: 1
 
   - name: object_pointing_to_map_cycle
+    requires: {features: [maps, anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = o = #-1;
@@ -549,6 +576,7 @@ tests:
 
   # Long cyclic chains - test various chain lengths
   - name: cyclic_chain_length_2
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -586,6 +614,7 @@ tests:
       value: 1
 
   - name: cyclic_chain_length_3
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -623,6 +652,7 @@ tests:
       value: 1
 
   - name: cyclic_chain_length_2_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -659,6 +689,7 @@ tests:
       value: 1
 
   - name: cyclic_chain_length_4_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -696,6 +727,7 @@ tests:
 
   # Anonymous objects made invalid tests
   - name: anonymous_made_invalid_basic
+    requires: {features: [anonymous], builtins: [add_property, create, run_gc]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -707,6 +739,7 @@ tests:
       value: 1
 
   - name: anonymous_made_invalid_with_cycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       o = p = #-1;
@@ -733,6 +766,7 @@ tests:
 
   # Contrived examples that access already recycled objects
   - name: contrived_recycled_object_y_first
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -766,6 +800,7 @@ tests:
       value: 1
 
   - name: contrived_recycled_object_x_first
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -800,6 +835,7 @@ tests:
 
   # Additional self-reference variants from Ruby test (lines 336-351)
   - name: single_cyclic_inherited_anonymous
+    requires: {features: [anonymous], builtins: [add_property, create, run_gc]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -812,6 +848,7 @@ tests:
       value: 1
 
   - name: single_cyclic_inherited_anonymous_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -826,6 +863,7 @@ tests:
 
   # Additional dual reference variants from Ruby test (lines 353-372)
   - name: dual_cyclic_inherited_anonymous
+    requires: {features: [anonymous], builtins: [add_property, create, run_gc]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -840,6 +878,7 @@ tests:
       value: 1
 
   - name: dual_cyclic_inherited_anonymous_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -857,6 +896,7 @@ tests:
   # Test memory leak with parent relationships (lines 121-132)
   # The Ruby test just checks this doesn't crash/leak - not the return value
   - name: parent_relationships_no_leak
+    requires: {features: [anonymous, multiple_inheritance], builtins: [create, recycle, run_gc]}
     permission: wizard
     statement: |
       a = create({});
@@ -872,6 +912,7 @@ tests:
 
   # Additional cyclic chain lengths to match Ruby tests (lines 414-417)
   - name: cyclic_chain_length_5
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -909,6 +950,7 @@ tests:
       value: 1
 
   - name: cyclic_chain_length_6
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;
@@ -946,6 +988,7 @@ tests:
       value: 1
 
   - name: cyclic_chain_length_7_with_recycle
+    requires: {features: [anonymous], builtins: [add_property, create, recycle, run_gc, valid]}
     permission: wizard
     statement: |
       c = head = tail = #-1;

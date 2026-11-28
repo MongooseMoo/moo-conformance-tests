@@ -1,0 +1,9 @@
+{"case": "audit/verb_dispatch_toast_oracle.yaml::audit_callable_and_pass_search_first_parent_ancestry", "needs": true, "evidence": "child = create({left, right});"}
+{"case": "objects/chparents_phase_order.yaml::chparents_self_after_duplicate_is_recmove", "needs": true, "evidence": "chparents(o, {p, p, o, o})"}
+{"case": "objects/chparents_phase_order.yaml::chparents_descendant_after_duplicate_is_recmove", "needs": true, "evidence": "chparents(o, {c, c})"}
+{"case": "objects/chparents_phase_order.yaml::chparents_invalid_parent_after_self_is_invarg", "needs": true, "evidence": "chparents(o, {o, gone})"}
+{"case": "objects/chparents_phase_order.yaml::chparents_invalid_target_is_invarg", "needs": true, "evidence": "chparents(gone, {$object}) ! ANY"}
+{"case": "objects/chparents_phase_order.yaml::chparents_permission_before_recursion", "needs": true, "evidence": "chparents(#0, {#0}) ! ANY"}
+{"case": "objects/chparents_phase_order.yaml::chparent_permission_before_recursion", "needs": false, "evidence": "chparent(#0, #0) ! ANY"}
+{"case": "objects/chparents_type_precedence.yaml::chparents_type_precedence_before_self_parent", "needs": true, "evidence": "chparents(obj, {obj, 3e+300})"}
+{"case": "objects/chparents_type_precedence.yaml::chparents_type_precedence_before_invalid_target", "needs": true, "evidence": "chparents(#-5, {1})"}

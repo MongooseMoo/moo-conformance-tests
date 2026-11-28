@@ -10,21 +10,25 @@ requires:
 
 tests:
   - name: index_wide_offset_wraps_to_negative
+    requires: {builtins: [index/4]}
     code: 'index("b", "x", 0, 9223372036854775807)'
     expect:
       error: E_INVARG
 
   - name: index_wide_offset_wraps_to_zero
+    requires: {builtins: [index/4]}
     code: 'index("abcabc", "abc", 0, -4294967296)'
     expect:
       value: 1
 
   - name: rindex_wide_offset_wraps_to_negative
+    requires: {builtins: [rindex/4]}
     code: 'rindex("abcabc", "abc", 0, 4294967295)'
     expect:
       value: 1
 
   - name: rindex_wide_offset_wraps_to_zero
+    requires: {builtins: [rindex/4]}
     code: 'rindex("abcabc", "abc", 0, 4294967296)'
     expect:
       value: 4

@@ -1,8 +1,11 @@
 name: audit_command_parser_toast_oracle
 description: ToastStunt oracle tests for command parsing and object matching deviations found in Barn.
 
+requires:
+  builtins: [add_verb]
 tests:
   - name: audit_tokenizer_backslash_escapes
+    requires: {builtins: [delete_verb, length, notify, notify/4, set_verb_code, tostr]}
     description: Backslash escapes protect the following character inside command words.
     steps:
       - run: |
@@ -25,6 +28,7 @@ tests:
         as: wizard
 
   - name: audit_tokenizer_midword_quotes
+    requires: {builtins: [delete_verb, length, notify, notify/4, set_verb_code, tostr]}
     description: Quotes toggle inside a word and can include spaces in that same word.
     steps:
       - run: |
@@ -47,6 +51,7 @@ tests:
         as: wizard
 
   - name: audit_argstr_preserves_internal_spacing
+    requires: {builtins: [delete_verb, notify, set_verb_code]}
     description: argstr preserves original spacing after the verb's separating spaces are skipped.
     steps:
       - run: |
@@ -64,6 +69,7 @@ tests:
         as: wizard
 
   - name: audit_preposition_scan_uses_leftmost_position
+    requires: {builtins: [delete_verb, notify, notify/4, set_verb_code]}
     description: Toast chooses the earliest preposition occurrence in the command, not the longest later phrase.
     steps:
       - run: |
@@ -86,6 +92,7 @@ tests:
         as: wizard
 
   - name: audit_negative_object_literals_are_failed_match
+    requires: {builtins: [delete_verb, notify, set_verb_code, toliteral]}
     description: Negative object literals in command object slots are FAILED_MATCH, not the literal negative object.
     steps:
       - run: |
@@ -109,6 +116,7 @@ tests:
         as: wizard
 
   - name: audit_name_alias_exact_match_is_ambiguous
+    requires: {features: [maps], builtins: [add_property, create, delete_verb, move, notify, recycle, set_verb_code, toliteral]}
     description: Exact object-name and alias matches share one ambiguity pool.
     steps:
       - run: |
@@ -137,6 +145,7 @@ tests:
         as: wizard
 
   - name: audit_name_alias_partial_match_is_ambiguous
+    requires: {features: [maps], builtins: [add_property, create, delete_verb, move, notify, recycle, set_verb_code, toliteral]}
     description: Partial object-name and alias matches share one ambiguity pool.
     steps:
       - run: |
@@ -165,6 +174,7 @@ tests:
         as: wizard
 
   - name: audit_clear_aliases_match_current_inherited_value
+    requires: {builtins: [add_property, create, delete_verb, move, notify, recycle, set_verb_code, toliteral, valid]}
     description: An object whose aliases slot is clear matches by the value it inherits now, not a value from when it was created.
     steps:
       - run: |
@@ -194,6 +204,7 @@ tests:
         as: wizard
 
   - name: audit_player_name_matches_room_contents
+    requires: {builtins: [add_property, delete_property, delete_verb, notify, set_verb_code, tostr]}
     description: The current player is still considered when matching room contents by name.
     steps:
       - run: |
@@ -217,6 +228,7 @@ tests:
         as: wizard
 
   - name: audit_do_command_runs_before_semicolon_eval
+    requires: {builtins: [add_property, delete_property, delete_verb, set_verb_code]}
     description: do_command is invoked even for a semicolon eval command.
     steps:
       - run: |
@@ -252,6 +264,7 @@ tests:
         as: wizard
 
   - name: audit_huh_runs_after_argspec_mismatch
+    requires: {builtins: [delete_verb, notify, set_verb_code]}
     description: A matching verb name with mismatching argspec falls through to huh.
     steps:
       - run: |
@@ -276,6 +289,7 @@ tests:
         as: wizard
 
   - name: audit_say_shortcut_reparses_preposition
+    requires: {builtins: [create, delete_verb, move, notify, notify/4, recycle, set_verb_code]}
     description: Leading quote rewrites to say and then receives normal preposition parsing.
     steps:
       - run: |
@@ -302,6 +316,7 @@ tests:
         as: wizard
 
   - name: audit_emote_shortcut_reparses_preposition
+    requires: {builtins: [delete_verb, notify, notify/4, set_verb_code, tostr]}
     description: Leading colon rewrites to emote and then receives normal preposition parsing.
     steps:
       - run: |
@@ -326,6 +341,7 @@ tests:
         as: wizard
 
   - name: audit_eval_shortcut_reparses_preposition
+    requires: {builtins: [create, delete_verb, move, notify, notify/4, recycle, set_verb_code]}
     description: Leading semicolon rewrites to eval and then receives normal command parsing before dispatch.
     steps:
       - run: |
@@ -352,6 +368,7 @@ tests:
         as: wizard
 
   - name: audit_do_command_receives_quoted_backslash_wordlist
+    requires: {builtins: [add_property, delete_property, delete_verb, set_verb_code]}
     description: do_command receives Toast's parse_into_wordlist result for escaped and mid-word quoted input.
     steps:
       - run: |
@@ -393,6 +410,7 @@ tests:
         as: wizard
 
   - name: audit_dot_program_intrinsic_installs_verb_code
+    requires: {builtins: [create, recycle]}
     description: The .program intrinsic enters programming mode and installs submitted verb code.
     permission: wizard
     steps:
@@ -415,6 +433,7 @@ tests:
         as: wizard
 
   - name: audit_inherited_command_caller_is_player
+    requires: {builtins: [chparent, create, notify, parent, recycle, set_verb_code, tostr]}
     description: A player-entered command inherited from an ancestor sees caller equal to player, not the defining ancestor.
     steps:
       - run: 'return parent(player);'
@@ -437,6 +456,7 @@ tests:
         as: wizard
 
   - name: audit_deep_inherited_command_caller_is_player
+    requires: {builtins: [chparent, create, notify, parent, recycle, set_verb_code, tostr]}
     description: A player-entered command defined above an intervening ancestor still sees caller equal to player.
     steps:
       - run: 'return parent(player);'
@@ -462,6 +482,7 @@ tests:
         as: wizard
 
   - name: audit_inherited_command_pass_preserves_player_caller
+    requires: {builtins: [chparent, create, notify, parent, pass, recycle, set_verb_code, tostr]}
     description: An inherited player command and its pass target both preserve caller equal to the player.
     steps:
       - run: 'return parent(player);'

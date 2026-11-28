@@ -10,6 +10,7 @@ assumes: [queued_tasks]
 
 tests:
   - name: fork_zero_delay_executes
+    requires: {builtins: [add_property, delete_property]}
     description: |
       Fork with 0 delay executes immediately. After forking, wait 500ms,
       then verify the forked code set the property.
@@ -34,6 +35,7 @@ tests:
         as: wizard
 
   - name: fork_delayed_appears_in_queue
+    requires: {builtins: [kill_task, queued_tasks]}
     description: |
       Fork with a long delay (30s) creates a task visible in queued_tasks().
       After verifying the task appears, kill it to clean up.
@@ -60,6 +62,7 @@ tests:
         as: wizard
 
   - name: fork_killed_does_not_execute
+    requires: {builtins: [add_property, delete_property, kill_task]}
     description: |
       Fork with delay, kill it, wait, verify property was NOT changed.
       The forked code would set the property to 999, but since we kill
@@ -87,6 +90,7 @@ tests:
         as: wizard
 
   - name: fork_with_id_variable
+    requires: {features: [booleans], builtins: [suspend, task_id, typeof]}
     description: Named fork stores task ID as an integer
     statement: |
       fork task_id (0)
@@ -97,6 +101,7 @@ tests:
       value: 1
 
   - name: fork_float_delay
+    requires: {builtins: [suspend]}
     description: Float delay is accepted
     statement: |
       fork (0.5)
@@ -107,6 +112,7 @@ tests:
       value: 1
 
   - name: fork_zero_delay
+    requires: {builtins: [length, queued_tasks, suspend]}
     description: Fork with zero delay creates a queued task
     statement: |
       fork (0)
@@ -117,6 +123,7 @@ tests:
       value: 1
 
   - name: fork_ten_billion_second_int_delay_starts_in_far_future
+    requires: {features: [64bit], builtins: [kill_task, queued_tasks, time]}
     description: |
       A fork delayed by 10000000000 seconds is scheduled that many seconds
       after now: queued_tasks() reports its start time at least
@@ -139,6 +146,7 @@ tests:
       value: 1
 
   - name: fork_ten_billion_second_float_delay_starts_in_far_future
+    requires: {builtins: [kill_task, queued_tasks, time]}
     description: |
       A fork delayed by 1.0e10 seconds is scheduled that many seconds after
       now: queued_tasks() reports its start time at least
@@ -161,6 +169,7 @@ tests:
       value: 1
 
   - name: suspend_ten_billion_seconds_resumes_in_far_future
+    requires: {features: [64bit], builtins: [kill_task, queued_tasks, suspend, time]}
     description: |
       A task suspended for 10000000000 seconds is scheduled to resume that
       many seconds after now: queued_tasks() reports its start time at least
@@ -185,6 +194,7 @@ tests:
       value: 1
 
   - name: suspend_ten_billion_seconds_in_verb_resumes_in_far_future
+    requires: {features: [64bit], builtins: [add_verb, create, kill_task, queued_tasks, recycle, set_verb_code, suspend, time]}
     description: |
       A task suspended for 10000000000 seconds inside a verb is scheduled to
       resume that many seconds after now: queued_tasks() reports its start
@@ -204,6 +214,7 @@ tests:
       value: 1
 
   - name: fork_zero_delay_child_observes_rest_of_forking_slice
+    requires: {builtins: [add_property, add_verb, create, recycle, set_verb_code, string_hash]}
     description: |
       A zero-delay child starts only after the slice that forked it has ended,
       so it observes writes the parent made after the fork statement. The
@@ -233,6 +244,7 @@ tests:
         as: wizard
 
   - name: suspend_zero_read_only_parent_observes_ready_child
+    requires: {builtins: [add_property, delete_property, suspend]}
     description: |
       A task that forks a zero-delay child and then calls suspend(0) resumes
       only after the child's slice has finished, even when the resumed task
@@ -258,6 +270,7 @@ tests:
         as: wizard
 
   - name: suspend_zero_queued_tasks_lists_child_suspended_first
+    requires: {builtins: [add_verb, create, kill_task, queued_tasks, recycle, set_verb_code, suspend]}
     description: |
       After suspend(0), queued_tasks() lists a zero-delay child that ran to
       its own suspend() before the parent resumed. A child that is still
@@ -277,6 +290,7 @@ tests:
       value: 1
 
   - name: suspend_zero_after_resume_observes_resumed_slice
+    requires: {builtins: [add_property, delete_property, resume, suspend]}
     description: |
       resume() readies the target at once, so a task that resumes another and
       then calls suspend(0) resumes only after the target's next slice has
@@ -304,6 +318,7 @@ tests:
         as: wizard
 
   - name: resume_reaches_task_waiting_in_suspend_zero
+    requires: {builtins: [add_property, delete_property, resume, suspend, task_id]}
     description: |
       A task in suspend(0) stays suspended until it runs again
       (find_suspended_task searches waiting_tasks). A zero-delay child, which
@@ -327,6 +342,7 @@ tests:
         as: wizard
 
   - name: resume_reaches_task_whose_suspension_expired_unrun
+    requires: {builtins: [add_property, delete_property, ftime, resume, string_hash, suspend, task_id]}
     description: |
       A timed suspension that expires while another task is running stays
       suspended until the task runs again (find_suspended_task also searches

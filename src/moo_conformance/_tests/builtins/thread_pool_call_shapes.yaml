@@ -2,8 +2,7 @@ name: thread_pool_call_shapes
 description: Call-shape coverage for thread_pool().
 
 requires:
-  builtins:
-    - thread_pool
+  builtins: [thread_pool, typeof]
 
 tests:
   - name: thread_pool_three_args

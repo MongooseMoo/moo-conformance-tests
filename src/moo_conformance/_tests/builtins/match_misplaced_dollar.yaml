@@ -71,6 +71,7 @@ tests:
       value: [1, 1, [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1]], "a"]
 
   - name: match_lone_dollar_is_valid
+    requires: {builtins: [typeof]}
     code: 'typeof(match("a", "$"))'
     expect:
       value: 4

@@ -18,10 +18,10 @@ tests:
     table:
       columns: [builtin, expr]
       rows:
-        - [string_hash, 'string_hash("x", "")']
-        - [string_hash_flag, 'string_hash("x", "", 0)']
-        - [binary_hash, 'binary_hash("~22%%", "", 0)']
-        - [value_hash, 'value_hash(1, "", 1)']
+        - [string_hash, 'string_hash("x", "")', {requires: {builtins: [string_hash/2]}}]
+        - [string_hash_flag, 'string_hash("x", "", 0)', {requires: {builtins: [string_hash/3]}}]
+        - [binary_hash, 'binary_hash("~22%%", "", 0)', {requires: {builtins: [binary_hash/3]}}]
+        - [value_hash, 'value_hash(1, "", 1)', {requires: {builtins: [value_hash/3]}}]
         - [string_hmac, 'string_hmac("x", "k", "")']
         - [binary_hmac, 'binary_hmac("x", "k", "")']
         - [value_hmac, 'value_hmac("x", "k", "")']

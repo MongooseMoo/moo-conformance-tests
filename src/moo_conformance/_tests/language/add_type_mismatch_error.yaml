@@ -79,6 +79,7 @@ tests:
       value: [E_TYPE, "Type mismatch (expected integer; got object)", [[0], 1]]
 
   - name: add_map_float
+    requires: {features: [maps]}
     statement: |
       try
         [] + 1.5;

@@ -6,11 +6,13 @@ description: >
 
 tests:
   - name: negative_zero_toliteral_preserves_sign
+    requires: {builtins: [toliteral]}
     code: "toliteral(-0.0)"
     expect:
       value: "-0.0"
 
   - name: negative_zero_tostr_preserves_sign
+    requires: {builtins: [tostr]}
     code: "tostr(-0.0)"
     expect:
       value: "-0.0"
@@ -24,49 +26,58 @@ tests:
       error: E_TYPE
 
   - name: floatstr_precision_twenty_allowed
+    requires: {builtins: [floatstr]}
     code: "floatstr(1.5, 20)"
     expect:
       value: "1.50000000000000000000"
 
   - name: exp_underflow_raises_e_float
+    requires: {builtins: [exp]}
     code: "exp(-1000.0)"
     expect:
       error: E_FLOAT
 
   - name: index_empty_needle_in_empty_string
+    requires: {builtins: [index]}
     code: "index(\"\", \"\")"
     expect:
       value: 1
 
   - name: chr_zero_returns_empty_string
+    requires: {builtins: [chr]}
     permission: wizard
     code: "chr(0)"
     expect:
       value: ""
 
   - name: chr_255_returns_one_char_string
+    requires: {features: [unicode], builtins: [chr, length]}
     permission: wizard
     code: "length(chr(255))"
     expect:
       value: 1
 
   - name: parent_of_out_of_range_object_is_invarg
+    requires: {builtins: [parent]}
     code: "parent(#999999)"
     expect:
       error: E_INVARG
 
   - name: parse_json_exponent_number_is_float
+    requires: {builtins: [parse_json]}
     code: "parse_json(\"1.5e2\")"
     expect:
       value: 150.0
 
   - name: getenv_path_returns_string
+    requires: {builtins: [getenv, typeof]}
     permission: wizard
     code: "typeof(getenv(\"PATH\"))"
     expect:
       value: 2
 
   - name: argon2_default_parameters_hash
+    requires: {builtins: [argon2]}
     permission: wizard
     code: "argon2(\"pw\", \"somesalt12345678\")"
     expect:

@@ -1,0 +1,17 @@
+{
+  "model": "typesafe/jev-1.14",
+  "chosen_on": "tools/jev_eval (200 tests, descriptions v2)",
+  "note": "toast_db_format is set by rule from the server_db header; multiple_inheritance comes from two readers' agreed labels (tools/mi_labels), because no Jev threshold reached usable precision and recall for it",
+  "thresholds": {
+    "maps": 0.55,
+    "waifs": 0.2,
+    "anonymous": 0.35,
+    "booleans": 0.7,
+    "bitwise_operators": 0.25,
+    "index_extensions": 0.3,
+    "for_key_value": 0.2,
+    "primitive_prototypes": 0.25,
+    "unicode": 0.15,
+    "64bit": 0.65
+  }
+}

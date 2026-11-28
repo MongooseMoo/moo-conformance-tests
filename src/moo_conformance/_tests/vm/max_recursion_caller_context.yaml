@@ -43,6 +43,7 @@ tests:
       value: ["maxrec", 1, 1, 0, "denied", 0]
 
   - name: maxrec_on_pass_keeps_caller_context
+    requires: {builtins: [pass]}
     description: >
       At the activation-depth limit, a programmer-owned verb catches E_MAXREC
       from pass() to a wizard-owned parent verb and still runs with its own

@@ -18,7 +18,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "999999"]
@@ -27,7 +27,7 @@ tests:
             - [str, '"no_such_verb"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: '`set_verb_info({object_expr}, {desc_expr}, {#0, "rxd", "renamed"}) ! ANY => 1'''
     expect:
       value: 1

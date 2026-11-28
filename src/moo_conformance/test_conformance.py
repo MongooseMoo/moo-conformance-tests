@@ -26,6 +26,7 @@ from .conditions import (
     parse_min_version,
     parse_skip_conditions,
 )
+from .features import accepts, split_builtin
 from .moo_types import MooError
 from .plugin import _skip_declared_yaml_case
 from .schema import force_statement_mode
@@ -106,18 +107,22 @@ def _moo_string_literal(value: str) -> str:
 
 
 def _has_builtin(runner, builtin: str) -> bool:
+    """Whether the server registers a builtin; ``name/N``: and accepts N arguments."""
     if builtin not in _builtin_cache:
+        name, count = split_builtin(builtin)
         result = _execute_probe(
             runner,
-            f"builtin {builtin} via function_info()",
-            f"return function_info({_moo_string_literal(builtin)});"
+            f"builtin {name} via function_info()",
+            f"return function_info({_moo_string_literal(name)});"
         )
         if result.success:
-            _builtin_cache[builtin] = True
+            # function_info(name) is {name, min args, max args, types}.
+            info = result.value
+            _builtin_cache[builtin] = count is None or accepts((info[1], info[2]), count)
         elif result.error == MooError.E_INVARG:
             _builtin_cache[builtin] = False
         else:
-            raise _probe_failure(f"builtin {builtin} via function_info()", result)
+            raise _probe_failure(f"builtin {name} via function_info()", result)
     return _builtin_cache[builtin]
 
 
@@ -205,7 +210,19 @@ def _has_feature(
             unlisten(0);
             return 1;
         """)
-    return feature in _server_features(runner)
+    if feature in _SERVER_VERSION_FEATURES:
+        return feature in _server_features(runner)
+    # Features added with the feature vocabulary are decided only by a profile
+    # (--profile or a manifest). Without one, the whole suite runs, as before.
+    return True
+
+
+# Feature names resolved through server_version("features") before the
+# vocabulary existed; the engines' CI manifests and servers report these.
+_SERVER_VERSION_FEATURES = frozenset({
+    "fork", "forking", "tasks", "exec_support", "command_dispatch",
+    "server_options", "toastcore_fixture", "anonymous", "index_extensions",
+})
 
 
 def _dynamic_feature(feature: str, runner, statement: str) -> bool:
@@ -362,6 +379,15 @@ def _enforce_skip_condition(test, runner, profile_features) -> None:
             pytest.skip(condition.skip_reason)
 
 
+def _enforce_test_requirements(test, runner, profile_features) -> None:
+    for builtin in test.requires.builtins:
+        if not _has_builtin(runner, builtin):
+            pytest.skip(f"Requires builtin: {builtin}")
+    for feature in test.requires.features:
+        if not _has_feature(runner, feature, profile_features):
+            pytest.skip(f"Requires feature: {feature}")
+
+
 def _uses_managed_restart(test) -> bool:
     return any(step.restart_server is not None for step in [*test.steps, *test.cleanup])
 
@@ -426,6 +452,7 @@ def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_g
     runner.prepare_suite_environment(suite)
     _enforce_suite_requirements(suite, runner, moo_config, profile_metadata_gate)
     _enforce_skip_condition(test, runner, profile_metadata_gate)
+    _enforce_test_requirements(test, runner, profile_metadata_gate)
 
     if _uses_managed_restart(test) and moo_config.get("managed_server") is None:
         pytest.skip(config_skip_reason("managed_server"))
@@ -440,6 +467,7 @@ def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_g
                 suite, restart_engine, restart_config, restart_engine.profile_features
             )
             _enforce_skip_condition(test, restart_engine, restart_engine.profile_features)
+            _enforce_test_requirements(test, restart_engine, restart_engine.profile_features)
 
     # Run suite setup if not already done
     runner.run_suite_setup(suite)

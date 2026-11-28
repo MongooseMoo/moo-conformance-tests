@@ -17,7 +17,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: 'binary_hmac("abc", "key", "sha256", {expr})'
     expect:
       type: str

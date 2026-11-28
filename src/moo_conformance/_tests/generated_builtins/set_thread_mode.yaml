@@ -39,6 +39,7 @@ tests:
   expect:
     error: E_TYPE
 - name: set_thread_mode_runtime_outcome_matches_inferred_types
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = set_thread_mode();\n  return typeof(result) == INT;\n\
     except e (ANY)\n  return 0;\nendtry\n"

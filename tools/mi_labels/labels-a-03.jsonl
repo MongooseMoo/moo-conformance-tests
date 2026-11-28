@@ -1,0 +1,61 @@
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_child_replace_defining_ancestor", "needs": false, "evidence": "q = create($nothing); ... chparent(c,q);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::overridden_child_reparent_with_shared_definition", "needs": false, "evidence": "q = create(p); q.renamed = 70; chparent(c,q);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::overridden_child_detach_after_rename", "needs": false, "evidence": "chparent(c,$nothing);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::overridden_child_replace_defining_ancestor", "needs": false, "evidence": "q = create($nothing); ... chparent(c,q);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_grandchild_of_override_reparent_with_shared_definition", "needs": false, "evidence": "q = create(p); q.renamed = 70; chparent(c,q);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_grandchild_of_override_detach_after_rename", "needs": false, "evidence": "chparent(c,$nothing);"}
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_grandchild_of_override_replace_defining_ancestor", "needs": false, "evidence": "q = create($nothing); ... chparent(c,q);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::local_reparent_then_expose_new_ancestor", "needs": false, "evidence": "p = create(b); ... chparent(p,b2);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::local_detach_then_delete_shadow", "needs": false, "evidence": "chparent(p,$nothing); delete_verb(p,1);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_empty_receiver_reparent_then_expose_new_ancestor", "needs": false, "evidence": "chparent(p,b2); delete_verb(p,1);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_empty_receiver_detach_then_delete_shadow", "needs": false, "evidence": "chparent(p,$nothing); delete_verb(p,1);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_receiver_with_own_verbs_reparent_then_expose_new_ancestor", "needs": false, "evidence": "chparent(p,b2); delete_verb(p,1);"}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_receiver_with_own_verbs_detach_then_delete_shadow", "needs": false, "evidence": "chparent(p,$nothing); delete_verb(p,1);"}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only", "needs": false, "evidence": "proto = create({base}); base rows are $nothing / $waif (one pasted object)"}
+{"case": "server/input_callback_context.yaml::huh_{on_player}_selected_present_{present}_native_dispatch", "needs": false, "evidence": "room = create(proto); ... chparent({on_player} ? u | room, $nothing);"}
+{"case": "server/stress_objects.yaml::chparent_linear_chain", "needs": false, "evidence": "chparent(b, c); chparent(a, b); return {parent(a) == b, ...}"}
+{"case": "server/stress_objects.yaml::chparent_linear_children", "needs": false, "evidence": "return {children(a) == {}, children(b) == {a}, children(c) == {b}};"}
+{"case": "server/stress_objects.yaml::chparent_reparenting", "needs": false, "evidence": "chparent(a, c); return {parent(a) == c, ...}"}
+{"case": "server/stress_objects.yaml::chparents_multiple_inheritance_setup", "needs": true, "evidence": "chparents(a, {b, c}); ... return {parents(a) == {b, c}, ...}"}
+{"case": "server/stress_objects.yaml::chparents_ancestors_descendants", "needs": true, "evidence": "chparents(a, {b, c}); anc_check = ancestors(a) == {b, c}"}
+{"case": "server/stress_objects.yaml::chparents_complex_reparenting", "needs": true, "evidence": "chparents(a, {b, c}); chparents(a, {c});"}
+{"case": "server/stress_objects.yaml::chparent_property_reset_on_reparent", "needs": false, "evidence": "chparent(c, a); ... chparent(c, b); pi = property_info(c, \"foo\");"}
+{"case": "server/stress_objects.yaml::chparents_property_reset_multi", "needs": true, "evidence": "chparents(c, {m, n, a}); ... chparents(c, {b, m, n});"}
+{"case": "server/stress_objects.yaml::chparent_property_conflict_child_defines", "needs": false, "evidence": "chparent(a, m); return chparent(m, n); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparent_property_conflict_second_parent_defines", "needs": false, "evidence": "chparent(b, m); return chparent(m, n); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparents_property_conflict_single", "needs": true, "evidence": "return chparents(m, {n}); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparent_no_args", "needs": false, "evidence": "code: chparent() expect E_ARGS"}
+{"case": "server/stress_objects.yaml::chparent_one_arg", "needs": false, "evidence": "code: chparent(1) expect E_ARGS"}
+{"case": "server/stress_objects.yaml::chparent_too_many_args", "needs": false, "evidence": "code: chparent(1, 2, 3, 4) expect E_ARGS"}
+{"case": "server/stress_objects.yaml::chparent_type_first_arg_int", "needs": false, "evidence": "code: chparent(1, 2) expect E_TYPE"}
+{"case": "server/stress_objects.yaml::chparent_type_second_arg_int", "needs": false, "evidence": "code: chparent($object, 2) expect E_TYPE"}
+{"case": "server/stress_objects.yaml::chparent_type_second_arg_string", "needs": false, "evidence": "code: chparent($object, \"2\") expect E_TYPE"}
+{"case": "server/stress_objects.yaml::chparent_self_reference", "needs": false, "evidence": "code: chparent($object, $object) expect E_RECMOVE"}
+{"case": "server/stress_objects.yaml::chparents_self_reference", "needs": true, "evidence": "code: chparents($object, {$object}) expect E_RECMOVE"}
+{"case": "server/stress_objects.yaml::parent_maps_multiple_parents", "needs": true, "evidence": "a = create({x, y, z}); return parent(a) == x;"}
+{"case": "server/stress_objects.yaml::parent_maps_empty_parents", "needs": true, "evidence": "c = create({}); return parent(c) == $nothing; expect value 1"}
+{"case": "server/stress_objects.yaml::recycle_parent_merges_grandparents", "needs": true, "evidence": "x = create({a, b, c, m}); recycle(b); return parents(x) == {a, c, m};"}
+{"case": "server/stress_objects.yaml::chparent_circular_prevention", "needs": false, "evidence": "chparent(a, b); chparent(b, c); return chparent(c, a); expect E_RECMOVE"}
+{"case": "server/stress_objects.yaml::chparents_circular_prevention", "needs": true, "evidence": "return chparents(c, {a, b}); expect E_RECMOVE"}
+{"case": "server/stress_objects.yaml::chparent_invalid_child_nothing", "needs": false, "evidence": "code: chparent($nothing, $object) expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparents_invalid_child_nothing", "needs": true, "evidence": "code: chparents($object, {$nothing}) expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparents_duplicate_properties_conflict", "needs": true, "evidence": "return chparents(f, {d, e}); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparents_duplicate_parents_not_allowed", "needs": true, "evidence": "return chparents(f, {d, d}); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparent_invalid_parent_object", "needs": false, "evidence": "r = recycle(o); return chparent($object, o); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparents_invalid_parent_object", "needs": true, "evidence": "return chparents($object, {o}); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::chparent_third_arg_type_check", "needs": false, "evidence": "return chparent(o, $object, 123); expect E_ARGS"}
+{"case": "server/stress_objects.yaml::parents_to_parent_multiple", "needs": true, "evidence": "a = create({x, y, z}); ... return {parents(a) == {x, y, z}, ...}"}
+{"case": "server/stress_objects.yaml::chparents_clear_all_parents", "needs": true, "evidence": "chparents(a, {b, c}); chparents(a, {});"}
+{"case": "server/stress_objects.yaml::chparent_three_args_wrong_types", "needs": false, "evidence": "code: chparent(1, 2, 3) expect E_ARGS"}
+{"case": "server/stress_objects.yaml::chparents_type_errors", "needs": true, "evidence": "code: chparents(1, 2) expect E_TYPE"}
+{"case": "server/stress_objects.yaml::chparents_second_arg_not_list", "needs": true, "evidence": "code: chparents($object, 123) expect E_TYPE"}
+{"case": "server/stress_objects.yaml::chparent_complex_hierarchy_clear", "needs": true, "evidence": "return {..., parents(a) == {}, parents(b) == {}, parents(c) == {}, ...}"}
+{"case": "server/stress_objects.yaml::ancestors_descendants_deep_hierarchy", "needs": false, "evidence": "chparent(c, b); chparent(b, a); ... anc_c == {b, a}"}
+{"case": "server/stress_objects.yaml::chparent_nothing_vs_chparents_empty", "needs": true, "evidence": "chparents(b, {}); return {..., parents(a) == {}, parents(b) == {}};"}
+{"case": "server/stress_objects.yaml::chparent_with_multiple_children", "needs": false, "evidence": "chparent(branch1, branch2); kids_root = children(root);"}
+{"case": "server/stress_objects.yaml::property_inheritance_after_chparent", "needs": false, "evidence": "chparent(c, a); val_a = c.prop_a; chparent(c, b);"}
+{"case": "server/stress_objects.yaml::chparents_list_with_nothing_fails", "needs": true, "evidence": "return chparents(o, {$object, $nothing}); expect E_INVARG"}
+{"case": "server/stress_objects.yaml::recycle_one_parent_in_multi_parent", "needs": true, "evidence": "m = create({a, b, c, d}); ... return parents(m) == {a, c};"}
+{"case": "server/stress_objects.yaml::ancestors_descendants_multi_parent", "needs": true, "evidence": "d = create({a, b, c}); anc_d = ancestors(d);"}
+{"case": "server/stress_objects.yaml::chparents_args_validation", "needs": true, "evidence": "code: chparents($object) expect E_ARGS"}
+{"case": "server/stress_objects.yaml::parent_object_with_no_parents", "needs": true, "evidence": "o = create({}); return parent(o) == $nothing;"}

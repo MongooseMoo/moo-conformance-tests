@@ -16,7 +16,7 @@ tests:
         - [str, 'children("x")']
         - [err, "children(E_ARGS)"]
         - [list, "children({})"]
-        - [map, "children([1 -> 2])"]
+        - [map, "children([1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

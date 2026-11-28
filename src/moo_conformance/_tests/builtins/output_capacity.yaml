@@ -1,6 +1,8 @@
 name: output_capacity
 description: Cached output capacity follows server-option reloads and canonicalization.
 
+requires:
+  builtins: [add_property, buffered_output_length, delete_property, load_server_options]
 tests:
   - name: output_capacity_reload_applies_in_same_task
     permission: wizard

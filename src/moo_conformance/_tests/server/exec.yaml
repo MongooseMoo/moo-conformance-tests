@@ -111,6 +111,7 @@ tests:
     - ''
     - ''
 - name: exec_with_sleep_works
+  requires: {features: [unicode]}
   permission: wizard
   code: exec({"test_with_sleep"}, "")
   expect:
@@ -119,11 +120,13 @@ tests:
     - 1~0A2~0A3~0A
     - ''
 - name: exec_rejects_invalid_binary_string
+  requires: {features: [bitwise_operators, unicode]}
   permission: wizard
   code: exec({"test_io"}, "1~ZZ23~0A")
   expect:
     error: E_INVARG
 - name: queued_tasks_shows_suspended_exec
+  requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: |
@@ -145,6 +148,7 @@ tests:
   expect:
     value: 1
 - name: kill_task_works_on_suspended_exec
+  requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
@@ -152,6 +156,7 @@ tests:
   expect:
     value: 0
 - name: kill_task_fails_on_already_killed
+  requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
@@ -159,6 +164,7 @@ tests:
   expect:
     error: E_INVARG
 - name: resume_fails_on_suspended_exec
+  requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
@@ -167,6 +173,7 @@ tests:
   expect:
     value: E_INVARG
 - name: suspended_exec_task_stack_matches_suspended_task
+  requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: "fork go1 (0)\n  suspend(1);\nendfork\nfork go2 (0)\n  exec({\"sleep\"\
@@ -176,6 +183,7 @@ tests:
   expect:
     value: 1
 - name: multiple_simultaneous_execs_work
+  requires: {builtins: [length, listappend, setadd, suspend]}
   skip_if: not feature.forking
   permission: wizard
   statement: |

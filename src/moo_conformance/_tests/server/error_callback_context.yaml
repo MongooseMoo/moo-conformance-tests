@@ -2,8 +2,10 @@ name: error_callback_context
 description: Uncaught-error and resource-timeout callbacks get fresh server frames after the originating task unwinds.
 requires:
   config: [managed_server]
+  builtins: [add_property, add_verb, delete_verb, set_verb_code]
 tests:
   - name: killed_suspended_task_does_not_invoke_error_or_timeout_handler
+    requires: {builtins: [kill_task, suspend, task_id]}
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -34,6 +36,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: uncaught_{origin}_frame_payload_and_finally_order
+    requires: {builtins: [caller_perms, callers, create, index, length, raise, suspend, task_perms, typeof]}
     table:
       columns: [origin, before, after]
       rows:
@@ -95,6 +98,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: caught_error_does_not_call_uncaught_handler
+    requires: {features: [maps], builtins: [caller_perms, callers, create, raise, task_perms]}
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -115,6 +119,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: timeout_{resource}_frame_and_payload
+    requires: {builtins: [caller_perms, callers, create, index, length, load_server_options, task_perms]}
     table:
       columns: [resource, ticks, seconds, message]
       rows:

@@ -87,11 +87,11 @@ def test_builtin_probe_error_fails_instead_of_becoming_absence() -> None:
 def test_missing_required_feature_is_a_declared_skip() -> None:
     suite = MooTestSuite(
         name="requirements",
-        requires=Requirements(features=["optional_feature"]),
+        requires=Requirements(features=["toastcore_fixture"]),
     )
     runner = runner_with(ExecutionResult(True, value=["tasks"]))
 
-    with pytest.raises(pytest.skip.Exception, match="Requires feature: optional_feature"):
+    with pytest.raises(pytest.skip.Exception, match="Requires feature: toastcore_fixture"):
         _enforce_suite_requirements(suite, runner, {})
 
 
@@ -200,7 +200,7 @@ def test_profile_feature_rejects_non_boolean_values(value) -> None:
 def test_feature_probe_error_fails_instead_of_becoming_empty_feature_set() -> None:
     suite = MooTestSuite(
         name="requirements",
-        requires=Requirements(features=["optional_feature"]),
+        requires=Requirements(features=["toastcore_fixture"]),
     )
     runner = runner_with(
         ExecutionResult(False, error=MooError.E_PERM, error_message="permission denied")

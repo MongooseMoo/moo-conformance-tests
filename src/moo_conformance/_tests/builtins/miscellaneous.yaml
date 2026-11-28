@@ -82,6 +82,7 @@ tests:
 
   # isa() with objects created by create() builtin
   - name: isa_with_create_no_opt
+    requires: {features: [anonymous], builtins: [add_property]}
     permission: programmer
     statement: |
       o = create($nothing);
@@ -94,6 +95,7 @@ tests:
       value: 1
 
   - name: isa_with_create_opt_1
+    requires: {features: [anonymous], builtins: [add_property]}
     permission: programmer
     statement: |
       o = create($nothing);
@@ -106,6 +108,7 @@ tests:
       value: 1
 
   - name: isa_with_create_reverse_no_opt
+    requires: {features: [anonymous], builtins: [add_property]}
     permission: programmer
     statement: |
       o = create($nothing);
@@ -118,6 +121,7 @@ tests:
       value: 0
 
   - name: isa_with_create_reverse_opt_1
+    requires: {features: [anonymous], builtins: [add_property]}
     permission: programmer
     statement: |
       o = create($nothing);
@@ -154,6 +158,7 @@ tests:
       value: -1
 
   - name: isa_return_object_uses_first_matching_list_parent
+    requires: {features: [multiple_inheritance]}
     permission: programmer
     statement: |
       a = create($nothing);

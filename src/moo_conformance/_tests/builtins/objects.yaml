@@ -85,6 +85,7 @@ tests:
     - 1
     - 1
 - name: create_multiple_inheritance
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'b = create($nothing);
 
@@ -109,16 +110,19 @@ tests:
     - 1
     - 1
 - name: create_invalid_owner_invarg
+  requires: {features: [anonymous]}
   permission: wizard
   code: create($nothing, -2)
   expect:
     type: anon
 - name: create_invalid_owner_ambiguous
+  requires: {features: [anonymous]}
   permission: wizard
   code: create($nothing, -3)
   expect:
     type: anon
 - name: create_invalid_owner_failed_match
+  requires: {features: [anonymous]}
   permission: wizard
   code: create($nothing, -4)
   expect:
@@ -142,6 +146,7 @@ tests:
   expect:
     error: E_PERM
 - name: create_invalid_owner_invarg_as_programmer
+  requires: {features: [anonymous]}
   permission: programmer
   code: create($object, -2)
   expect:
@@ -152,6 +157,7 @@ tests:
   expect:
     error: E_TYPE
 - name: create_type_error_both_args
+  requires: {features: [anonymous]}
   permission: wizard
   code: create(1, 2)
   expect:
@@ -182,6 +188,7 @@ tests:
   expect:
     error: E_TYPE
 - name: create_duplicate_property_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -197,6 +204,7 @@ tests:
   expect:
     error: E_INVARG
 - name: create_duplicate_parents_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -206,6 +214,7 @@ tests:
   expect:
     error: E_INVARG
 - name: create_permission_denied_as_programmer
+  requires: {features: [anonymous]}
   permission: programmer
   description: Programmer cannot create from $anonymous without permission
   code: create($anonymous)
@@ -274,6 +283,7 @@ tests:
     - 1
     - 1
 - name: chparent_anonymous_not_added_to_parent_children
+  requires: {features: [anonymous]}
   permission: wizard
   description: Reparenting an anonymous object leaves it out of the old and new parents'
     children() and descendants()
@@ -301,6 +311,7 @@ tests:
     - []
     - 1
 - name: ancestors_basic
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -323,6 +334,7 @@ tests:
     - 1
     - 1
 - name: descendants_basic
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -391,6 +403,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_property_conflict_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -410,6 +423,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_duplicate_property_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'd = create($nothing);
 
@@ -427,6 +441,7 @@ tests:
   expect:
     error: E_INVARG
 - name: parent_maps_parents_single
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'x = create($nothing);
 
@@ -438,6 +453,7 @@ tests:
   expect:
     value: 1
 - name: parent_maps_parents_empty
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'c = create({});
 
@@ -595,6 +611,7 @@ tests:
   expect:
     error: E_INVIND
 - name: recycle_parent_merges_remaining_multiple
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create({});
 
@@ -612,6 +629,7 @@ tests:
   expect:
     value: 1
 - name: recycle_parent_merges_correctly_complex
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create($object);
 
@@ -661,6 +679,7 @@ tests:
     - 1
     - 1
 - name: renumber_basic
+  requires: {builtins: [raise]}
   description: Test renumber fills recycled slot
   permission: wizard
   statement: |
@@ -744,6 +763,7 @@ tests:
     - 1
     - 1
 - name: pass_single_inheritance
+  requires: {builtins: [pass]}
   permission: wizard
   statement: 'e = create($nothing);
 
@@ -816,6 +836,7 @@ tests:
     - foo
     - foo
 - name: verb_inheritance_multiple_parents
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -931,6 +952,7 @@ tests:
     - 1
     - 1
 - name: property_inheritance_multiple_parents
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'e = create($nothing);
 
@@ -985,6 +1007,7 @@ tests:
   expect:
     error: E_PROPNF
 - name: property_add_delete_multiple_inheritance
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1078,6 +1101,7 @@ tests:
   expect:
     value: []
 - name: ancestors_dag_serialization
+  requires: {features: [multiple_inheritance], builtins: [length]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1102,6 +1126,7 @@ tests:
   expect:
     value: 1
 - name: descendants_dag_serialization
+  requires: {features: [multiple_inheritance], builtins: [length]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1126,6 +1151,7 @@ tests:
   expect:
     value: 1
 - name: ancestors_include_self
+  requires: {features: [multiple_inheritance], builtins: [length]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1150,6 +1176,7 @@ tests:
   expect:
     value: 1
 - name: descendants_include_self
+  requires: {features: [multiple_inheritance], builtins: [length]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1175,6 +1202,7 @@ tests:
   expect:
     value: 1
 - name: ancestors_exclude_self_explicit
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1188,6 +1216,7 @@ tests:
   expect:
     value: 1
 - name: descendants_exclude_self_explicit
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -1233,6 +1262,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_property_conflict_variations
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1254,6 +1284,7 @@ tests:
     - 0
     - 0
 - name: create_empty_list_vs_nothing
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create({});
 
@@ -1269,6 +1300,7 @@ tests:
     - []
     - []
 - name: create_nothing_in_list_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: create({$nothing})
   expect:
@@ -1285,6 +1317,7 @@ tests:
   expect:
     error: E_INVARG
 - name: create_invalid_object_in_list_error
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'x = create($nothing);
 
@@ -1296,6 +1329,7 @@ tests:
   expect:
     error: E_INVARG
 - name: verb_cache_basic
+  requires: {builtins: [length, typeof]}
   permission: wizard
   statement: |
     vcs = verb_cache_stats();
@@ -1311,6 +1345,7 @@ tests:
   expect:
     value: 1
 - name: recycle_multiple_inheritance_reparents
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'x = create($nothing);
 
@@ -1338,6 +1373,7 @@ tests:
     - 1
     - 1
 - name: recycle_multiple_inheritance_children
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'x = create($nothing);
 
@@ -1499,6 +1535,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_no_property_conflict
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create($nothing);
 
@@ -1542,6 +1579,7 @@ tests:
     value:
     - 1
 - name: renumber_multiple_inheritance
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'recycle(create($nothing));
 
@@ -1689,6 +1727,7 @@ tests:
     - m
     - n
 - name: parents_returns_list_parent_returns_first
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create($nothing);
 
@@ -1849,6 +1888,7 @@ tests:
     - c
     - newc
 - name: property_multiple_inheritance_first_parent_wins
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1866,6 +1906,7 @@ tests:
   expect:
     value: from_a
 - name: parents_single_element_returns_list
+  requires: {features: [multiple_inheritance], builtins: [typeof]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1894,6 +1935,7 @@ tests:
     - 0
     - 1
 - name: chparents_same_parents_noop
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1911,6 +1953,7 @@ tests:
     - 0
     - 1
 - name: pass_multiple_inheritance_order_matters
+  requires: {features: [multiple_inheritance], builtins: [pass]}
   permission: wizard
   statement: 'e = create($nothing);
 
@@ -1968,6 +2011,7 @@ tests:
   expect:
     error: E_INVARG
 - name: ancestors_empty_parent_list
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create({});
 
@@ -2017,6 +2061,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_with_invalid_in_list
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -2032,6 +2077,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparent_to_anonymous_object
+  requires: {features: [anonymous]}
   description: The new parent must be an OBJ (Toast is_obj_or_list_of_objs), so an
     anonymous object is a type error.
   permission: wizard
@@ -2045,6 +2091,7 @@ tests:
   expect:
     error: E_TYPE
 - name: chparents_with_anonymous_object_in_list
+  requires: {features: [anonymous, multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 

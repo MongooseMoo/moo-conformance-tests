@@ -17,7 +17,7 @@ tests:
         - [str, '""']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "server_version({expr})"
     expect:
       type: list

@@ -11,8 +11,7 @@ description: >
   restart.
 server_db: repeated_ancestor_propname.db
 requires:
-  builtins:
-    - dump_database
+  builtins: [dump_database, boot_player, callers, create, is_clear_property, length, max_object, move, properties, property_info, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
   config: [managed_server, server_dir, server_db_dir]
 tests:
   - name: repeated_name_resolves_to_first_slot_across_checkpoints

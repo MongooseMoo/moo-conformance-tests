@@ -1,14 +1,9 @@
 name: error_dump_persistence
 description: Verifies all named ERR codes across a managed v17 restart.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - dump_database
-    - toint
-    - toliteral
-    - typeof
+  builtins: [add_property, delete_property, dump_database, toint, toliteral, typeof]
   config: [managed_server]
+  features: [toast_errors]
 tests:
   - name: all_named_errors_survive_dump_and_restart
     permission: wizard

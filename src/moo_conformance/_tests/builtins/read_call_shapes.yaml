@@ -17,7 +17,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{1}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "read(#0, {flag_expr})"
     expect:
       error: E_INVARG

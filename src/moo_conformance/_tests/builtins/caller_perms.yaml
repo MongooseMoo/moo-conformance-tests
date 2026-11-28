@@ -13,6 +13,7 @@ tests:
       value: 1
 
   - name: caller_perms_returns_player_type
+    requires: {builtins: [typeof]}
     description: caller_perms() returns an object number
     permission: wizard
     code: "typeof(caller_perms())"

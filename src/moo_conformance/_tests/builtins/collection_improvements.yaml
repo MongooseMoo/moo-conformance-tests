@@ -13,6 +13,7 @@ tests:
 
   # Control case: nested map assignment
   - name: nested_map_assignment
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]];
       x[1][1] = "abc";
@@ -33,6 +34,7 @@ tests:
 
   # Top level map reference not shared
   - name: top_level_map_refs_not_shared
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]];
       y = x;
@@ -55,6 +57,7 @@ tests:
 
   # Top level map nested assignment not shared
   - name: top_level_map_nested_assign_not_shared
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]];
       y = x;
@@ -77,6 +80,7 @@ tests:
 
   # Nested collection reference not shared (map)
   - name: nested_map_refs_not_shared_1
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]];
       y = x[1];
@@ -99,6 +103,7 @@ tests:
 
   # Nested collection reference not shared (deeper map)
   - name: nested_map_refs_not_shared_2
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]]];
       y = x[1];
@@ -121,6 +126,7 @@ tests:
 
   # Nested collection reference not shared (even deeper map)
   - name: nested_map_refs_not_shared_3
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]]];
       y = x[1][1];
@@ -144,6 +150,7 @@ tests:
 
   # Updates to references not shared (map)
   - name: map_ref_updates_not_shared_1
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]]];
       y = x[1][2];
@@ -168,6 +175,7 @@ tests:
 
   # Updates to references not shared (deeper map)
   - name: map_ref_updates_not_shared_2
+    requires: {features: [maps]}
     statement: |
       x = [1 -> [1 -> [1 -> [1 -> 1, 2 -> 2], 2 -> [1 -> 3, 2 -> 4]], 2 -> [1 -> [1 -> 5, 2 -> 6], 2 -> [1 -> 7, 2 -> 8]]]];
       y = x[1][1][2];
@@ -182,6 +190,7 @@ tests:
   # Ruby test had "parslet issues" and used wrong expected value.
   # Correct COW behavior: y retains original value after x is modified.
   - name: multiple_writes_nested_list
+    requires: {builtins: [seconds_left, suspend, ticks_left]}
     statement: |
       x = {{{{{1}}}}};
       y = x;
@@ -196,6 +205,7 @@ tests:
 
   # Multiple writes work (deeply nested map)
   - name: multiple_writes_nested_map
+    requires: {features: [maps], builtins: [seconds_left, suspend, ticks_left]}
     statement: |
       x = [1 -> [1 -> [1 -> [1 -> [1 -> 1]]]]];
       y = x;

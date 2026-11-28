@@ -1,0 +1,212 @@
+[
+ {
+  "case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, {arg_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::template",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, {arg3_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row0",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create(#999999, 1, {arg3_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row1",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, 1, {arg3_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, 1, {arg3_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row0",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, 1)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row1",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, 1.5)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row2",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, #0)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row3",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, \"x\")"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row4",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, E_ARGS)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row5",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, [1 -> 2])"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::axis1.row0",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create({parent_expr}, #0, 1)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row0",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, 1, {arg3_expr}, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row0",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, {arg2_expr}, 1, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row0",
+  "feature": "anonymous",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({parent_expr}, {arg2_expr}, {arg3_expr}, 1)"
+ },
+ {
+  "case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "isa(#0, {})"
+ },
+ {
+  "case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::row2",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "isa(#0, {#0})"
+ },
+ {
+  "case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "isa(#0, {}, 1)"
+ },
+ {
+  "case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::row2",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "isa(#0, {#0}, 1)"
+ },
+ {
+  "case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row5",
+  "feature": "maps",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "verbs([1 -> 2])"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, {}, {arg3_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, {arg2_expr}, {arg3_expr}, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_bad_fourth_{parent_kind}_{arg4_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, #0, 1, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_int_second_{parent_kind}_{arg3_kind}_{arg4_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, 1, {arg3_expr}, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}::axis0.row1",
+  "feature": "multiple_inheritance",
+  "reader_a": true,
+  "reader_b": false,
+  "evidence": "create({#999999}, #0, {arg3_expr}, {arg4_expr})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_valid_arg_{parent_kind}_{arg_kind}::axis1.row0",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create({parent_expr}, 1)"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_valid_fourth_{parent_kind}::template",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create(#999999, #0, 1, {})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_valid_fourth_{parent_kind}::row0",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create(#999999, #0, 1, {})"
+ },
+ {
+  "case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_valid_fourth_{parent_kind}::row1",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create({#999999}, #0, 1, {})"
+ },
+ {
+  "case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::row2",
+  "feature": "anonymous",
+  "reader_a": false,
+  "reader_b": true,
+  "evidence": "create(#0, #-2, 0)"
+ }
+]

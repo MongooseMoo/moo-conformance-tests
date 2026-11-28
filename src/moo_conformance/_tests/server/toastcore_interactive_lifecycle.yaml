@@ -3,22 +3,12 @@ description: ToastCore login, room, command, and database lifecycle behavior.
 server_db: toastcore/toastcore.db
 
 requires:
-  features:
-    - toastcore_fixture
-  builtins:
-    - add_verb
-    - add_property
-    - boot_player
-    - create
-    - delete_property
-    - move
-    - recycle
-    - set_player_flag
-    - verb_code
-    - set_verb_code
+  features: [toastcore_fixture, toast_db_format]
+  builtins: [add_verb, add_property, boot_player, create, delete_property, move, recycle, set_player_flag, verb_code, set_verb_code]
 
 tests:
   - name: toastcore_first_login_and_disconnect_run_lifecycle_hooks
+    requires: {features: [unicode], builtins: [callers, length]}
     description: A first login invokes native connect, location/player confunc, and disconnect hooks.
     permission: wizard
     steps:
@@ -139,6 +129,7 @@ tests:
         as: wizard
 
   - name: toastcore_wizard_starts_in_first_room
+    requires: {features: [unicode]}
     description: The profile logs Wizard in as #2 at #62, The First Room.
     permission: wizard
     code: '{player, player.name, player.location, player.location.name}'

@@ -36,6 +36,7 @@ tests:
   expect:
     error: E_ARGS
 - name: listen_too_many_args
+  requires: {features: [maps]}
   permission: wizard
   code: listen(#0, 1, [1 -> 2], 1)
   expect:

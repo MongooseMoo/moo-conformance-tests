@@ -82,15 +82,18 @@ The test suite supports two modes: **managed** (auto-starts/stops the server) an
 
 The `--server-command` flag starts and stops the server automatically. It uses the bundled Test.db and picks a free port.
 
+Use the same server command CI uses (`.github/workflows/toast-conformance-core.yml`).
+The output database must be `{db}.new` and the log `{log}`: the signal, checkpoint
+and panic suites assert `Test.db.new`, `Test.db.new.PANIC` and the log by those
+names, and the startup suites need `--server-db-dir`. Any other names make those
+tests fail for reasons unrelated to the engine.
+
 ```bash
-# Auto-managed ToastStunt
-wsl --cd /mnt/c/Users/Q/code/moo-conformance-tests --exec bash -lc 'uv run moo-conformance --server-command="/root/src/toaststunt/build-release/moo {db} {db}.out -p {port}" -v'
+# Auto-managed ToastStunt, as CI runs it (outbound network on)
+wsl --cd /mnt/c/Users/Q/code/moo-conformance-tests --exec bash -lc 'uv run --frozen moo-conformance --server-command="/root/src/toaststunt/build-release/moo --log {log} --no-ipv6 --ipv4 127.0.0.1 --outbound --exec-dir {server_dir}/executables {db} {db}.new {port}" --server-db-dir=src/moo_conformance/_db/startup --moo-host=127.0.0.1 -v'
 
-# Specific category
-wsl --cd /mnt/c/Users/Q/code/moo-conformance-tests --exec bash -lc 'uv run moo-conformance --server-command="/root/src/toaststunt/build-release/moo {db} {db}.out -p {port}" -k "arithmetic" -v'
-
-# Stop on first failure
-wsl --cd /mnt/c/Users/Q/code/moo-conformance-tests --exec bash -lc 'uv run moo-conformance --server-command="/root/src/toaststunt/build-release/moo {db} {db}.out -p {port}" -x -v'
+# Specific category: add -k "arithmetic"; stop on first failure: add -x
+# One engine's applicable tests only: add --profile toaststunt (see src/moo_conformance/profiles/)
 ```
 
 Managed mode also auto-detects `--moo-server-dir` (needed for fileio_verified, fileio_host_write tests).

@@ -13,18 +13,19 @@ requires:
   builtins: [call_function, callers, task_stack, move, create, recreate, recycle, eval]
 tests:
   - name: callers_in_{kind}_{via}
+    requires: {builtins: [add_property, delete_property, delete_verb, typeof, valid, verbs]}
     permission: wizard
     table:
       product:
         - columns: [kind, fname, fargs, prep, pc]
           rows: &kinds
-            - [move_accept, move, "a, w", 'w = create($nothing); a = create($nothing); add_verb(w, {player, "rxd", "accept"}, {"this", "none", "this"}); set_verb_code(w, "accept", {@body, "return 1;"}); objs = {a, w};', 2]
-            - [move_exitfunc, move, "a, #-1", 'w = create($nothing); a = create($nothing); move(a, w); add_verb(w, {player, "rxd", "exitfunc"}, {"this", "none", "this"}); set_verb_code(w, "exitfunc", body); objs = {a, w};', 3]
-            - [move_enterfunc, move, "a, w", 'w = create($nothing); a = create($nothing); add_verb(w, {player, "rxd", "enterfunc"}, {"this", "none", "this"}); set_verb_code(w, "enterfunc", body); objs = {a, w};', 4]
-            - [create_initialize, create, "p", 'p = create($nothing); add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"}); set_verb_code(p, "initialize", body); objs = {p};', 2]
-            - [recreate_initialize, recreate, "slot, p", 'p = create($nothing); add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"}); set_verb_code(p, "initialize", body); slot = create($nothing); recycle(slot); objs = {p};', 2]
-            - [recycle_recycle, recycle, "o", 'p = create($nothing); add_verb(p, {player, "rxd", "recycle"}, {"this", "none", "this"}); set_verb_code(p, "recycle", body); o = create(p); objs = {o, p};', 2]
-            - [recycle_exitfunc, recycle, "o", 'o = create($nothing); c = create($nothing); move(c, o); add_verb(o, {player, "rxd", "exitfunc"}, {"this", "none", "this"}); set_verb_code(o, "exitfunc", body); objs = {o, c};', 2]
+            - [move_accept, move, "a, w", 'w = create($nothing); a = create($nothing); add_verb(w, {player, "rxd", "accept"}, {"this", "none", "this"}); set_verb_code(w, "accept", {@body, "return 1;"}); objs = {a, w};', 2, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [move_exitfunc, move, "a, #-1", 'w = create($nothing); a = create($nothing); move(a, w); add_verb(w, {player, "rxd", "exitfunc"}, {"this", "none", "this"}); set_verb_code(w, "exitfunc", body); objs = {a, w};', 3, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [move_enterfunc, move, "a, w", 'w = create($nothing); a = create($nothing); add_verb(w, {player, "rxd", "enterfunc"}, {"this", "none", "this"}); set_verb_code(w, "enterfunc", body); objs = {a, w};', 4, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [create_initialize, create, "p", 'p = create($nothing); add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"}); set_verb_code(p, "initialize", body); objs = {p};', 2, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [recreate_initialize, recreate, "slot, p", 'p = create($nothing); add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"}); set_verb_code(p, "initialize", body); slot = create($nothing); recycle(slot); objs = {p};', 2, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [recycle_recycle, recycle, "o", 'p = create($nothing); add_verb(p, {player, "rxd", "recycle"}, {"this", "none", "this"}); set_verb_code(p, "recycle", body); o = create(p); objs = {o, p};', 2, {requires: {builtins: [add_verb, set_verb_code]}}]
+            - [recycle_exitfunc, recycle, "o", 'o = create($nothing); c = create($nothing); move(c, o); add_verb(o, {player, "rxd", "exitfunc"}, {"this", "none", "this"}); set_verb_code(o, "exitfunc", body); objs = {o, c};', 2, {requires: {builtins: [add_verb, set_verb_code]}}]
             - [eval_code, eval, "@body", 'objs = {};', 2]
         - columns: [via, pre, mid]
           rows:
@@ -58,6 +59,7 @@ tests:
         delete_property(#0, "cf_seen");
 
   - name: task_stack_of_task_suspended_in_{kind}_{via}
+    requires: {builtins: [delete_verb, kill_task, suspend, typeof, valid, verbs]}
     permission: wizard
     table:
       product:
@@ -98,6 +100,7 @@ tests:
       value: [1, "{pc}", 1]
 
   - name: traceback_of_error_in_{kind}_direct
+    requires: {builtins: [add_property, add_verb, delete_property, delete_verb, length, raise, set_verb_code, typeof, valid, verbs]}
     table:
       columns: [kind, fname, fargs, prep, pc]
       rows: *kinds
@@ -136,6 +139,7 @@ tests:
         as: wizard
 
   - name: traceback_of_error_in_{kind}_call_function
+    requires: {builtins: [add_property, add_verb, delete_property, delete_verb, length, raise, set_verb_code, typeof, valid, verbs]}
     table:
       columns: [kind, fname, fargs, prep, pc]
       rows: *kinds
@@ -157,6 +161,7 @@ tests:
     cleanup: *traceback_cleanup
 
   - name: callers_below_{via}_eval_activation
+    requires: {builtins: [add_property, add_verb, delete_property, set_verb_code]}
     description: >
       A verb that eval'd code calls sees the eval activation ({#-1, "",
       programmer, #-1, player}) and, below it, the builtin entry for the call

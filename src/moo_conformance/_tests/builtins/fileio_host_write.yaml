@@ -4,7 +4,7 @@ description: >
   host, then verifies MOO can read it via file_open/file_readline. Cleans up
   with file_remove afterwards.
 requires:
-  builtins: [file_open]
+  builtins: [file_open, file_close, file_readline, file_remove]
   config: [server_dir]
 tests:
   - name: host_write_moo_read

@@ -4,6 +4,7 @@ requires:
   builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag, notify, suspend, task_id, task_stack, queue_info, boot_player, kill_task]
 tests:
   - name: completed_fork_has_no_task_stack
+    requires: {builtins: [raise, typeof]}
     permission: wizard
     statement: |
       fork finished (0)
@@ -17,6 +18,7 @@ tests:
       error: E_INVARG
 
   - name: native_command_suffix_once_and_last_input_identity_survives_oob
+    requires: {features: [maps], builtins: [notify/4, typeof]}
     permission: wizard
     steps:
       - allocate_port:
@@ -117,6 +119,7 @@ tests:
           return 0;
 
   - name: native_command_suffix_precedes_output_after_suspend
+    requires: {features: [maps], builtins: [notify/4]}
     description: Toast do_command_task sends the output suffix after the command's first run returns or suspends, before the suspended task can resume, so output printed after suspend(0) follows the suffix.
     permission: wizard
     steps:

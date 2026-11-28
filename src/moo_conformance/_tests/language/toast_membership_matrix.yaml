@@ -4,6 +4,7 @@ description: "First-position, type-boundary, recursive, and case-mode membership
 requires:
   builtins:
     - is_member
+    - is_member/3
 tests:
   - name: membership_{case}
     table:
@@ -28,10 +29,12 @@ tests:
           probe: "false"
           container: "{}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "empty__bool_true"
           probe: "true"
           container: "{}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "empty__float_neg_zero"
           probe: "-0.0"
           container: "{}"
@@ -104,326 +107,407 @@ tests:
           probe: "[]"
           container: "{}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "empty__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "empty__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "scalar_forward__int_neg"
           probe: "-1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "scalar_forward__int_zero"
           probe: "0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [2,2,2]
+          requires: {features: [booleans]}
         - case: "scalar_forward__int_one"
           probe: "1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "scalar_forward__int_two"
           probe: "2"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [4,4,4]
+          requires: {features: [booleans]}
         - case: "scalar_forward__bool_false"
           probe: "false"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [2,2,2]
+          requires: {features: [booleans]}
         - case: "scalar_forward__bool_true"
           probe: "true"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "scalar_forward__float_neg_zero"
           probe: "-0.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [7,7,7]
+          requires: {features: [booleans]}
         - case: "scalar_forward__float_zero"
           probe: "0.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [7,7,7]
+          requires: {features: [booleans]}
         - case: "scalar_forward__float_one"
           probe: "1.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [9,9,9]
+          requires: {features: [booleans]}
         - case: "scalar_forward__str_empty"
           probe: "\"\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [10,10,10]
+          requires: {features: [booleans]}
         - case: "scalar_forward__str_lower"
           probe: "\"alpha\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [11,11,11]
+          requires: {features: [booleans]}
         - case: "scalar_forward__str_upper"
           probe: "\"ALPHA\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [11,12,11]
+          requires: {features: [booleans]}
         - case: "scalar_forward__str_other"
           probe: "\"beta\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [13,13,13]
+          requires: {features: [booleans]}
         - case: "scalar_forward__obj_nothing"
           probe: "#-1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [14,14,14]
+          requires: {features: [booleans]}
         - case: "scalar_forward__obj_zero"
           probe: "#0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [15,15,15]
+          requires: {features: [booleans]}
         - case: "scalar_forward__obj_one"
           probe: "#1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [16,16,16]
+          requires: {features: [booleans]}
         - case: "scalar_forward__err_none"
           probe: "E_NONE"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [17,17,17]
+          requires: {features: [booleans]}
         - case: "scalar_forward__err_type"
           probe: "E_TYPE"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [18,18,18]
+          requires: {features: [booleans]}
         - case: "scalar_forward__err_div"
           probe: "E_DIV"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [19,19,19]
+          requires: {features: [booleans]}
         - case: "scalar_forward__list_empty"
           probe: "{}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_forward__list_int"
           probe: "{1}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_forward__list_lower"
           probe: "{\"alpha\"}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_forward__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_forward__map_empty"
           probe: "[]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "scalar_forward__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "scalar_forward__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "scalar_reverse__int_neg"
           probe: "-1"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [19,19,19]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__int_zero"
           probe: "0"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [15,15,15]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__int_one"
           probe: "1"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [14,14,14]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__int_two"
           probe: "2"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [16,16,16]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__bool_false"
           probe: "false"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [15,15,15]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__bool_true"
           probe: "true"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [14,14,14]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__float_neg_zero"
           probe: "-0.0"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [12,12,12]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__float_zero"
           probe: "0.0"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [12,12,12]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__float_one"
           probe: "1.0"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [11,11,11]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__str_empty"
           probe: "\"\""
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [10,10,10]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__str_lower"
           probe: "\"alpha\""
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [8,9,8]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__str_upper"
           probe: "\"ALPHA\""
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [8,8,8]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__str_other"
           probe: "\"beta\""
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [7,7,7]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__obj_nothing"
           probe: "#-1"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [6,6,6]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__obj_zero"
           probe: "#0"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [5,5,5]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__obj_one"
           probe: "#1"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [4,4,4]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__err_none"
           probe: "E_NONE"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__err_type"
           probe: "E_TYPE"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [2,2,2]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__err_div"
           probe: "E_DIV"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__list_empty"
           probe: "{}"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__list_int"
           probe: "{1}"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__list_lower"
           probe: "{\"alpha\"}"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "scalar_reverse__map_empty"
           probe: "[]"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "scalar_reverse__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "scalar_reverse__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{E_DIV, E_TYPE, E_NONE, #1, #0, #-1, \"beta\", \"ALPHA\", \"alpha\", \"\", 1.0, 0.0, -0.0, true, false, 2, 1, 0, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "bool_int_interleave__int_neg"
           probe: "-1"
           container: "{0, false, 1, true, 2, -1}"
           expected: [6,6,6]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__int_zero"
           probe: "0"
           container: "{0, false, 1, true, 2, -1}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__int_one"
           probe: "1"
           container: "{0, false, 1, true, 2, -1}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__int_two"
           probe: "2"
           container: "{0, false, 1, true, 2, -1}"
           expected: [5,5,5]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__bool_false"
           probe: "false"
           container: "{0, false, 1, true, 2, -1}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__bool_true"
           probe: "true"
           container: "{0, false, 1, true, 2, -1}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__float_neg_zero"
           probe: "-0.0"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__float_zero"
           probe: "0.0"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__float_one"
           probe: "1.0"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__str_empty"
           probe: "\"\""
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__str_lower"
           probe: "\"alpha\""
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__str_upper"
           probe: "\"ALPHA\""
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__str_other"
           probe: "\"beta\""
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__obj_nothing"
           probe: "#-1"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__obj_zero"
           probe: "#0"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__obj_one"
           probe: "#1"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__err_none"
           probe: "E_NONE"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__err_type"
           probe: "E_TYPE"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__err_div"
           probe: "E_DIV"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__list_empty"
           probe: "{}"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__list_int"
           probe: "{1}"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__list_lower"
           probe: "{\"alpha\"}"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "bool_int_interleave__map_empty"
           probe: "[]"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "bool_int_interleave__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "bool_int_interleave__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{0, false, 1, true, 2, -1}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "string_case_order__int_neg"
           probe: "-1"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
@@ -444,10 +528,12 @@ tests:
           probe: "false"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "string_case_order__bool_true"
           probe: "true"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "string_case_order__float_neg_zero"
           probe: "-0.0"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
@@ -520,118 +606,147 @@ tests:
           probe: "[]"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "string_case_order__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "string_case_order__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{\"ALPHA\", \"beta\", \"alpha\", \"ALPHA\"}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "numeric_type_boundaries__int_neg"
           probe: "-1"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__int_zero"
           probe: "0"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [4,4,4]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__int_one"
           probe: "1"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [5,5,5]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__int_two"
           probe: "2"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__bool_false"
           probe: "false"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [4,4,4]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__bool_true"
           probe: "true"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [5,5,5]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__float_neg_zero"
           probe: "-0.0"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__float_zero"
           probe: "0.0"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [1,1,1]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__float_one"
           probe: "1.0"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [3,3,3]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__str_empty"
           probe: "\"\""
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__str_lower"
           probe: "\"alpha\""
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__str_upper"
           probe: "\"ALPHA\""
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__str_other"
           probe: "\"beta\""
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__obj_nothing"
           probe: "#-1"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__obj_zero"
           probe: "#0"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__obj_one"
           probe: "#1"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__err_none"
           probe: "E_NONE"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__err_type"
           probe: "E_TYPE"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__err_div"
           probe: "E_DIV"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__list_empty"
           probe: "{}"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__list_int"
           probe: "{1}"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__list_lower"
           probe: "{\"alpha\"}"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "numeric_type_boundaries__map_empty"
           probe: "[]"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "numeric_type_boundaries__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "numeric_type_boundaries__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{-0.0, 0.0, 1.0, 0, 1, false, true}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "objects_errors__int_neg"
           probe: "-1"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
@@ -652,10 +767,12 @@ tests:
           probe: "false"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "objects_errors__bool_true"
           probe: "true"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
           expected: [0,0,0]
+          requires: {features: [booleans]}
         - case: "objects_errors__float_neg_zero"
           probe: "-0.0"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
@@ -728,326 +845,407 @@ tests:
           probe: "[]"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "objects_errors__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "objects_errors__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{#1, #0, #-1, E_DIV, E_TYPE, E_NONE}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__int_neg"
           probe: "-1"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__int_zero"
           probe: "0"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__int_one"
           probe: "1"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__int_two"
           probe: "2"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__bool_false"
           probe: "false"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "collections__bool_true"
           probe: "true"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "collections__float_neg_zero"
           probe: "-0.0"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__float_zero"
           probe: "0.0"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__float_one"
           probe: "1.0"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__str_empty"
           probe: "\"\""
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__str_lower"
           probe: "\"alpha\""
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__str_upper"
           probe: "\"ALPHA\""
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__str_other"
           probe: "\"beta\""
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__obj_nothing"
           probe: "#-1"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__obj_zero"
           probe: "#0"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__obj_one"
           probe: "#1"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__err_none"
           probe: "E_NONE"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__err_type"
           probe: "E_TYPE"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__err_div"
           probe: "E_DIV"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "collections__list_empty"
           probe: "{}"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [1,1,1]
+          requires: {features: [maps]}
         - case: "collections__list_int"
           probe: "{1}"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [2,2,2]
+          requires: {features: [maps]}
         - case: "collections__list_lower"
           probe: "{\"alpha\"}"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [3,3,3]
+          requires: {features: [maps]}
         - case: "collections__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [3,4,3]
+          requires: {features: [maps]}
         - case: "collections__map_empty"
           probe: "[]"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [5,5,5]
+          requires: {features: [maps]}
         - case: "collections__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [6,6,6]
+          requires: {features: [maps]}
         - case: "collections__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{{}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [6,7,6]
+          requires: {features: [maps]}
         - case: "nested_case_order__int_neg"
           probe: "-1"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__int_zero"
           probe: "0"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__int_one"
           probe: "1"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__int_two"
           probe: "2"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__bool_false"
           probe: "false"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "nested_case_order__bool_true"
           probe: "true"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [booleans, maps]}
         - case: "nested_case_order__float_neg_zero"
           probe: "-0.0"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__float_zero"
           probe: "0.0"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__float_one"
           probe: "1.0"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__str_empty"
           probe: "\"\""
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__str_lower"
           probe: "\"alpha\""
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__str_upper"
           probe: "\"ALPHA\""
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__str_other"
           probe: "\"beta\""
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__obj_nothing"
           probe: "#-1"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__obj_zero"
           probe: "#0"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__obj_one"
           probe: "#1"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__err_none"
           probe: "E_NONE"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__err_type"
           probe: "E_TYPE"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__err_div"
           probe: "E_DIV"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__list_empty"
           probe: "{}"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__list_int"
           probe: "{1}"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__list_lower"
           probe: "{\"alpha\"}"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [1,2,1]
+          requires: {features: [maps]}
         - case: "nested_case_order__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [1,1,1]
+          requires: {features: [maps]}
         - case: "nested_case_order__map_empty"
           probe: "[]"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [0,0,0]
+          requires: {features: [maps]}
         - case: "nested_case_order__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [3,4,3]
+          requires: {features: [maps]}
         - case: "nested_case_order__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{{\"ALPHA\"}, {\"alpha\"}, [\"ALPHA\" -> {1}], [\"alpha\" -> {1}]}"
           expected: [3,3,3]
+          requires: {features: [maps]}
         - case: "all_values__int_neg"
           probe: "-1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [1,1,1]
+          requires: {features: [booleans, maps]}
         - case: "all_values__int_zero"
           probe: "0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [2,2,2]
+          requires: {features: [booleans, maps]}
         - case: "all_values__int_one"
           probe: "1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [3,3,3]
+          requires: {features: [booleans, maps]}
         - case: "all_values__int_two"
           probe: "2"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [4,4,4]
+          requires: {features: [booleans, maps]}
         - case: "all_values__bool_false"
           probe: "false"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [2,2,2]
+          requires: {features: [booleans, maps]}
         - case: "all_values__bool_true"
           probe: "true"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [3,3,3]
+          requires: {features: [booleans, maps]}
         - case: "all_values__float_neg_zero"
           probe: "-0.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [7,7,7]
+          requires: {features: [booleans, maps]}
         - case: "all_values__float_zero"
           probe: "0.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [7,7,7]
+          requires: {features: [booleans, maps]}
         - case: "all_values__float_one"
           probe: "1.0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [9,9,9]
+          requires: {features: [booleans, maps]}
         - case: "all_values__str_empty"
           probe: "\"\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [10,10,10]
+          requires: {features: [booleans, maps]}
         - case: "all_values__str_lower"
           probe: "\"alpha\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [11,11,11]
+          requires: {features: [booleans, maps]}
         - case: "all_values__str_upper"
           probe: "\"ALPHA\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [11,12,11]
+          requires: {features: [booleans, maps]}
         - case: "all_values__str_other"
           probe: "\"beta\""
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [13,13,13]
+          requires: {features: [booleans, maps]}
         - case: "all_values__obj_nothing"
           probe: "#-1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [14,14,14]
+          requires: {features: [booleans, maps]}
         - case: "all_values__obj_zero"
           probe: "#0"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [15,15,15]
+          requires: {features: [booleans, maps]}
         - case: "all_values__obj_one"
           probe: "#1"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [16,16,16]
+          requires: {features: [booleans, maps]}
         - case: "all_values__err_none"
           probe: "E_NONE"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [17,17,17]
+          requires: {features: [booleans, maps]}
         - case: "all_values__err_type"
           probe: "E_TYPE"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [18,18,18]
+          requires: {features: [booleans, maps]}
         - case: "all_values__err_div"
           probe: "E_DIV"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [19,19,19]
+          requires: {features: [booleans, maps]}
         - case: "all_values__list_empty"
           probe: "{}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [20,20,20]
+          requires: {features: [booleans, maps]}
         - case: "all_values__list_int"
           probe: "{1}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [21,21,21]
+          requires: {features: [booleans, maps]}
         - case: "all_values__list_lower"
           probe: "{\"alpha\"}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [22,22,22]
+          requires: {features: [booleans, maps]}
         - case: "all_values__list_upper"
           probe: "{\"ALPHA\"}"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [22,23,22]
+          requires: {features: [booleans, maps]}
         - case: "all_values__map_empty"
           probe: "[]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [24,24,24]
+          requires: {features: [booleans, maps]}
         - case: "all_values__map_lower"
           probe: "[\"alpha\" -> {1}]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [25,25,25]
+          requires: {features: [booleans, maps]}
         - case: "all_values__map_upper"
           probe: "[\"ALPHA\" -> {1}]"
           container: "{-1, 0, 1, 2, false, true, -0.0, 0.0, 1.0, \"\", \"alpha\", \"ALPHA\", \"beta\", #-1, #0, #1, E_NONE, E_TYPE, E_DIV, {}, {1}, {\"alpha\"}, {\"ALPHA\"}, [], [\"alpha\" -> {1}], [\"ALPHA\" -> {1}]}"
           expected: [25,26,25]
+          requires: {features: [booleans, maps]}
     code: >-
       {{probe} in {container}, is_member({probe}, {container}),
        is_member({probe}, {container}, 0)}

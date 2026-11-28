@@ -10,6 +10,7 @@ requires:
   config: [server_dir]
 tests:
   - name: file_write_read_roundtrip
+    requires: {builtins: [file_close, file_readline, file_remove, file_writeline]}
     permission: wizard
     statement: |
       h = file_open("__test_roundtrip.txt", "w-tn");
@@ -24,6 +25,7 @@ tests:
       value: "conformance_test_data"
 
   - name: file_write_persists_to_disk
+    requires: {builtins: [file_close, file_remove, file_writeline]}
     permission: wizard
     steps:
       - run: |
@@ -44,6 +46,7 @@ tests:
           value: 1
 
   - name: file_remove_deletes_from_disk
+    requires: {builtins: [file_close, file_remove, file_writeline]}
     permission: wizard
     steps:
       - run: |
@@ -59,6 +62,7 @@ tests:
           exists: false
 
   - name: file_list_directory
+    requires: {builtins: [file_close, file_list, file_remove, file_writeline]}
     permission: wizard
     statement: |
       h = file_open("__test_list.txt", "w-tn");
@@ -71,6 +75,7 @@ tests:
       contains: "__test_list.txt"
 
   - name: file_mkdir_rmdir
+    requires: {builtins: [file_mkdir, file_rmdir, file_stat]}
     permission: wizard
     statement: |
       file_mkdir("__test_dir");
@@ -81,6 +86,7 @@ tests:
       value: "dir"
 
   - name: file_stat_regular_file
+    requires: {builtins: [file_close, file_remove, file_stat, file_writeline]}
     permission: wizard
     statement: |
       h = file_open("__test_stat.txt", "w-tn");

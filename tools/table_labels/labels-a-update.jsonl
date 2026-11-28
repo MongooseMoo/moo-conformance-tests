@@ -1,0 +1,28 @@
+{"case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::template", "needs": [], "evidence": {}}
+{"case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_negative_owner.yaml::create_rejects_negative_object_owner_{case}::row3", "needs": ["anonymous"], "evidence": {"anonymous": "create(#0, #-2, 1)"}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/property_info_invalid_object_number.yaml::property_info_invalid_object_{kind}::row6", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row6", "needs": ["maps"], "evidence": {"maps": "raise([1.5 -> \"a\"]);"}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row7", "needs": ["booleans"], "evidence": {"booleans": "raise(true);"}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_for_{code_kind}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_equals_tostr_of_{code_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_equals_tostr_of_{code_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_equals_tostr_of_{code_kind}::row1", "needs": ["maps"], "evidence": {"maps": "c = [\"k\" -> {1}];"}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_equals_tostr_of_{code_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/raise_default_message.yaml::raise_default_message_equals_tostr_of_{code_kind}::row3", "needs": [], "evidence": {}}

@@ -4,141 +4,169 @@ description: Basic value type operations
 
 tests:
   - name: typeof_int
+    requires: {builtins: [typeof]}
     code: "typeof(3) == INT"
     expect:
       value: 1
 
   - name: typeof_string
+    requires: {builtins: [typeof]}
     code: "typeof(\"abc\") == STR"
     expect:
       value: 1
 
   - name: typeof_float
+    requires: {builtins: [typeof]}
     code: "typeof(1.0) == FLOAT"
     expect:
       value: 1
 
   - name: typeof_list
+    requires: {builtins: [typeof]}
     code: "typeof({\"foo\"}) == LIST"
     expect:
       value: 1
 
   - name: typeof_object
+    requires: {builtins: [typeof]}
     code: "typeof(#0) == OBJ"
     expect:
       value: 1
 
   - name: tostr_int
+    requires: {builtins: [tostr]}
     code: "tostr(17)"
     expect:
       value: "17"
 
   - name: tostr_float
+    requires: {builtins: [tostr]}
     code: "tostr(3.0)"
     expect:
       value: "3.0"
 
   - name: tostr_object
+    requires: {builtins: [tostr]}
     code: "tostr(#0)"
     expect:
       value: "#0"
 
   - name: tostr_list
+    requires: {builtins: [tostr]}
     code: "tostr({1, 2})"
     expect:
       value: "{list}"
 
   - name: toliteral_int
+    requires: {builtins: [toliteral]}
     code: "toliteral(17)"
     expect:
       value: "17"
 
   - name: toliteral_float
+    requires: {builtins: [toliteral]}
     code: "toliteral(3.0)"
     expect:
       value: "3.0"
 
   - name: toliteral_object
+    requires: {builtins: [toliteral]}
     code: "toliteral(#0)"
     expect:
       value: "#0"
 
   - name: toliteral_list
+    requires: {builtins: [toliteral]}
     code: "toliteral({1, 2})"
     expect:
       value: "{1, 2}"
 
   - name: toint_from_int
+    requires: {builtins: [toint]}
     code: "toint(10)"
     expect:
       value: 10
 
   - name: toint_from_float
+    requires: {builtins: [toint]}
     code: "toint(3.0)"
     expect:
       value: 3
 
   - name: toint_from_object
+    requires: {builtins: [toint]}
     code: "toint(#2)"
     expect:
       value: 2
 
   - name: toint_from_string
+    requires: {builtins: [toint]}
     code: "toint(\"-34\")"
     expect:
       value: -34
 
   - name: toobj_from_string
+    requires: {builtins: [toobj]}
     code: "toobj(\"2\")"
     expect:
       value: "#2"
 
   - name: toobj_from_int
+    requires: {builtins: [toobj]}
     code: "toobj(2)"
     expect:
       value: "#2"
 
   - name: toobj_invalid_string
+    requires: {builtins: [toobj]}
     code: "toobj(\"foo\")"
     expect:
       value: "#0"
 
   - name: tofloat_from_int
+    requires: {builtins: [tofloat]}
     code: "tofloat(34)"
     expect:
       value: 34.0
 
   - name: tofloat_from_string
+    requires: {builtins: [tofloat]}
     code: "tofloat(\"34.7\")"
     expect:
       value: 34.7
 
   - name: tofloat_from_float
+    requires: {builtins: [tofloat]}
     code: "tofloat(7.3)"
     expect:
       value: 7.3
 
   - name: equal_simple_true
+    requires: {builtins: [equal]}
     code: "equal(1 + 1, 2)"
     expect:
       value: 1
 
   - name: equal_string_case_sensitive
+    requires: {builtins: [equal]}
     code: "equal(\"Foo\", \"foo\")"
     expect:
       value: 0
 
   - name: equal_string_match
+    requires: {builtins: [equal]}
     code: "equal(\"foo\", \"foo\")"
     expect:
       value: 1
 
   - name: equal_list_match
+    requires: {builtins: [equal]}
     code: "equal({1, 2}, {1, 2})"
     expect:
       value: 1
 
   - name: equal_list_different
+    requires: {builtins: [equal]}
     code: "equal({1, 2}, {1, 3})"
     expect:
       value: 0
@@ -148,30 +176,35 @@ tests:
   # ===========================================================================
 
   - name: tostr_string
+    requires: {builtins: [tostr]}
     description: "String passed to tostr returns itself"
     code: 'tostr("hello")'
     expect:
       value: "hello"
 
   - name: tostr_error
+    requires: {builtins: [tostr]}
     description: "Error values get their description string"
     code: 'tostr(E_TYPE)'
     expect:
       value: "Type mismatch"
 
   - name: tostr_no_args
+    requires: {builtins: [tostr]}
     description: "Zero args produces empty string"
     code: 'tostr()'
     expect:
       value: ""
 
   - name: tostr_multiple_args
+    requires: {builtins: [tostr]}
     description: "Multiple args are concatenated"
     code: 'tostr("hello", " ", "world")'
     expect:
       value: "hello world"
 
   - name: tostr_mixed_types
+    requires: {builtins: [tostr]}
     description: "Mixed types all convert to string and concatenate"
     code: 'tostr("val=", 42, " obj=", #0)'
     expect:
@@ -182,24 +215,28 @@ tests:
   # ===========================================================================
 
   - name: toliteral_string
+    requires: {builtins: [toliteral]}
     description: "Literal form of string includes quotes"
     code: 'toliteral("hello")'
     expect:
       value: "\"hello\""
 
   - name: toliteral_error
+    requires: {builtins: [toliteral]}
     description: "Literal form of error is its name"
     code: 'toliteral(E_TYPE)'
     expect:
       value: "E_TYPE"
 
   - name: toliteral_nested_list
+    requires: {builtins: [toliteral]}
     description: "Nested structures rendered recursively"
     code: 'toliteral({1, {2, 3}})'
     expect:
       value: "{1, {2, 3}}"
 
   - name: toliteral_map_basic
+    requires: {features: [maps], builtins: [toliteral]}
     description: "Map literal form uses arrow syntax"
     code: 'toliteral(["a" -> 1])'
     expect:

@@ -268,6 +268,18 @@ Done 2026-11-28:
   anchor fails to match; it does not call it an error.
 - probe_all.sh now takes Portable.db from the data worktree and Barn from
   /tmp/fp-barn-master.
+- OUTBOUND_NETWORK (Q: "I bet we do have outbound support ... you just didn't set it
+  properly"): all three LambdaMOO builds compile `#define OUTBOUND_NETWORK OBN_OFF`
+  (options.h:423) = built in, off until the +O flag (options.h:409-415). My runs
+  lacked +O. probe_profile now tests open_network_connection("127.0.0.1", 1) == E_PERM
+  as run (control: alpha without +O -> E_PERM, with +O -> not). Profiles now true for
+  all five. LambdaMOO reruns with +O: /tmp/fp-runs4 (run_profile.sh, REPO=/tmp/fp-combined).
+  _has_option in test_conformance.py maps OBN_OFF to False on the live path (no
+  --profile); that is wrong when +O is given.
+- Float assertions: Q ruled the 15-digit toliteral/verb_code a ToastStunt bug ("the
+  float digits thing is a toast bug"). Keep the read-back expectations; the line below
+  saying to match the engine contradicts Q.
+- Regenerating the data branch: the matrix generator now needs --annotate-features.
 
 ## Next step
 

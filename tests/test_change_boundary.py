@@ -45,6 +45,25 @@ def test_data_only_change_is_admitted() -> None:
     assert result.neutral_paths == ()
 
 
+def test_feature_vocabulary_profiles_and_tools_are_controller() -> None:
+    result = classify_changed_paths(
+        {
+            "src/moo_conformance/features.yaml",
+            "src/moo_conformance/profiles/toaststunt.yaml",
+            "tools/apply_features.py",
+            "tools/table_labels/labels-a-00.jsonl",
+        }
+    )
+
+    assert result.mode == "controller"
+    assert result.data_paths == ()
+
+
+def test_non_yaml_profile_path_fails_closed() -> None:
+    with pytest.raises(ChangeBoundaryError, match="unclassified semantic paths"):
+        classify_changed_paths({"src/moo_conformance/profiles/toaststunt.json"})
+
+
 def test_neutral_only_change_is_admitted() -> None:
     result = classify_changed_paths({"LICENSE", "README.md", "docs/design.md"})
 

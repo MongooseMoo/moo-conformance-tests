@@ -287,6 +287,15 @@ Done 2026-11-28:
   content_fixes.py on main's YAML before apply_features. ToastStunt CI (no profile)
   probes false, runs the originals, skips the twins: main stays green.
 - Regenerating the data branch: the matrix generator now needs --annotate-features.
+- +O reruns (/tmp/fp-runs4, data before the float twins): alpha 189 failed / 4539
+  passed, -extensions 229 / 4520. +O fixed the 3 open_network_connection type/arity
+  tests on each build. waterpoint's run aborted at 96%: ManagedServerLifecycleError
+  "port still bound 30.0s after the previous server exited" after
+  dump_database_hook_order (LambdaMOO forks for checkpoints); log kept as
+  waterpoint-aborted.log, rerun running. alpha's signals_ignored SIGPIPE/SIGCHLD
+  never ran before (the run3 session ended at SIGFPE); all three now fail with
+  "Managed server exited unexpectedly", return code 0: LambdaMOO exits on signals
+  ToastStunt ignores (observed, source not read).
 
 ## Next step
 

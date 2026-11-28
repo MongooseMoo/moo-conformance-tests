@@ -44,6 +44,10 @@ PROBES = {
         'r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab";'
     ),
     "toast_errors": "return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3};",
+    "misplaced_anchor_errors": (
+        "return {`match(\"ab\", \"a$b\") ! E_INVARG => 1', "
+        "`match(\"abc\", \"a^b\") ! E_INVARG => 1'} == {1, 1};"
+    ),
 }
 
 

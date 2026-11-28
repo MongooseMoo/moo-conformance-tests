@@ -25,6 +25,7 @@
 # 2026-11-28 probe list_addition: return {1} + {2} == {1, 2} && {1} + 2 == {1, 2}; -> 1
 # 2026-11-28 probe string_collections: r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab"; -> 1
 # 2026-11-28 probe toast_errors: return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3}; -> 1
+# 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 1
 name: barn
 description: Barn master, outbound network on, bundled Test.db
 features:
@@ -40,6 +41,7 @@ features:
   list_addition: true
   string_collections: true
   toast_errors: true
+  misplaced_anchor_errors: true
   primitive_prototypes: true
   unicode: true
   64bit: true

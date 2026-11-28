@@ -64,6 +64,13 @@ toast_errors:
   description: >-
     the error values E_FILE, E_EXEC and E_INTRPT, which ToastStunt adds after
     E_FLOAT
+misplaced_anchor_errors:
+  annotate: false  # set by tools/apply_features.py from tools/corrections.json
+  description: >-
+    match() and rmatch() raise E_INVARG for a ^ not at the start of the pattern
+    or a $ not at its end (LambdaMOO's own regexp engine, compiled with
+    RE_CONTEXT_INDEP_OPS); a PCRE build accepts the pattern and fails to match,
+    as the manual's description of ^ and $ allows
 primitive_prototypes:
   description: >-
     calling verbs on non-object values through the primitive prototype objects

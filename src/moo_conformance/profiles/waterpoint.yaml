@@ -24,6 +24,7 @@
 # 2026-11-28 probe list_addition: return {1} + {2} == {1, 2} && {1} + 2 == {1, 2}; -> 'MooError.E_TYPE: None'
 # 2026-11-28 probe string_collections: r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab"; -> 'MooError.E_TYPE: None'
 # 2026-11-28 probe toast_errors: return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3}; -> 'MooError.E_VARNF: None'
+# 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 0
 name: waterpoint
 description: xythian/wp-lambdamoo f05ba23 (1.9.0alpha+70)
 features:
@@ -39,6 +40,7 @@ features:
   list_addition: false
   string_collections: false
   toast_errors: false
+  misplaced_anchor_errors: false
   primitive_prototypes: false
   unicode: true
   64bit: true

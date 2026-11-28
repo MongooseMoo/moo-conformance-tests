@@ -243,9 +243,35 @@ Done 2026-11-28:
 - ruff and mypy run in CI's controller lane; the tools and tests now pass ruff (format
   applied to new files only). Re-annotation after the format is byte-identical.
 
+- #307: all 17 checks pass. Q ordered the merge; the repo has no Kodiak or mergequeue
+  label (merges are direct merge commits), and `gh pr merge 307 --merge` was refused by
+  Claude Code's auto-mode permission classifier. Waiting on Q to run it or allow it.
+- Drafts written (not posted), C:/Users/Q/code/moo-engine-issue-drafts/: 01-03 issue
+  drafts (source lines spot-checked), 04 Codex-branch reconciliation, 05 MOO-family
+  docs/CLAUDE.md wording for approval, 06 LambdaMOO CI plan, 07 Barn profile notes.
+  Capability matrix page: https://claude.ai/artifact/M53CC84j4q69mTWaCEPnJj (built by
+  scratchpad matrix/build_matrix.py from the profiles).
+- Barn: /tmp/fp-barn was the Nov 22 binary (112 failures at 67% from tests written for
+  later Barn fixes; log kept as /tmp/fp-runs3/barn-stale-nov22-binary.log). Built Barn
+  origin/master 6820f211 as /tmp/fp-barn-master; its probe matches profiles/barn.yaml
+  exactly. Full run uses /tmp/fp-combined (#306 code + data branch YAML), 14522
+  selected, output /tmp/fp-runs3/barn.{log,json}.
+
+- Barn origin/master 6820f211, full annotated run (/tmp/fp-combined): 14494 passed,
+  7 failed, 21 skipped. Failures: the 4 float read-back tests (by design) and 3
+  task_scheduling_toast_oracle restart tests (E_RANGE after restart; the delayed-fork
+  one also failed on Nov 22). Barn findings, not annotation.
+- New feature misplaced_anchor_errors (Q: "make into a vocab feature"): match()/rmatch()
+  raise E_INVARG for a misplaced ^ or $. Probed: toaststunt, barn, 1.9.0alpha true;
+  -extensions and waterpoint (PCRE) false. Set only via tools/corrections.json on the 9
+  tests that expect that E_INVARG (8 in match_misplaced_dollar.yaml,
+  match_rmatch.yaml::match_misplaced_caret_is_invalid). The manual says a misplaced
+  anchor fails to match; it does not call it an error.
+- probe_all.sh now takes Portable.db from the data worktree and Barn from
+  /tmp/fp-barn-master.
+
 ## Next step
 
-After #307 merges: check #306 CI; after #306 merges: commit and PR the data branch.
-Drafts still to write: capability matrix page, MOO-family docs wording for Q's
-approval, Codex-branch reconciliation plan, LambdaMOO CI plan, Barn profile notes.
-Barn rerun on the final tree is running (/tmp/fp-runs3/barn.log).
+Q runs or allows `gh pr merge 307`. Then check #306 CI (expect green except nothing
+data-related); after #306 merges, commit and PR data/feature-annotations (its CI will
+show the 4 float tests failing on Toast by design). Read the Barn run when it ends.

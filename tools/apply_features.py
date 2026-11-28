@@ -12,8 +12,9 @@ Sources, all decided at authoring time and committed as plain YAML:
 - booleans and maps wherever MOO code outside string literals uses true, false or
   a map literal; anonymous wherever it uses the builtin property a (ToastStunt's
   anonymous flag); toast_errors wherever it names E_FILE, E_EXEC or E_INTRPT;
-- tools/corrections.json: features the other sources missed on named tests or
-  table items, each with the evidence for it;
+- tools/corrections.json: features set by hand on named tests or table items,
+  each with the evidence for it: needs the other sources missed, and features no
+  rule can see (misplaced_anchor_errors is only ever set here);
 - toast_db_format for every test in a suite whose canned database (server_db)
   has a ToastStunt format header (Format Version 5 or higher), and the builtins
   that a Format 4 database's #0 server hooks call (login runs first);

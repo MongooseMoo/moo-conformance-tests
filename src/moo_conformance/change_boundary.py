@@ -19,7 +19,13 @@ _CONTROLLER_PREFIXES = (
     ".github/",
     "bench/",
     "tests/",
+    # Authoring tools (annotation writer, probes) and their committed inputs.
+    "tools/",
 )
+# The feature vocabulary and engine profiles decide which tests the harness
+# selects for an engine, so they are controller like the harness code.
+_CONTROLLER_FEATURES = "src/moo_conformance/features.yaml"
+_CONTROLLER_PROFILES_PREFIX = "src/moo_conformance/profiles/"
 _CONTROLLER_FILES = {
     ".gitattributes",
     ".gitmodules",
@@ -77,6 +83,10 @@ def _path_kind(path: str) -> str:
         return "unknown"
     if path.startswith(_CONTROLLER_EXEC_PREFIX):
         return "controller"
+    if path == _CONTROLLER_FEATURES:
+        return "controller"
+    if path.startswith(_CONTROLLER_PROFILES_PREFIX):
+        return "controller" if path.endswith(".yaml") else "unknown"
     if path == "ci/duplicate-baseline.json":
         return "data"
     if path in _CONTROLLER_FILES or path.startswith(_CONTROLLER_PREFIXES):

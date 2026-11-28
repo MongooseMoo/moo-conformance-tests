@@ -232,8 +232,8 @@ Done 2026-11-28:
   paths, and refuses unclassified paths. So three PRs, merged in order:
   1. #307 ci/classify-feature-profile-paths: features.yaml, profiles/*.yaml, tools/
      -> controller (worktree C:/Users/Q/code/.worktrees/mct-classify).
-  2. #306 feat/feature-profiles: controller only (this worktree). Its boundary check
-     fails until #307 is on main.
+  2. #306 feat/feature-profiles: controller only. Its boundary check now passes
+     with the merged classifier in its base.
   3. data/feature-annotations (worktree C:/Users/Q/code/.worktrees/mct-annotations):
      annotated YAML + float fixes + Portable.db, staged but not committed: the
      pre-commit duplicate lint runs that branch's own (main's) lint, which does not
@@ -243,9 +243,8 @@ Done 2026-11-28:
 - ruff and mypy run in CI's controller lane; the tools and tests now pass ruff (format
   applied to new files only). Re-annotation after the format is byte-identical.
 
-- #307: all 17 checks pass. Q ordered the merge; the repo has no Kodiak or mergequeue
-  label (merges are direct merge commits), and `gh pr merge 307 --merge` was refused by
-  Claude Code's auto-mode permission classifier. Waiting on Q to run it or allow it.
+- #307 is merged on main with two parents. Both required checks passed on the
+  reviewed head before the merge.
 - Drafts written (not posted), C:/Users/Q/code/moo-engine-issue-drafts/: 01-03 issue
   drafts (source lines spot-checked), 04 Codex-branch reconciliation, 05 MOO-family
   docs/CLAUDE.md wording for approval, 06 LambdaMOO CI plan, 07 Barn profile notes.
@@ -272,6 +271,12 @@ Done 2026-11-28:
 
 ## Next step
 
-Q runs or allows `gh pr merge 307`. Then check #306 CI (expect green except nothing
-data-related); after #306 merges, commit and PR data/feature-annotations (its CI will
-show the 4 float tests failing on Toast by design). Read the Barn run when it ends.
+Verify PR CI for the controller repair. Named profiles supply selection and
+case requirements, and canonical admission probes the endpoint. Profile reports
+capture final pytest outcomes. The semantic matrix generator reproduces the
+committed YAML by default and supports `--annotate-features` for the later data
+change. The focused controller tests and the generator check passed.
+
+After the controller is merged, run the paired Barn workflow at the exact
+defaults. The data branch still includes four float assertions that fail on
+current Toast. Match the engine behavior before merging those assertions.

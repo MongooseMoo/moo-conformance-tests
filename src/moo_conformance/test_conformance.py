@@ -298,7 +298,9 @@ def _has_option(runner, option: str, profile_features: dict[str, object] | None 
                 raise _probe_failure(f"option {option}", result)
             if result.value == "ON":
                 _option_cache[option] = True
-            elif result.value in ("OFF", "#-1"):
+            elif result.value in ("OFF", "#-1") or (
+                option == "OUTBOUND_NETWORK" and result.value == "OBN_OFF"
+            ):
                 _option_cache[option] = False
             else:
                 raise CapabilityProbeError(
@@ -395,10 +397,15 @@ def _uses_managed_restart(test) -> bool:
 def _run_admission_probe(runner, profile_features, identity: str) -> bool:
     if identity == "admission::option.OUTBOUND_NETWORK":
         return _has_option(runner, "OUTBOUND_NETWORK", profile_features)
-    if identity == "admission::feature.connectable_listener_port":
-        return _has_feature(runner, "connectable_listener_port", profile_features)
-    if identity == "admission::feature.ephemeral_listen":
-        return _has_feature(runner, "ephemeral_listen", profile_features)
+    if identity in (
+        "admission::feature.connectable_listener_port",
+        "admission::feature.ephemeral_listen",
+    ):
+        # Both listener probes use the map-based API. The syntax probe runs
+        # through eval(), so mapless engines can report that API as absent.
+        return _has_feature(runner, "maps") and _has_feature(
+            runner, identity.removeprefix("admission::feature."), profile_features
+        )
     if identity == "admission::option.PROMOTE_NUMBERS":
         return _has_option(runner, "PROMOTE_NUMBERS", profile_features)
     raise CapabilityProbeError(f"unknown admission probe identity: {identity}")
@@ -417,8 +424,13 @@ def test_capability_admission(runner, profile_metadata_gate, request, record_pro
             )
         context = "same-session"
     record_property("admission_context", context)
+    # The validated comparison manifest supplies paired configuration options.
+    # Listener capabilities in the receipt come from the managed endpoint.
+    options = {
+        key: value for key, value in profile_metadata_gate.items() if key.startswith("option.")
+    }
     evidence = run_capability_admission(
-        lambda identity: _run_admission_probe(runner, profile_metadata_gate, identity),
+        lambda identity: _run_admission_probe(runner, options, identity),
         context=context,
     )
     if output_path is not None:
@@ -436,13 +448,14 @@ def test_capability_admission(runner, profile_metadata_gate, request, record_pro
 
 
 @pytest.mark.conformance
-def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_gate):
+def test_yaml_conformance(runner, yaml_test_case, moo_config, case_profile_features):
     """Run a single YAML test case.
 
     Args:
         runner: YamlTestRunner fixture
         yaml_test_case: (suite, test) tuple from parametrization
         moo_config: dict of available config values for requires.config checks
+        case_profile_features: declared capabilities for this selection profile
     """
     suite, test = yaml_test_case
 
@@ -450,9 +463,9 @@ def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_g
 
     _enforce_suite_config_requirements(suite, moo_config)
     runner.prepare_suite_environment(suite)
-    _enforce_suite_requirements(suite, runner, moo_config, profile_metadata_gate)
-    _enforce_skip_condition(test, runner, profile_metadata_gate)
-    _enforce_test_requirements(test, runner, profile_metadata_gate)
+    _enforce_suite_requirements(suite, runner, moo_config, case_profile_features)
+    _enforce_skip_condition(test, runner, case_profile_features)
+    _enforce_test_requirements(test, runner, case_profile_features)
 
     if _uses_managed_restart(test) and moo_config.get("managed_server") is None:
         pytest.skip(config_skip_reason("managed_server"))

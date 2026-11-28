@@ -189,6 +189,11 @@ writes the same as JSON.
 Without `--profile`, features added with `features.yaml` count as present, so a
 run with no profile still runs the whole suite.
 
+The semantic matrix generator checks the committed matrices with
+`uv run --frozen python -m moo_conformance.toast_semantic_matrix_generator --check`.
+When preparing the annotated matrices in a data change, use `--annotate-features`
+both to generate them and to check them.
+
 ## Skip Conditions
 
 ```yaml

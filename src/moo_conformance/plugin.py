@@ -406,9 +406,6 @@ def restart_engine(request, managed_server) -> Iterator[RestartEngine | None]:
 @pytest.fixture(scope="session", autouse=True)
 def profile_metadata_gate(request, managed_server) -> dict[str, object]:
     """Reject invalid profile comparisons before any tests execute."""
-    profile = _selected_profile(request.config)
-    if profile is not None:
-        return profile.manifest_features()
     oracle_manifest = request.config.getoption("--oracle-profile-manifest")
     if oracle_manifest is None:
         return {}
@@ -429,6 +426,13 @@ def profile_metadata_gate(request, managed_server) -> dict[str, object]:
 
     features = load_manifest(target_manifest).get("features")
     return features if isinstance(features, dict) else {}
+
+
+@pytest.fixture(scope="session")
+def case_profile_features(request, profile_metadata_gate) -> dict[str, object]:
+    """Supply declared capabilities to YAML case requirements."""
+    profile = _selected_profile(request.config)
+    return profile.manifest_features() if profile is not None else profile_metadata_gate
 
 
 @pytest.fixture(scope="session")
@@ -816,7 +820,11 @@ def _record_profile_outcome(item, report) -> None:
     case = _yaml_case(item)
     if outcomes is None or case is None:
         return
-    if report.when == "call" or (report.when == "setup" and not report.passed):
+    if (
+        report.when == "call"
+        or (report.when == "setup" and not report.passed)
+        or (report.when == "teardown" and report.failed)
+    ):
         outcomes[item.nodeid] = (required_features(*case), report.outcome)
 
 
@@ -905,10 +913,11 @@ def pytest_runtest_makereport(item, call):
         _record_canonical_admission_report(item, report)
 
     _record_managed_lifecycle_failure(item, call, report)
-    _record_profile_outcome(item, report)
 
     if item.config.getoption("--fail-on-unexpected-skip"):
         _reject_unexpected_runtime_skip(item, report)
+
+    _record_profile_outcome(item, report)
 
     if call.when == "call":
         if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:

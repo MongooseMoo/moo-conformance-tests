@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 import yaml
 
-from moo_conformance import plugin
+from moo_conformance import plugin, test_conformance
 from moo_conformance.features import (
     PROFILES_DIR,
     load_profile,
     unmet_requirements,
     vocabulary,
 )
+from moo_conformance.moo_types import MooError
 from moo_conformance.schema import validate_test_suite
+from moo_conformance.transport import ExecutionResult
 
 pytest_plugins = ("pytester",)
 
@@ -209,6 +212,156 @@ tests:
         plugin.get_tests_dir = original
     result.assert_outcomes(passed=1, deselected=1)
     result.stdout.fnmatch_lines(["*feature.maps*1 tests*"])
+
+
+@pytest.mark.parametrize(
+    ("profile_name", "manifest_mode"),
+    [(None, False), ("barn", False), ("lambdamoo-1.9.0alpha", False), (None, True)],
+)
+def test_admission_probes_live_capabilities_with_a_selection_profile(
+    pytester, monkeypatch, tmp_path: Path, profile_name: str | None, manifest_mode: bool
+) -> None:
+    legacy = profile_name == "lambdamoo-1.9.0alpha"
+    executed: list[str] = []
+
+    class Transport:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def connect(self, user):
+            assert user == "wizard"
+
+        def disconnect(self):
+            pass
+
+        def switch_user(self, user):
+            assert user == "wizard"
+
+        def execute(self, code):
+            executed.append(code)
+            if "OUTBOUND_NETWORK" in code:
+                return ExecutionResult(True, value="OBN_OFF" if legacy else "ON")
+            if 'eval("return [1 -> 2];")' in code:
+                return ExecutionResult(True, value=int(not legacy))
+            if "open_network_connection(" in code:
+                return ExecutionResult(False, error=MooError.E_PERM)
+            if "unlisten(0);" in code or "1 == 1.0" in code:
+                return ExecutionResult(True, value=0)
+            raise AssertionError(code)
+
+    monkeypatch.setattr(plugin, "SocketTransport", Transport)
+
+    receipt = tmp_path / "admission.json"
+    args = [
+        "-q",
+        f"{test_conformance.__file__}::test_capability_admission",
+        "--moo-suite-path=basic/value.yaml",
+        f"--admission-evidence-output={receipt}",
+        "--admission-evidence-context=profile-admission-test",
+    ]
+    if profile_name is not None:
+        args.append(f"--profile={profile_name}")
+    if manifest_mode:
+        manifest = tmp_path / "manifest.json"
+        manifest.write_text(
+            json.dumps({
+                "support_status": "supported",
+                "database_fixture": "testdb",
+                "database_checksum": "same-db",
+                "runtime_os": "linux",
+                "features": {
+                    "option.OUTBOUND_NETWORK": True,
+                    "option.PROMOTE_NUMBERS": False,
+                    "feature.connectable_listener_port": True,
+                    "feature.ephemeral_listen": True,
+                },
+            }),
+            encoding="utf-8",
+        )
+        args.extend(
+            [f"--oracle-profile-manifest={manifest}", f"--target-profile-manifest={manifest}"]
+        )
+
+    try:
+        result = pytester.runpytest_inprocess(*args)
+    finally:
+        test_conformance._reset_capability_caches_for_tests()
+    data = json.loads(receipt.read_text(encoding="utf-8"))
+    probes = {probe["identity"]: probe for probe in data["probes"]}
+    assert probes["admission::option.OUTBOUND_NETWORK"]["value"] is (not legacy)
+    assert probes["admission::feature.ephemeral_listen"]["value"] is False
+    assert probes["admission::option.PROMOTE_NUMBERS"]["value"] is False
+    assert any('eval("return [1 -> 2];")' in code for code in executed)
+    assert any("open_network_connection(" in code for code in executed) is (not legacy)
+    assert any("unlisten(0);" in code for code in executed) is (not legacy)
+    listener = probes["admission::feature.connectable_listener_port"]
+    if legacy:
+        result.assert_outcomes(passed=1)
+        assert listener["status"] == "passed"
+        assert listener["value"] is False
+    else:
+        result.assert_outcomes(failed=1)
+        assert listener["status"] == "failed"
+        assert "E_PERM" in listener["detail"]
+
+
+def test_profile_report_records_rejected_skip_and_teardown_failure(
+    pytester, tmp_path: Path
+) -> None:
+    suites = pytester.path / "suites"
+    suites.mkdir()
+    (suites / "outcomes.yaml").write_text(
+        """name: outcomes
+tests:
+  - name: unexpected_skip
+    code: "1"
+  - name: teardown_failure
+    code: "1"
+""",
+        encoding="utf-8",
+    )
+    pytester.makeconftest(
+        f"""
+        from pathlib import Path
+
+        from moo_conformance import plugin
+
+        plugin.get_tests_dir = lambda: Path({str(suites)!r})
+        """
+    )
+    pytester.makepyfile(
+        """
+        import pytest
+
+
+        @pytest.fixture
+        def failure_after_call(yaml_test_case):
+            yield
+            if yaml_test_case[1].name == "teardown_failure":
+                pytest.fail("cleanup failed")
+
+
+        def test_case(yaml_test_case, failure_after_call):
+            if yaml_test_case[1].name == "unexpected_skip":
+                pytest.skip("undeclared runtime skip")
+        """
+    )
+    profile = _profile_file(tmp_path)
+    report_file = tmp_path / "profile-report.json"
+    original = plugin.get_tests_dir
+    try:
+        result = pytester.runpytest(
+            "-q", f"--profile={profile}", f"--profile-report={report_file}",
+            "--fail-on-unexpected-skip",
+        )
+    finally:
+        plugin.get_tests_dir = original
+    result.assert_outcomes(passed=1, failed=1, errors=1)
+    report = json.loads(report_file.read_text(encoding="utf-8"))
+    assert report["results_by_feature"]["(no feature)"] == {
+        "passed": 0, "failed": 2, "skipped": 0,
+    }
+    assert set(report["outcomes"].values()) == {"failed"}
 
 
 def test_table_row_requires_applies_only_to_cases_from_that_row() -> None:

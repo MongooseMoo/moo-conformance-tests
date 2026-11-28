@@ -99,6 +99,13 @@ def main() -> int:
                 break
         options[option] = value
     promote = transport.execute("; return `1 + 1.0 ! ANY';")
+    # Outbound connections as the server is running: server_version() reports only
+    # the build setting (LambdaMOO's OBN_OFF is built in but off until +O). Port 1 on
+    # localhost refuses; only a disabled open_network_connection() answers E_PERM.
+    outbound = transport.execute(
+        "; r = `open_network_connection(\"127.0.0.1\", 1) ! ANY'; "
+        "typeof(r) == OBJ && boot_player(r); return r == E_PERM;"
+    )
 
     features = {}
     evidence = {}
@@ -115,6 +122,10 @@ def main() -> int:
     for option, value in options.items():
         print(f"# server_version option {option}: {value!r}")
     print(f"# 1 + 1.0 -> {promote.value if promote.success else promote.error!r}")
+    print(
+        '# open_network_connection("127.0.0.1", 1) == E_PERM -> '
+        f"{outbound.value if outbound.success else outbound.error!r}"
+    )
     for name, line in evidence.items():
         print(f"# {name}: {line}")
     print("# features set to null have no probe; decide them from the engine's source or docs.")
@@ -125,7 +136,7 @@ def main() -> int:
                 "description": "",
                 "features": features,
                 "options": {
-                    "OUTBOUND_NETWORK": options["OUTBOUND_NETWORK"] == "ON",
+                    "OUTBOUND_NETWORK": outbound.success and outbound.value == 0,
                     "PROMOTE_NUMBERS": promote.success
                     and isinstance(promote.value, (int, float))
                     and not isinstance(promote.value, bool),

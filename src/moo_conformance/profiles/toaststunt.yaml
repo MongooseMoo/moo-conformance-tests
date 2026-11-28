@@ -8,6 +8,7 @@
 # 2026-11-28 probe string_collections: r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab"; -> 1
 # 2026-11-28 probe toast_errors: return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3}; -> 1
 # 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 1
+# 2026-11-28 probe, started with --outbound: open_network_connection("127.0.0.1", 1) == E_PERM -> 0, so OUTBOUND_NETWORK is on as run
 name: toaststunt
 description: ToastStunt 2.8 release build, bundled Test.db
 features:

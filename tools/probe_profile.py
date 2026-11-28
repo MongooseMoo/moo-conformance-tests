@@ -48,6 +48,8 @@ PROBES = {
         "return {`match(\"ab\", \"a$b\") ! E_INVARG => 1', "
         "`match(\"abc\", \"a^b\") ! E_INVARG => 1'} == {1, 1};"
     ),
+    # The same statement the harness probes at run time (test_conformance._has_feature).
+    "float_literals_read_back": "return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;",
 }
 
 

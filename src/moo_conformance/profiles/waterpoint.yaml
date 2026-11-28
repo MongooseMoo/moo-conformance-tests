@@ -26,6 +26,7 @@
 # 2026-11-28 probe toast_errors: return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3}; -> 'MooError.E_VARNF: None'
 # 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 0
 # 2026-11-28 probe, started with +O: open_network_connection("127.0.0.1", 1) == E_PERM -> 0, so OUTBOUND_NETWORK is on as run
+# 2026-11-28 probe float_literals_read_back: return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0; -> 1
 name: waterpoint
 description: xythian/wp-lambdamoo f05ba23 (1.9.0alpha+70)
 features:
@@ -42,6 +43,7 @@ features:
   string_collections: false
   toast_errors: false
   misplaced_anchor_errors: false
+  float_literals_read_back: true
   primitive_prototypes: false
   unicode: true
   64bit: true

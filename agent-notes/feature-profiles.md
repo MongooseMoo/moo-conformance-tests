@@ -276,19 +276,21 @@ Done 2026-11-28:
   all five. LambdaMOO reruns with +O: /tmp/fp-runs4 (run_profile.sh, REPO=/tmp/fp-combined).
   _has_option in test_conformance.py maps OBN_OFF to False on the live path (no
   --profile); that is wrong when +O is given.
-- Float assertions: Q ruled the 15-digit toliteral/verb_code a ToastStunt bug ("the
-  float digits thing is a toast bug"). Keep the read-back expectations; the line below
-  saying to match the engine contradicts Q.
+- Float literal length (Q, 2026-11-28: implementation-dependent and discoverable at
+  runtime, so a vocabulary feature; main must keep passing on ToastStunt, whose bug is
+  not filed or fixed). Feature float_literals_read_back, probed live by the harness
+  without a profile (test_conformance._has_feature) and by probe_profile:
+  tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0. Probed: toaststunt, barn false; the three
+  LambdaMOO builds true. The four ToastStunt 15-digit tests keep their expectations and
+  gain skip_if: "feature.float_literals_read_back"; each has a read-back twin that
+  requires the feature (tools/corrections.json). Twins are written by scratchpad
+  content_fixes.py on main's YAML before apply_features. ToastStunt CI (no profile)
+  probes false, runs the originals, skips the twins: main stays green.
 - Regenerating the data branch: the matrix generator now needs --annotate-features.
 
 ## Next step
 
-Verify PR CI for the controller repair. Named profiles supply selection and
-case requirements, and canonical admission probes the endpoint. Profile reports
-capture final pytest outcomes. The semantic matrix generator reproduces the
-committed YAML by default and supports `--annotate-features` for the later data
-change. The focused controller tests and the generator check passed.
-
-After the controller is merged, run the paired Barn workflow at the exact
-defaults. The data branch still includes four float assertions that fail on
-current Toast. Match the engine behavior before merging those assertions.
+Rebuild data/feature-annotations from main: content_fixes.py, generator
+--annotate-features, apply_features; Jev-score the two new twin names first. Commit
+and PR it after #306 merges (its pre-commit duplicate lint is #306's). Read the
+LambdaMOO +O reruns (/tmp/fp-runs4) and correct the matrix page.

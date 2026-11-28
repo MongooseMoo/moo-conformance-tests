@@ -127,6 +127,25 @@ def test_maps_syntax_rejection_is_a_declared_skip() -> None:
         _enforce_suite_requirements(suite, runner, {})
 
 
+@pytest.mark.parametrize("reads_back", [0, 1])
+def test_float_literals_read_back_is_probed_without_a_profile(reads_back: int) -> None:
+    runner = runner_with(ExecutionResult(True, value=reads_back))
+
+    assert _has_feature(runner, "float_literals_read_back") is bool(reads_back)
+    assert runner.transport.executed == [
+        "; return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;"
+    ]
+
+
+def test_profile_decides_float_literals_read_back_without_probing() -> None:
+    runner = runner_with()
+
+    assert _has_feature(
+        runner, "float_literals_read_back", {"feature.float_literals_read_back": False}
+    ) is False
+    assert runner.transport.executed == []
+
+
 @pytest.mark.parametrize("supported", [0, 1])
 def test_maps_semantic_result_is_cached(supported: int) -> None:
     runner = runner_with(ExecutionResult(True, value=supported))

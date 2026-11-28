@@ -191,6 +191,12 @@ def _has_feature(
         return value
     if feature == "maps":
         return _dynamic_feature(feature, runner, 'return eval("return [1 -> 2];")[1];')
+    if feature == "float_literals_read_back":
+        # The engine's choice, visible at run time: 15 digits of 1/3 read back as a
+        # different double.
+        return _dynamic_feature(
+            feature, runner, "return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;"
+        )
     if feature == "connectable_listener_port":
         if not _has_option(runner, "OUTBOUND_NETWORK", profile_features):
             return False

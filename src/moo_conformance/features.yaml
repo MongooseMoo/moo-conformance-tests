@@ -71,6 +71,14 @@ misplaced_anchor_errors:
     or a $ not at its end (LambdaMOO's own regexp engine, compiled with
     RE_CONTEXT_INDEP_OPS); a PCRE build accepts the pattern and fails to match,
     as the manual's description of ^ and $ allows
+float_literals_read_back:
+  annotate: false  # set from tools/corrections.json; the 15-digit twins use skip_if
+  description: >-
+    toliteral(), value output and decompiled verb code print a float with as
+    many digits as it takes to read back the same double, as LambdaMOO
+    1.9.0alpha's stream_unparse_float does; ToastStunt prints 15 significant
+    digits there (list.cc unparse_value), the same as tostr(). Probed at run
+    time: tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0
 primitive_prototypes:
   description: >-
     calling verbs on non-object values through the primitive prototype objects

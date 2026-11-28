@@ -227,8 +227,25 @@ Done 2026-11-28:
   dev (e0a6ee7), not in main/v1.9.0alpha. moo_client.exe flags are -port/-cmd, not
   the -p/-c the project CLAUDE.md shows (drafter's finding; to check and raise with Q).
 
+- Landing (2026-11-28): CI's change-boundary check (src/moo_conformance/
+  change_boundary.py, run from main) refuses a PR that mixes controller and data
+  paths, and refuses unclassified paths. So three PRs, merged in order:
+  1. #307 ci/classify-feature-profile-paths: features.yaml, profiles/*.yaml, tools/
+     -> controller (worktree C:/Users/Q/code/.worktrees/mct-classify).
+  2. #306 feat/feature-profiles: controller only (this worktree). Its boundary check
+     fails until #307 is on main.
+  3. data/feature-annotations (worktree C:/Users/Q/code/.worktrees/mct-annotations):
+     annotated YAML + float fixes + Portable.db, staged but not committed: the
+     pre-commit duplicate lint runs that branch's own (main's) lint, which does not
+     ignore requires, until #306 is on main. Commit and PR it then (no --no-verify).
+- Duplicate lint now ignores requires (DEFAULT_IGNORED_KEYS; the CLI used its own
+  hard-coded keys). Annotation had hidden three real duplicate pairs.
+- ruff and mypy run in CI's controller lane; the tools and tests now pass ruff (format
+  applied to new files only). Re-annotation after the format is byte-identical.
+
 ## Next step
 
-Commit, push, PR (Q ordered). Then drafts: capability matrix page, MOO-family docs
-wording for Q's approval, Codex-branch reconciliation plan, LambdaMOO CI plan, Barn
-profile notes. Barn rerun on the final tree.
+After #307 merges: check #306 CI; after #306 merges: commit and PR the data branch.
+Drafts still to write: capability matrix page, MOO-family docs wording for Q's
+approval, Codex-branch reconciliation plan, LambdaMOO CI plan, Barn profile notes.
+Barn rerun on the final tree is running (/tmp/fp-runs3/barn.log).

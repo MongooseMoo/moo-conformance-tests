@@ -1,0 +1,55 @@
+name: task_limits_at_run_checkpoint_restart
+description: >
+  A queued fork restored from a checkpoint takes its tick limit from the
+  $server_options in force when it first runs after the restart.
+requires:
+  builtins:
+    - add_property
+    - delete_property
+    - load_server_options
+    - ticks_left
+    - suspend
+    - dump_database
+  config: [managed_server]
+tests:
+  - name: restored_fork_takes_bg_ticks_set_after_restart
+    permission: wizard
+    timeout_ms: 60000
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          load_server_options();
+          fork (10)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          return dump_database();
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          add_property($server_options, "bg_ticks", 200000, {player, "r"});
+          load_server_options();
+          return #0.tlr_ticks;
+        expect:
+          value: 0
+      - run: |
+          for i in [1..15]
+            if (#0.tlr_ticks)
+              break;
+            endif
+            suspend(1);
+          endfor
+          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;

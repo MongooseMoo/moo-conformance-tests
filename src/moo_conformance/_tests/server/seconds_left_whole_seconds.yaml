@@ -5,6 +5,8 @@ description: |
   0 while the task can still run. A cooperative loop that suspends when
   seconds_left() < 1 (or calls yin with min_seconds 1) therefore yields before
   the seconds limit aborts it. A fresh slice reports the full limit.
+  Server options are set in their own step, so the fork is created after
+  they are committed.
 
 requires:
   builtins:
@@ -38,6 +40,11 @@ tests:
             #0.sl_floor_result = 0;
           endtry
           load_server_options();
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
           fork (0)
             seen = {};
             while (length(seen) < 3)
@@ -56,7 +63,7 @@ tests:
         expect:
           value: 1
       - run: |
-          for i in [1..80]
+          for i in [1..30]
             if (#0.sl_floor_result != 0)
               return #0.sl_floor_result;
             endif
@@ -106,6 +113,11 @@ tests:
             #0.sl_yin_result = 0;
           endtry
           load_server_options();
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
           fork (0)
             n = 0;
             while (n < 3)
@@ -125,7 +137,7 @@ tests:
         expect:
           value: 1
       - run: |
-          for i in [1..80]
+          for i in [1..30]
             if (#0.sl_yin_result != 0)
               return #0.sl_yin_result;
             endif
@@ -169,6 +181,11 @@ tests:
             #0.sl_fresh_result = 0;
           endtry
           load_server_options();
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
           fork (0)
             first = seconds_left();
             suspend(0);

@@ -19,6 +19,9 @@ requires:
     - toliteral
     - mapkeys
     - strcmp
+    - new_waif
+    - maphaskey
+    - eval
     - recycle
 
 tests:
@@ -232,3 +235,118 @@ tests:
       - run: |
           `kill_task({obj}.tid) ! ANY';
           recycle({obj});
+
+  - name: unnamed_caller_keeps_waif_and_anonymous_values
+    permission: wizard
+    steps:
+      - run: |
+          h = create($nothing);
+          for name in ({"waif", "anon", "t1", "t2", "t3", "t4", "cls", "par"})
+            add_property(h, name, 0, {player, "rw"});
+          endfor
+          return h;
+        capture: obj
+      - run: |
+          h = {obj};
+          add_verb(h, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(h, "tvb_sleep", {"suspend(3600);"});
+          add_verb(h, {player, "rxd", "tvb_forker"}, {"this", "none", "this"});
+          return set_verb_code(h, "tvb_forker", {"fork t (3600)", "  x = 1;", "endfork", "this.t4 = t;"});
+        expect:
+          value: []
+      - run: |
+          h = {obj};
+          c = create($nothing);
+          h.cls = c;
+          add_verb(c, {player, "rxd", "new"}, {"this", "none", "this"});
+          return set_verb_code(c, "new", {"return new_waif();"});
+        expect:
+          value: []
+      - run: |
+          c = {obj}.cls;
+          add_verb(c, {player, "rxd", ":tvb_call"}, {"this", "none", "this"});
+          return set_verb_code(c, ":tvb_call", {"args[1]:tvb_sleep();"});
+        expect:
+          value: []
+      - run: |
+          c = {obj}.cls;
+          add_verb(c, {player, "rxd", ":tvb_eval"}, {"this", "none", "this"});
+          return set_verb_code(c, ":tvb_eval", {"eval(\"suspend(3600);\");"});
+        expect:
+          value: []
+      - run: |
+          c = {obj}.cls;
+          add_verb(c, {player, "rxd", ":tvb_forkvia"}, {"this", "none", "this"});
+          return set_verb_code(c, ":tvb_forkvia", {"args[1]:tvb_forker();"});
+        expect:
+          value: []
+      - run: |
+          c = {obj}.cls;
+          add_verb(c, {player, "rxd", ":tvb_evalcaller"}, {"this", "none", "this"});
+          return set_verb_code(c, ":tvb_evalcaller", {"return eval(\"return caller;\");"});
+        expect:
+          value: []
+      - run: |
+          w = {obj}.cls:new();
+          r = w:tvb_evalcaller();
+          return {r[1], typeof(r[2]) == WAIF && r[2] == w};
+        expect:
+          value: [1, 1]
+      - run: |
+          h = {obj};
+          p = create($nothing);
+          h.par = p;
+          add_verb(p, {player, "rxd", "tvb_call"}, {"this", "none", "this"});
+          return set_verb_code(p, "tvb_call", {"args[1]:tvb_sleep();"});
+        expect:
+          value: []
+      - run: |
+          h = {obj};
+          w = h.cls:new();
+          h.waif = w;
+          a = create(h.par, 1);
+          h.anon = a;
+          fork (0)
+            h.t1 = task_id();
+            w:tvb_call(h);
+          endfork
+          fork (0)
+            h.t2 = task_id();
+            a:tvb_call(h);
+          endfork
+          fork (0)
+            h.t3 = task_id();
+            w:tvb_eval();
+          endfork
+          w:tvb_forkvia(h);
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          h = {obj};
+          maps = {0, 0, 0, 0};
+          for r in (queued_tasks(1))
+            i = r[1] in {h.t1, h.t2, h.t3, h.t4};
+            if (i)
+              maps[i] = r[11];
+            endif
+          endfor
+          if (0 in maps || !maphaskey(maps[1], "caller") || !maphaskey(maps[3], "caller"))
+            return "not suspended yet";
+          endif
+          return {typeof(maps[1]["caller"]) == WAIF && maps[1]["caller"] == h.waif,
+                  maps[2]["caller"] == h.anon,
+                  typeof(maps[3]["caller"]) == WAIF && maps[3]["caller"] == h.waif,
+                  typeof(maps[4]["caller"]) == WAIF && maps[4]["caller"] == h.waif};
+        expect:
+          value: [1, 1, 1, 1]
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          h = {obj};
+          for t in ({h.t1, h.t2, h.t3, h.t4})
+            `kill_task(t) ! ANY';
+          endfor
+          recycle(h.cls);
+          recycle(h.par);
+          recycle(h);

@@ -271,11 +271,14 @@ Done 2026-11-28:
 - OUTBOUND_NETWORK (Q: "I bet we do have outbound support ... you just didn't set it
   properly"): all three LambdaMOO builds compile `#define OUTBOUND_NETWORK OBN_OFF`
   (options.h:423) = built in, off until the +O flag (options.h:409-415). My runs
-  lacked +O. probe_profile now tests open_network_connection("127.0.0.1", 1) == E_PERM
-  as run (control: alpha without +O -> E_PERM, with +O -> not). Profiles now true for
-  all five. LambdaMOO reruns with +O: /tmp/fp-runs4 (run_profile.sh, REPO=/tmp/fp-combined).
-  _has_option in test_conformance.py maps OBN_OFF to False on the live path (no
-  --profile); that is wrong when +O is given.
+  lacked +O. The initial loopback probe raised E_PERM on alpha without +O and
+  returned a different result with +O. Profiles now true for all five.
+  LambdaMOO reruns with +O: /tmp/fp-runs4 (run_profile.sh, REPO=/tmp/fp-combined).
+  The shared resolver now distinguishes the runtime flag from OBN_OFF and
+  OBN_ON using the argument check on the Lambda-family engines. The profile
+  authoring tool probes Toast's runtime flag using local URL encoding and
+  propagates failed or malformed probe results. The focused controller unit
+  run reported 27 passes. Live-engine PR CI still needs verification.
 - Float literal length (Q, 2026-11-28: implementation-dependent and discoverable at
   runtime, so a vocabulary feature; main must keep passing on ToastStunt, whose bug is
   not filed or fixed). Feature float_literals_read_back, probed live by the harness

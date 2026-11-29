@@ -17,7 +17,13 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
+from moo_conformance.admission import (  # noqa: E402
+    CapabilityProbeError,
+    CapabilityProbeFailure,
+    resolve_outbound_network,
+)
 from moo_conformance.features import vocabulary  # noqa: E402
+from moo_conformance.moo_types import MooError  # noqa: E402
 from moo_conformance.transport import SocketTransport  # noqa: E402
 
 # Each probe compiles and runs through eval(), so a parse error is a "no".
@@ -78,6 +84,40 @@ def builtin_ranges(signatures) -> dict[str, list[int]]:
     return {name: _FlowRange([low, high]) for name, low, high in sorted(signatures)}
 
 
+def probe_outbound_network(transport: SocketTransport) -> tuple[object, bool]:
+    for separator in (".", "/"):
+        result = transport.execute(f'; return server_version("options{separator}OUTBOUND_NETWORK");')
+        if not result.success:
+            if result.error == MooError.E_INVARG:
+                continue
+            detail = result.error_message or result.error or "unsuccessful execution"
+            raise CapabilityProbeFailure(f"Failed to probe option OUTBOUND_NETWORK: {detail}")
+
+        reported = result.value
+        if separator == "/" and reported in ("ON", "OFF"):
+            # Toast's slash-only version metadata gives its build default.
+            # Its url_encode uses the runtime switch without opening a socket.
+            result = transport.execute("; return `url_encode(\"probe\") ! E_PERM => 0';")
+            if not result.success:
+                detail = result.error_message or result.error or "unsuccessful execution"
+                raise CapabilityProbeFailure(f"Failed to probe option OUTBOUND_NETWORK: {detail}")
+            if result.value == "probe":
+                return reported, True
+            if type(result.value) is int and result.value == 0:
+                return reported, False
+            raise CapabilityProbeError(
+                "Failed to probe option OUTBOUND_NETWORK: "
+                f"unexpected runtime result {result.value!r}"
+            )
+
+        return reported, resolve_outbound_network(reported, transport.execute)
+
+    raise CapabilityProbeError(
+        "Failed to probe option OUTBOUND_NETWORK: "
+        "neither supported server_version option path is available"
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="localhost")
@@ -87,47 +127,37 @@ def main() -> int:
 
     transport = SocketTransport(args.host, args.port)
     transport.connect("wizard")
-    version = transport.execute("; return server_version();").value
-    signatures = transport.execute(
-        "; r = {}; for f in (function_info()) r = {@r, {f[1], f[2], f[3]}}; endfor return r;"
-    ).value
-    options = {}
-    for option in ("OUTBOUND_NETWORK", "ONLY_32_BITS"):
-        value = None
-        for key in (f"options/{option}", f"options.{option}"):
-            result = transport.execute(f'; return server_version("{key}");')
+    try:
+        version = transport.execute("; return server_version();").value
+        signatures = transport.execute(
+            "; r = {}; for f in (function_info()) r = {@r, {f[1], f[2], f[3]}}; endfor return r;"
+        ).value
+        outbound_setting, outbound = probe_outbound_network(transport)
+        only_32_bits = None
+        for separator in ("/", "."):
+            result = transport.execute(f'; return server_version("options{separator}ONLY_32_BITS");')
             if result.success:
-                value = result.value
+                only_32_bits = result.value
                 break
-        options[option] = value
-    promote = transport.execute("; return `1 + 1.0 ! ANY';")
-    # Outbound connections as the server is running: server_version() reports only
-    # the build setting (LambdaMOO's OBN_OFF is built in but off until +O). Port 1 on
-    # localhost refuses; only a disabled open_network_connection() answers E_PERM.
-    outbound = transport.execute(
-        "; r = `open_network_connection(\"127.0.0.1\", 1) ! ANY'; "
-        "typeof(r) == OBJ && boot_player(r); return r == E_PERM;"
-    )
+        promote = transport.execute("; return `1 + 1.0 ! ANY';")
 
-    features = {}
-    evidence = {}
-    for name in vocabulary():
-        if name in PROBES:
-            present, raw = run_probe(transport, PROBES[name])
-            features[name] = bool(present)
-            evidence[name] = f"{PROBES[name]} -> {raw!r}"
-        else:
-            features[name] = None
-    transport.disconnect()
+        features = {}
+        evidence = {}
+        for name in vocabulary():
+            if name in PROBES:
+                present, raw = run_probe(transport, PROBES[name])
+                features[name] = bool(present)
+                evidence[name] = f"{PROBES[name]} -> {raw!r}"
+            else:
+                features[name] = None
+    finally:
+        transport.disconnect()
 
     print(f"# probe of {args.name}: server_version() = {version!r}")
-    for option, value in options.items():
-        print(f"# server_version option {option}: {value!r}")
+    print(f"# server_version option OUTBOUND_NETWORK: {outbound_setting!r}")
+    print(f"# server_version option ONLY_32_BITS: {only_32_bits!r}")
     print(f"# 1 + 1.0 -> {promote.value if promote.success else promote.error!r}")
-    print(
-        '# open_network_connection("127.0.0.1", 1) == E_PERM -> '
-        f"{outbound.value if outbound.success else outbound.error!r}"
-    )
+    print(f"# runtime option OUTBOUND_NETWORK: {outbound!r}")
     for name, line in evidence.items():
         print(f"# {name}: {line}")
     print("# features set to null have no probe; decide them from the engine's source or docs.")
@@ -138,12 +168,11 @@ def main() -> int:
                 "description": "",
                 "features": features,
                 "options": {
-                    "OUTBOUND_NETWORK": outbound.success and outbound.value == 0,
+                    "OUTBOUND_NETWORK": outbound,
                     "PROMOTE_NUMBERS": promote.success
                     and isinstance(promote.value, (int, float))
                     and not isinstance(promote.value, bool),
-                    "ONLY_32_BITS": options["ONLY_32_BITS"] not in (None, "#-1", "OFF")
-                    and options["ONLY_32_BITS"] != [],
+                    "ONLY_32_BITS": only_32_bits not in (None, "#-1", "OFF") and only_32_bits != [],
                 },
                 "builtins": builtin_ranges(signatures),
             },

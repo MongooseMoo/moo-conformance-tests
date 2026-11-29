@@ -215,13 +215,26 @@ tests:
 
 
 @pytest.mark.parametrize(
-    ("profile_name", "manifest_mode"),
-    [(None, False), ("barn", False), ("lambdamoo-1.9.0alpha", False), (None, True)],
+    ("profile_name", "manifest_mode", "legacy_outbound"),
+    [
+        (None, False, None),
+        ("barn", False, None),
+        ("lambdamoo-1.9.0alpha", False, "OFF"),
+        ("lambdamoo-1.9.0alpha", False, "ON"),
+        ("lambdamoo-1.9.0alpha", False, MooError.E_QUOTA),
+        (None, False, "ON"),
+        (None, True, None),
+    ],
 )
 def test_admission_probes_live_capabilities_with_a_selection_profile(
-    pytester, monkeypatch, tmp_path: Path, profile_name: str | None, manifest_mode: bool
+    pytester,
+    monkeypatch,
+    tmp_path: Path,
+    profile_name: str | None,
+    manifest_mode: bool,
+    legacy_outbound: str | None,
 ) -> None:
-    legacy = profile_name == "lambdamoo-1.9.0alpha"
+    legacy = legacy_outbound is not None
     executed: list[str] = []
 
     class Transport:
@@ -241,6 +254,11 @@ def test_admission_probes_live_capabilities_with_a_selection_profile(
             executed.append(code)
             if "OUTBOUND_NETWORK" in code:
                 return ExecutionResult(True, value="OBN_OFF" if legacy else "ON")
+            if "open_network_connection()" in code:
+                assert legacy
+                if isinstance(legacy_outbound, MooError):
+                    return ExecutionResult(False, error=legacy_outbound)
+                return ExecutionResult(True, value=legacy_outbound)
             if 'eval("return [1 -> 2];")' in code:
                 return ExecutionResult(True, value=int(not legacy))
             if "open_network_connection(" in code:
@@ -288,14 +306,25 @@ def test_admission_probes_live_capabilities_with_a_selection_profile(
         test_conformance._reset_capability_caches_for_tests()
     data = json.loads(receipt.read_text(encoding="utf-8"))
     probes = {probe["identity"]: probe for probe in data["probes"]}
-    assert probes["admission::option.OUTBOUND_NETWORK"]["value"] is (not legacy)
+    outbound = probes["admission::option.OUTBOUND_NETWORK"]
+    if isinstance(legacy_outbound, MooError):
+        assert outbound["status"] == "failed"
+        assert legacy_outbound.value in outbound["detail"]
+        assert "value" not in outbound
+    else:
+        assert outbound["status"] == "passed"
+        assert outbound["value"] is (not legacy or legacy_outbound == "ON")
     assert probes["admission::feature.ephemeral_listen"]["value"] is False
     assert probes["admission::option.PROMOTE_NUMBERS"]["value"] is False
     assert any('eval("return [1 -> 2];")' in code for code in executed)
-    assert any("open_network_connection(" in code for code in executed) is (not legacy)
+    assert any("open_network_connection()" in code for code in executed) is legacy
+    assert any("open_network_connection(\"localhost\"," in code for code in executed) is (not legacy)
     assert any("unlisten(0);" in code for code in executed) is (not legacy)
     listener = probes["admission::feature.connectable_listener_port"]
-    if legacy:
+    if isinstance(legacy_outbound, MooError):
+        result.assert_outcomes(failed=1)
+        assert listener["status"] == "blocked"
+    elif legacy:
         result.assert_outcomes(passed=1)
         assert listener["status"] == "passed"
         assert listener["value"] is False

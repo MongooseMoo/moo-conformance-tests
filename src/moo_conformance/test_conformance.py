@@ -17,6 +17,7 @@ from .admission import (
     CapabilityProbeFailure,
     admission_bad_identities,
     admission_blocked_identities,
+    resolve_outbound_network,
     run_capability_admission,
     write_admission_evidence,
 )
@@ -302,11 +303,13 @@ def _has_option(runner, option: str, profile_features: dict[str, object] | None 
                 if result.error == MooError.E_INVARG:
                     continue
                 raise _probe_failure(f"option {option}", result)
-            if result.value == "ON":
+            if option == "OUTBOUND_NETWORK":
+                _option_cache[option] = resolve_outbound_network(
+                    result.value, lambda code: _execute_probe(runner, f"option {option}", code)
+                )
+            elif result.value == "ON":
                 _option_cache[option] = True
-            elif result.value in ("OFF", "#-1") or (
-                option == "OUTBOUND_NETWORK" and result.value == "OBN_OFF"
-            ):
+            elif result.value in ("OFF", "#-1"):
                 _option_cache[option] = False
             else:
                 raise CapabilityProbeError(

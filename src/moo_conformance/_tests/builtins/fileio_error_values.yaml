@@ -1,0 +1,648 @@
+name: fileio_error_values
+description: >
+  File I/O errors carry a specific message and value, not only a code. An OS
+  failure raises E_FILE with the C library's strerror() text and a value naming
+  the path, the handle's file name or the operation; a read or write that finds
+  nothing raises E_FILE "End of file" with value "End of file". Argument
+  problems raise E_INVARG with a message naming the problem. Also pins results
+  that differ from plain argument checks: normalized open modes, handle
+  numbering, feof() semantics, the file_stat() layout and the strings returned
+  by file_mode() and file_type(). Every test makes its own files under
+  __fev_* names and removes them.
+requires:
+  builtins: [file_open, file_close, file_name, file_openmode, file_readline, file_readlines, file_writeline, file_read, file_write, file_seek, file_tell, file_eof, file_flush, file_size, file_mode, file_type, file_stat, file_list, file_mkdir, file_rmdir, file_remove, file_rename, file_chmod, file_handles, file_count_lines, file_grep]
+tests:
+  - name: open_in_missing_directory_names_strerror_and_file_open
+    permission: wizard
+    statement: |
+      try
+        return file_open("__fev_nodir/x.log", "a-tf");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_FILE, "No such file or directory", "file_open"]
+
+  - name: open_traversal_names_invalid_pathname
+    permission: wizard
+    statement: |
+      try
+        return file_open("../x", "r-tn");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid pathname", "../x"]
+
+  - name: list_hidden_component_names_invalid_pathname
+    permission: wizard
+    statement: |
+      try
+        return file_list("a/.b");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid pathname", "a/.b"]
+
+  - name: open_bad_mode_names_invalid_mode_string
+    permission: wizard
+    statement: |
+      try
+        return file_open("__fev_mode.txt", "zz");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid mode string", "zz"]
+
+  - name: unknown_handle_names_invalid_fhandle
+    permission: wizard
+    statement: |
+      try
+        return file_name(9999);
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid FHANDLE", 9999]
+
+  - name: closed_handle_names_invalid_fhandle
+    permission: wizard
+    statement: |
+      h = file_open("__fev_closed.txt", "w-tn");
+      file_close(h);
+      file_remove("__fev_closed.txt");
+      try
+        file_writeline(h, "x");
+      except e (ANY)
+        return {e[1], e[2], e[3] == h};
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid FHANDLE", 1]
+
+  - name: readline_on_write_handle_names_write_only
+    permission: wizard
+    statement: |
+      h = file_open("__fev_wo.txt", "w-tn");
+      try
+        file_readline(h);
+      except e (ANY)
+        r = {e[1], e[2], e[3] == h};
+      endtry
+      file_close(h);
+      file_remove("__fev_wo.txt");
+      return r;
+    expect:
+      value: [E_INVARG, "File is open write-only", 1]
+
+  - name: writeline_on_read_handle_names_read_only
+    permission: wizard
+    statement: |
+      h = file_open("__fev_ro.txt", "w-tn");
+      file_close(h);
+      h = file_open("__fev_ro.txt", "r-tn");
+      try
+        file_writeline(h, "x");
+      except e (ANY)
+        r = {e[1], e[2], e[3] == h};
+      endtry
+      file_close(h);
+      file_remove("__fev_ro.txt");
+      return r;
+    expect:
+      value: [E_INVARG, "File is open read-only", 1]
+
+  - name: write_bad_binary_names_invalid_binary_string
+    permission: wizard
+    statement: |
+      h = file_open("__fev_bin.txt", "w-bn");
+      try
+        file_write(h, "~ZZ");
+      except e (ANY)
+        r = {e[1], e[2], e[3] == h};
+      endtry
+      file_close(h);
+      file_remove("__fev_bin.txt");
+      return r;
+    expect:
+      value: [E_INVARG, "Invalid binary string", 1]
+
+  - name: seek_whence_must_be_a_seek_name
+    permission: wizard
+    statement: |
+      h = file_open("__fev_whence.txt", "w-tn");
+      r = {file_seek(h, 0, "seek_set"), file_seek(h, 0, "Seek_Cur"), file_seek(h, 0, "SEEK_END")};
+      for w in ({"BAD", "set", "start", "cur", "end", "", " SEEK_SET"})
+        try
+          r = {@r, file_seek(h, 0, w)};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      file_close(h);
+      file_remove("__fev_whence.txt");
+      return r;
+    expect:
+      value: [0, 0, 0, [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0], [E_INVARG, "Invalid whence", 0]]
+
+  - name: read_length_must_be_positive
+    permission: wizard
+    statement: |
+      h = file_open("__fev_len.txt", "w-tn");
+      file_writeline(h, "abc");
+      file_close(h);
+      h = file_open("__fev_len.txt", "r-tn");
+      r = {};
+      for n in ({-1, 0})
+        try
+          r = {@r, file_read(h, n)};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      file_close(h);
+      file_remove("__fev_len.txt");
+      return r;
+    expect:
+      value: [[E_INVARG, "Record length must be positive", -1], [E_INVARG, "Record length must be positive", 0]]
+
+  - name: reads_at_end_of_file_raise_end_of_file
+    permission: wizard
+    statement: |
+      h = file_open("__fev_empty.txt", "w-tn");
+      file_close(h);
+      h = file_open("__fev_empty.txt", "r-tn");
+      r = {};
+      try
+        file_readline(h);
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        file_read(h, 5);
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      file_close(h);
+      file_remove("__fev_empty.txt");
+      return r;
+    expect:
+      value: [[E_FILE, "End of file", "End of file"], [E_FILE, "End of file", "End of file"]]
+
+  - name: write_of_empty_string_raises_end_of_file
+    permission: wizard
+    statement: |
+      h = file_open("__fev_wempty.txt", "w-tn");
+      try
+        r = file_write(h, "");
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      file_writeline(h, "");
+      r = {r, file_tell(h)};
+      file_close(h);
+      file_remove("__fev_wempty.txt");
+      return r;
+    expect:
+      value: [[E_FILE, "End of file", "End of file"], 1]
+
+  - name: seek_before_start_names_strerror_and_file
+    permission: wizard
+    statement: |
+      h = file_open("__fev_seek.txt", "w-tn");
+      try
+        file_seek(h, -1, "SEEK_SET");
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      file_close(h);
+      file_remove("__fev_seek.txt");
+      return r;
+    expect:
+      value: [E_FILE, "Invalid argument", "__fev_seek.txt"]
+
+  - name: seek_returns_zero
+    permission: wizard
+    statement: |
+      h = file_open("__fev_seekret.txt", "w-tn");
+      file_write(h, "abc");
+      r = {file_seek(h, 1, "SEEK_SET"), file_tell(h)};
+      file_close(h);
+      file_remove("__fev_seekret.txt");
+      return r;
+    expect:
+      value: [0, 1]
+
+  - name: stat_of_missing_path_names_strerror_and_path
+    permission: wizard
+    statement: |
+      r = {};
+      for f in ({"file_size", "file_mode", "file_type", "file_stat", "file_last_access", "file_last_modify", "file_last_change"})
+        try
+          r = {@r, call_function(f, "__fev_missing")};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      return r;
+    expect:
+      value: [[E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"], [E_FILE, "No such file or directory", "__fev_missing"]]
+
+  - name: stat_of_non_handle_value_names_invalid_fhandle
+    permission: wizard
+    statement: |
+      r = {};
+      for v in ({{}, 9999, 1.5})
+        try
+          r = {@r, file_size(v)};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      return r;
+    expect:
+      value: [[E_INVARG, "Invalid FHANDLE", []], [E_INVARG, "Invalid FHANDLE", 9999], [E_INVARG, "Invalid FHANDLE", 1.5]]
+
+  - name: stat_with_trailing_slash_on_file_is_not_a_directory
+    permission: wizard
+    statement: |
+      h = file_open("__fev_slash.txt", "w-tn");
+      file_close(h);
+      r = {};
+      try
+        r = {@r, file_size("__fev_slash.txt/")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        r = {@r, file_open("__fev_slash.txt/", "r-tn")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      file_remove("__fev_slash.txt");
+      return r;
+    expect:
+      value: [[E_FILE, "Not a directory", "__fev_slash.txt/"], [E_FILE, "Not a directory", "file_open"]]
+
+  - name: list_of_regular_file_is_not_a_directory
+    permission: wizard
+    statement: |
+      h = file_open("__fev_notdir.txt", "w-tn");
+      file_close(h);
+      try
+        r = file_list("__fev_notdir.txt");
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      file_remove("__fev_notdir.txt");
+      return r;
+    expect:
+      value: [E_FILE, "Not a directory", "__fev_notdir.txt"]
+
+  - name: list_of_missing_directory_raises
+    permission: wizard
+    statement: |
+      try
+        return file_list("__fev_missing_dir");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_FILE, "No such file or directory", "__fev_missing_dir"]
+
+  - name: mkdir_of_existing_directory_names_file_exists
+    permission: wizard
+    statement: |
+      file_mkdir("__fev_exists");
+      try
+        r = file_mkdir("__fev_exists");
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      file_rmdir("__fev_exists");
+      return r;
+    expect:
+      value: [E_FILE, "File exists", "__fev_exists"]
+
+  - name: mkdir_in_missing_parent_names_strerror_and_path
+    permission: wizard
+    statement: |
+      try
+        return file_mkdir("__fev_noparent/child");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_FILE, "No such file or directory", "__fev_noparent/child"]
+
+  - name: rmdir_and_remove_of_non_empty_directory
+    permission: wizard
+    statement: |
+      file_mkdir("__fev_full");
+      h = file_open("__fev_full/f.txt", "w-tn");
+      file_close(h);
+      r = {};
+      try
+        r = {@r, file_rmdir("__fev_full")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        r = {@r, file_remove("__fev_full")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      file_remove("__fev_full/f.txt");
+      file_rmdir("__fev_full");
+      return r;
+    expect:
+      value: [[E_FILE, "Directory not empty", "__fev_full"], [E_FILE, "Directory not empty", "__fev_full"]]
+
+  - name: rmdir_of_regular_file_refuses_and_keeps_the_file
+    permission: wizard
+    statement: |
+      h = file_open("__fev_keep.txt", "w-tn");
+      file_write(h, "x");
+      file_close(h);
+      try
+        r = file_rmdir("__fev_keep.txt");
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      r = {r, file_size("__fev_keep.txt")};
+      file_remove("__fev_keep.txt");
+      return r;
+    expect:
+      value: [[E_FILE, "Not a directory", "__fev_keep.txt"], 1]
+
+  - name: rmdir_and_remove_of_missing_path
+    permission: wizard
+    statement: |
+      r = {};
+      try
+        r = {@r, file_rmdir("__fev_gone")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        r = {@r, file_remove("__fev_gone")};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      return r;
+    expect:
+      value: [[E_FILE, "No such file or directory", "__fev_gone"], [E_FILE, "No such file or directory", "__fev_gone"]]
+
+  - name: rename_failures_name_rename
+    permission: wizard
+    statement: |
+      r = {};
+      for pair in ({{"__fev_gone", "__fev_z"}, {"../bad", "__fev_z"}})
+        try
+          r = {@r, file_rename(@pair)};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      return r;
+    expect:
+      value: [[E_FILE, "No such file or directory", "rename"], [E_FILE, "No such file or directory", "rename"]]
+
+  - name: rename_to_traversal_names_invalid_pathname
+    permission: wizard
+    statement: |
+      try
+        return file_rename("__fev_gone", "../bad");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid pathname", "../bad"]
+
+  - name: chmod_errors_name_mode_path_or_chmod
+    permission: wizard
+    statement: |
+      r = {};
+      for pair in ({{"__fev_gone", "99"}, {"__fev_gone", "6444"}, {"__fev_gone", "abc"}, {"../x", "644"}, {"__fev_gone", "644"}})
+        try
+          r = {@r, file_chmod(@pair)};
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      return r;
+    expect:
+      value: [[E_INVARG, "Invalid mode string", 0], [E_INVARG, "Invalid mode string", 0], [E_INVARG, "Invalid mode string", 0], [E_INVARG, "Invalid pathname", "../x"], [E_FILE, "No such file or directory", "chmod"]]
+
+  - name: readlines_past_end
+    permission: wizard
+    statement: |
+      h = file_open("__fev_lines.txt", "w-tn");
+      file_writeline(h, "one");
+      file_close(h);
+      h = file_open("__fev_lines.txt", "r-tn");
+      r = {file_readlines(h, 2, 3)};
+      try
+        r = {@r, file_readlines(h, 3, 3)};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      r = {@r, file_eof(h), file_tell(h)};
+      file_close(h);
+      file_remove("__fev_lines.txt");
+      return r;
+    expect:
+      value: [[], [E_FILE, "End of file", "End of file"], 1, 4]
+
+  - name: readlines_checks_range_before_permission
+    permission: programmer
+    statement: |
+      try
+        return file_readlines(9999, 0, 1);
+      except e (ANY)
+        return e[1];
+      endtry
+    expect:
+      value: E_INVARG
+
+  - name: empty_name_opens_the_files_directory
+    permission: wizard
+    statement: |
+      h = file_open("", "r-tn");
+      r = {file_name(h), file_type(h)};
+      try
+        r = {@r, file_readline(h)};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        r = {@r, file_read(h, 5)};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      try
+        r = {@r, file_readline(h)};
+      except e (ANY)
+        r = {@r, e[1..3]};
+      endtry
+      r = {@r, file_eof(h), file_count_lines(h), file_grep(h, "x")};
+      file_close(h);
+      return r;
+    expect:
+      value: ["", "dir", [E_FILE, "Is a directory", "readline"], [E_FILE, "Is a directory", ""], [E_FILE, "End of file", "End of file"], 0, 0, []]
+
+  - name: empty_name_for_writing_is_a_directory
+    permission: wizard
+    statement: |
+      try
+        return file_open("", "w-tn");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_FILE, "Is a directory", "file_open"]
+
+  - name: blank_name_is_an_ordinary_missing_file
+    permission: wizard
+    statement: |
+      try
+        return file_open(" ", "r-tn");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_FILE, "No such file or directory", "file_open"]
+
+  - name: empty_name_stats_and_lists_the_files_directory
+    permission: wizard
+    statement: |
+      h = file_open("__fev_inroot.txt", "w-tn");
+      file_close(h);
+      r = {file_type(""), "__fev_inroot.txt" in file_list("") > 0};
+      file_remove("__fev_inroot.txt");
+      return r;
+    expect:
+      value: ["dir", 1]
+
+  - name: openmode_is_rebuilt_from_the_mode_bits
+    permission: wizard
+    statement: |
+      h = file_open("__fev_om.txt", "w-tn");
+      file_close(h);
+      r = {};
+      for m in ({"r-tn", "w-tn", "a-tn", "r+tn", "w+bf", "a+tn"})
+        h = file_open("__fev_om.txt", m);
+        r = {@r, file_openmode(h)};
+        file_close(h);
+      endfor
+      file_remove("__fev_om.txt");
+      return r;
+    expect:
+      value: ["r+tn", "w+tn", "w+tn", "r+tn", "r+bf", "r+tn"]
+
+  - name: handle_numbers_restart_when_none_are_open
+    permission: wizard
+    statement: |
+      if (file_handles())
+        return {"handles already open", file_handles()};
+      endif
+      h = file_open("__fev_num.txt", "w-tn");
+      file_close(h);
+      a = file_open("__fev_num.txt", "r-tn");
+      b = file_open("__fev_num.txt", "r-tn");
+      file_close(a);
+      c = file_open("__fev_num.txt", "r-tn");
+      file_close(b);
+      file_close(c);
+      d = file_open("__fev_num.txt", "r-tn");
+      file_close(d);
+      file_remove("__fev_num.txt");
+      return {h, a, b, c, d};
+    expect:
+      value: [1, 1, 2, 3, 1]
+
+  - name: file_name_is_the_name_given
+    permission: wizard
+    statement: |
+      h = file_open("__fev_given.txt", "w-tn");
+      file_close(h);
+      r = {};
+      for n in ({"/__fev_given.txt", "./__fev_given.txt"})
+        h = file_open(n, "r-tn");
+        r = {@r, file_name(h)};
+        file_close(h);
+      endfor
+      file_remove("__fev_given.txt");
+      return r;
+    expect:
+      value: ["/__fev_given.txt", "./__fev_given.txt"]
+
+  - name: eof_is_set_only_by_a_read_that_reaches_the_end
+    permission: wizard
+    statement: |
+      h = file_open("__fev_eof.txt", "w-tn");
+      r = {file_eof(h)};
+      file_writeline(h, "one");
+      r = {@r, file_eof(h)};
+      file_close(h);
+      h = file_open("__fev_eof.txt", "r-tn");
+      r = {@r, file_eof(h), file_readline(h), file_eof(h)};
+      try
+        file_readline(h);
+      except e (ANY)
+        r = {@r, e[1]};
+      endtry
+      r = {@r, file_eof(h)};
+      file_seek(h, 0, "SEEK_SET");
+      r = {@r, file_eof(h), file_read(h, 4), file_eof(h), file_seek(h, 0, "SEEK_SET"), file_read(h, 100), file_eof(h)};
+      file_close(h);
+      file_remove("__fev_eof.txt");
+      return r;
+    expect:
+      value: [0, 0, 0, "one", 0, E_FILE, 1, 0, "one", 0, 0, "one", 1]
+
+  - name: mode_type_and_stat_strings
+    permission: wizard
+    statement: |
+      file_mkdir("__fev_st");
+      h = file_open("__fev_st/f.txt", "w-tn");
+      file_write(h, "x");
+      file_close(h);
+      file_chmod("__fev_st/f.txt", "640");
+      file_chmod("__fev_st", "750");
+      h = file_open("__fev_st/f.txt", "r-tn");
+      s = file_stat("__fev_st/f.txt");
+      r = {file_mode("__fev_st/f.txt"), file_type("__fev_st/f.txt"), file_mode(h), file_type(h), file_mode("__fev_st"), file_type("__fev_st"), s[1..5], typeof(s[6]), typeof(s[7]), typeof(s[8]), length(s), file_list("__fev_st", 1)};
+      file_close(h);
+      file_remove("__fev_st/f.txt");
+      file_rmdir("__fev_st");
+      return r;
+    expect:
+      value: ["640", "reg", "640", "reg", "750", "dir", [1, "reg", "640", "", ""], 0, 0, 0, 8, [["f.txt", "reg", "640", 1]]]
+
+  - name: open_beyond_file_io_max_files_raises_quota
+    permission: wizard
+    statement: |
+      h = file_open("__fev_quota.txt", "w-tn");
+      file_close(h);
+      add_property($server_options, "file_io_max_files", length(file_handles()) + 1, {player, "r"});
+      a = file_open("__fev_quota.txt", "r-tn");
+      try
+        b = file_open("__fev_quota.txt", "r-tn");
+        r = {"opened", b};
+        file_close(b);
+      except e (ANY)
+        r = e[1..3];
+      endtry
+      file_close(a);
+      delete_property($server_options, "file_io_max_files");
+      file_remove("__fev_quota.txt");
+      return r;
+    expect:
+      value: [E_QUOTA, "Too many files open", 0]
+    cleanup:
+      - run: |
+          `delete_property($server_options, "file_io_max_files") ! ANY';
+          `file_remove("__fev_quota.txt") ! ANY';
+          return 1;

@@ -1,0 +1,609 @@
+name: compiler_temporaries
+description: >
+  A verb holding hundreds of occurrences of a construct that needs hidden
+  working state (`^` and `$` inside an index or range, for loops, while loops,
+  catch expressions, computed except codes, map literals, computed verb names)
+  compiles and runs. MOO compiles `^` and `$` against the indexed value already
+  on the stack, and the number of such occurrences in one verb is not limited
+  by its local variables. Nor are a verb's named variables or a call's
+  arguments limited to 256.
+
+requires:
+  builtins:
+    - add_verb
+    - delete_verb
+    - set_verb_code
+
+tests:
+  - name: three_hundred_dollar_index_compile_and_run
+    description: Three hundred `x[$]` reads in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_dollar_index_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_dollar_index_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {1, 2, 3};"};
+            for i in [1..300]
+              lines = {@lines, "y = x[$];"};
+            endfor
+            lines = {@lines, "return y;"};
+            return set_verb_code(player, "compiler_temps_dollar_index_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_dollar_index_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_dollar_index_target()"
+        expect:
+          value: 3
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_dollar_index_helper");'
+      - run: 'delete_verb(player, "compiler_temps_dollar_index_target");'
+
+  - name: three_hundred_caret_index_compile_and_run
+    description: Three hundred `x[^]` reads in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_caret_index_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_caret_index_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {1, 2, 3};"};
+            for i in [1..300]
+              lines = {@lines, "y = x[^];"};
+            endfor
+            lines = {@lines, "return y;"};
+            return set_verb_code(player, "compiler_temps_caret_index_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_caret_index_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_caret_index_target()"
+        expect:
+          value: 1
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_caret_index_helper");'
+      - run: 'delete_verb(player, "compiler_temps_caret_index_target");'
+
+  - name: three_hundred_nested_dollar_index_compile_and_run
+    description: Three hundred `x[$][$]` reads in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_nested_dollar_index_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_nested_dollar_index_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {{1, 2}, {3, 4}};"};
+            for i in [1..300]
+              lines = {@lines, "y = x[$][$];"};
+            endfor
+            lines = {@lines, "return y;"};
+            return set_verb_code(player, "compiler_temps_nested_dollar_index_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_nested_dollar_index_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_nested_dollar_index_target()"
+        expect:
+          value: 4
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_nested_dollar_index_helper");'
+      - run: 'delete_verb(player, "compiler_temps_nested_dollar_index_target");'
+
+  - name: three_hundred_dollar_range_compile_and_run
+    description: Three hundred `x[2..$]` reads in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_dollar_range_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_dollar_range_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {1, 2, 3};"};
+            for i in [1..300]
+              lines = {@lines, "y = x[2..$];"};
+            endfor
+            lines = {@lines, "return y;"};
+            return set_verb_code(player, "compiler_temps_dollar_range_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_dollar_range_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_dollar_range_target()"
+        expect:
+          value: [2, 3]
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_dollar_range_helper");'
+      - run: 'delete_verb(player, "compiler_temps_dollar_range_target");'
+
+  - name: three_hundred_collection_loop_compile_and_run
+    description: Three hundred `for v in (x)` loops in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_collection_loop_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_collection_loop_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {1, 2};", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "for v in (x) s = s + v; endfor"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_collection_loop_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_collection_loop_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_collection_loop_target()"
+        expect:
+          value: 900
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_collection_loop_helper");'
+      - run: 'delete_verb(player, "compiler_temps_collection_loop_target");'
+
+  - name: three_hundred_keyed_collection_loop_compile_and_run
+    description: Three hundred `for v, k in (x)` loops in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_keyed_collection_loop_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_keyed_collection_loop_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {5, 6};", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "for v, k in (x) s = s + k; endfor"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_keyed_collection_loop_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_keyed_collection_loop_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_keyed_collection_loop_target()"
+        expect:
+          value: 900
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_keyed_collection_loop_helper");'
+      - run: 'delete_verb(player, "compiler_temps_keyed_collection_loop_target");'
+
+  - name: three_hundred_range_loop_compile_and_run
+    description: Three hundred `for v in [1..2]` loops in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_range_loop_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_range_loop_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "for v in [1..2] s = s + v; endfor"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_range_loop_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_range_loop_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_range_loop_target()"
+        expect:
+          value: 900
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_range_loop_helper");'
+      - run: 'delete_verb(player, "compiler_temps_range_loop_target");'
+
+  - name: three_hundred_while_loop_compile_and_run
+    description: Three hundred `while` loops in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_while_loop_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_while_loop_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "i = 0; while (i < 2) i = i + 1; s = s + 1; endwhile"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_while_loop_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_while_loop_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_while_loop_target()"
+        expect:
+          value: 600
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_while_loop_helper");'
+      - run: 'delete_verb(player, "compiler_temps_while_loop_target");'
+
+  - name: three_hundred_catch_without_default_compile_and_run
+    description: Three hundred catch expressions without a default in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_catch_without_default_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_catch_without_default_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {};"};
+            for i in [1..300]
+              lines = {@lines, "y = `x[1] ! E_RANGE';"};
+            endfor
+            lines = {@lines, "return y;"};
+            return set_verb_code(player, "compiler_temps_catch_without_default_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_catch_without_default_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_catch_without_default_target()"
+        expect:
+          value: E_RANGE
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_catch_without_default_helper");'
+      - run: 'delete_verb(player, "compiler_temps_catch_without_default_target");'
+
+  - name: three_hundred_catch_with_default_compile_and_run
+    description: Three hundred catch expressions with a default in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_catch_with_default_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_catch_with_default_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {};", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "s = s + `x[1] ! E_RANGE => 1';"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_catch_with_default_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_catch_with_default_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_catch_with_default_target()"
+        expect:
+          value: 300
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_catch_with_default_helper");'
+      - run: 'delete_verb(player, "compiler_temps_catch_with_default_target");'
+
+  - name: three_hundred_computed_except_codes_compile_and_run
+    description: Three hundred try statements whose except codes are computed in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_except_codes_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_except_codes_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {};", "c = {E_RANGE};", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "try x[1]; except (@c) s = s + 1; endtry"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_computed_except_codes_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_except_codes_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_except_codes_target()"
+        expect:
+          value: 300
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_computed_except_codes_helper");'
+      - run: 'delete_verb(player, "compiler_temps_computed_except_codes_target");'
+
+  - name: three_hundred_computed_catch_codes_compile_and_run
+    description: Three hundred catch expressions whose codes are computed in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_catch_codes_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_catch_codes_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"x = {};", "c = {E_RANGE};", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "s = s + `x[1] ! @c => 1';"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_computed_catch_codes_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_catch_codes_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_catch_codes_target()"
+        expect:
+          value: 300
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_computed_catch_codes_helper");'
+      - run: 'delete_verb(player, "compiler_temps_computed_catch_codes_target");'
+
+  - name: three_hundred_map_literal_compile_and_run
+    description: Three hundred map literals in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_map_literal_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_map_literal_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {};
+            for i in [1..300]
+              lines = {@lines, "m = [\"a\" -> 1];"};
+            endfor
+            lines = {@lines, "return m;"};
+            return set_verb_code(player, "compiler_temps_map_literal_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_map_literal_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_map_literal_target()"
+        expect:
+          value: {"a": 1}
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_map_literal_helper");'
+      - run: 'delete_verb(player, "compiler_temps_map_literal_target");'
+
+  - name: three_hundred_computed_verb_name_compile_and_run
+    description: Three hundred verb calls with a computed verb name in one verb compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_one
+          args: ["this", "none", "this"]
+          code: "return 1;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_verb_name_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_computed_verb_name_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"n = \"compiler_temps_one\";", "s = 0;"};
+            for i in [1..300]
+              lines = {@lines, "s = s + player:(n)();"};
+            endfor
+            lines = {@lines, "return s;"};
+            return set_verb_code(player, "compiler_temps_computed_verb_name_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_verb_name_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_computed_verb_name_target()"
+        expect:
+          value: 300
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_one");'
+      - run: 'delete_verb(player, "compiler_temps_computed_verb_name_helper");'
+      - run: 'delete_verb(player, "compiler_temps_computed_verb_name_target");'
+
+  - name: three_hundred_named_variables_compile_and_run
+    description: A verb assigning three hundred distinct named variables compiles and runs.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_named_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_named_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {};
+            for i in [1..300]
+              lines = {@lines, "v" + tostr(i) + " = " + tostr(i) + ";"};
+            endfor
+            lines = {@lines, "return v1 + v300;"};
+            return set_verb_code(player, "compiler_temps_named_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_named_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_named_target()"
+        expect:
+          value: 301
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_named_helper");'
+      - run: 'delete_verb(player, "compiler_temps_named_target");'
+
+  - name: three_hundred_call_arguments_compile_and_run
+    description: A builtin call and a verb call each given three hundred literal arguments compile and run.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_args_count
+          args: ["this", "none", "this"]
+          code: "return length(args);"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_args_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_args_helper
+          args: ["this", "none", "this"]
+          code: |
+            a = "1";
+            for i in [2..300]
+              a = a + ", " + tostr(i);
+            endfor
+            return set_verb_code(player, "compiler_temps_args_target",
+                                 {"return {max(" + a + "), player:compiler_temps_args_count(" + a + ")};"});
+        expect:
+          value: []
+      - run: "player:compiler_temps_args_helper()"
+        expect:
+          value: []
+      - run: "player:compiler_temps_args_target()"
+        expect:
+          value: [300, 300]
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_args_helper");'
+      - run: 'delete_verb(player, "compiler_temps_args_target");'
+      - run: 'delete_verb(player, "compiler_temps_args_count");'
+
+  - name: two_hundred_fifty_six_except_clauses_compile
+    description: >
+      A try statement with 256 except clauses compiles; the parser counts the
+      arms before the one being added, so its limit first refuses a 257th.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_except_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_except_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"try", "x = 1;"};
+            for i in [1..256]
+              lines = {@lines, "except (E_TYPE)", "x = 2;"};
+            endfor
+            lines = {@lines, "endtry"};
+            return set_verb_code(player, "compiler_temps_except_target", lines);
+        expect:
+          value: []
+      - run: "player:compiler_temps_except_helper()"
+        expect:
+          value: []
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_except_helper");'
+      - run: 'delete_verb(player, "compiler_temps_except_target");'

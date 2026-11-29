@@ -299,6 +299,15 @@ Done 2026-11-28:
   never ran before (the run3 session ended at SIGFPE); all three now fail with
   "Managed server exited unexpectedly", return code 0: LambdaMOO exits on signals
   ToastStunt ignores (observed, source not read).
+- waterpoint with +O: the full run aborts at 96% every time (twice, and again with
+  checkpoint_started_observes_completed_dump_caller deselected, at the next
+  checkpoint-restart test, dump_persistence). Ruled out by direct test: a plain dump +
+  SIGTERM, a queued fork + dump + SIGTERM, failed name lookups (lookup process restarts
+  but does not hold the port); the failing test passes alone. Without +O (run3) waterpoint
+  ran to completion. Cause open; next: capture describe_port_sockets / ps at the moment
+  of the abort inside a full run.
+- #306: all 17 checks green on the head with float_literals_read_back. Waiting on Q's
+  merge (permission classifier blocks `gh pr merge`).
 
 ## Next step
 

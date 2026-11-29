@@ -145,7 +145,6 @@ tests:
   expect:
     value: 1
 - name: queued_tasks_variables_omits_suspended_exec_variables
-  skip_if: not feature.forking
   permission: wizard
   statement: |
     fork go (0)

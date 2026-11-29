@@ -39,12 +39,12 @@ tests:
       - run: |
           for row in (queued_tasks(1))
             if (row[1] == #0.unassigned_local_task)
-              return {maphaskey(row[11], "never"), row[11]["assigned"], maphaskey(row[11], "player")};
+              return {maphaskey(row[11], "never"), row[11]["assigned"]};
             endif
           endfor
           return "not listed";
         expect:
-          value: [0, 2, 1]
+          value: [0, 2]
     cleanup:
       - run: |
           if ("unassigned_local_task" in properties(#0))

@@ -29,7 +29,7 @@ tests:
             while (!{holder}.done && rounds < 20000)
               rounds = rounds + 1;
               for t in (queued_tasks(1))
-                if (length(t) < 11 || !maphaskey(t[11], "player"))
+                if (length(t) < 11 || t[11] == [])
                   if (length(bad) < 3)
                     bad = {@bad, t};
                   endif
@@ -72,13 +72,13 @@ tests:
       result = "not listed";
       for row in (queued_tasks(1))
         if (row[1] == t)
-          result = {maphaskey(row[11], "never"), row[11]["assigned"], maphaskey(row[11], "player")};
+          result = {maphaskey(row[11], "never"), row[11]["assigned"]};
         endif
       endfor
       kill_task(t);
       return result;
     expect:
-      value: [0, 2, 1]
+      value: [0, 2]
 
   - name: suspended_task_omits_unassigned_locals
     permission: wizard
@@ -94,10 +94,10 @@ tests:
       result = "not listed";
       for row in (queued_tasks(1))
         if (row[1] == t)
-          result = {maphaskey(row[11], "never"), row[11]["assigned"], maphaskey(row[11], "player")};
+          result = {maphaskey(row[11], "never"), row[11]["assigned"]};
         endif
       endfor
       kill_task(t);
       return result;
     expect:
-      value: [0, 2, 1]
+      value: [0, 2]

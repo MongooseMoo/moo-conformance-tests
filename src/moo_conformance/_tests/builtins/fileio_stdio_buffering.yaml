@@ -1,0 +1,169 @@
+name: fileio_stdio_buffering
+description: >
+  File handles are buffered C stdio streams. Written data reaches the file when
+  the buffer fills, on file_flush, on file_seek, on file_close, before a read
+  that refills the buffer, or after every write on a handle opened with "f".
+  A read fills the buffer from the file, so later reads return what was
+  buffered even when the file changed meanwhile, until a seek outside the
+  buffer. Text written with file_writeline stops at a NUL byte, and
+  file_grep returns a line up to its first NUL byte. Every test makes its own
+  files under __fsb_* names and removes them.
+requires:
+  builtins: [file_open, file_close, file_readline, file_writeline, file_read, file_write, file_seek, file_tell, file_flush, file_size, file_remove, file_grep, file_eof]
+tests:
+  - name: writes_reach_the_file_on_flush_close_or_f_mode
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_w.txt", "w-tn");
+      file_writeline(h, "abc");
+      r = {file_size("__fsb_w.txt"), file_size(h), file_tell(h)};
+      file_flush(h);
+      r = {@r, file_size("__fsb_w.txt")};
+      file_writeline(h, "de");
+      r = {@r, file_size("__fsb_w.txt")};
+      file_close(h);
+      r = {@r, file_size("__fsb_w.txt")};
+      h = file_open("__fsb_w.txt", "w-tf");
+      file_writeline(h, "abc");
+      r = {@r, file_size("__fsb_w.txt")};
+      file_close(h);
+      file_remove("__fsb_w.txt");
+      return r;
+    expect:
+      value: [0, 0, 4, 4, 4, 7, 4]
+
+  - name: a_full_buffer_is_written_whole
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_full.txt", "w-tn");
+      for i in [1..1000]
+        file_writeline(h, "0123456789");
+      endfor
+      r = {file_size("__fsb_full.txt")};
+      file_close(h);
+      r = {@r, file_size("__fsb_full.txt")};
+      file_remove("__fsb_full.txt");
+      return r;
+    expect:
+      value: [8192, 11000]
+
+  - name: a_read_returns_what_it_buffered
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_ra.txt", "w-tn");
+      file_writeline(h, "one");
+      file_writeline(h, "two");
+      file_close(h);
+      r = file_open("__fsb_ra.txt", "r-tn");
+      x = {file_readline(r)};
+      w = file_open("__fsb_ra.txt", "r+tn");
+      file_seek(w, 4, "SEEK_SET");
+      file_write(w, "TWO");
+      file_close(w);
+      x = {@x, file_readline(r)};
+      file_seek(r, 4, "SEEK_SET");
+      x = {@x, file_readline(r)};
+      file_close(r);
+      file_remove("__fsb_ra.txt");
+      return x;
+    expect:
+      value: ["one", "two", "TWO"]
+
+  - name: a_seek_inside_the_buffer_keeps_it
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_seek.txt", "w-tn");
+      file_writeline(h, "one");
+      file_writeline(h, "two");
+      file_close(h);
+      r = file_open("__fsb_seek.txt", "r-tn");
+      file_seek(r, 0, "SEEK_SET");
+      x = {file_readline(r)};
+      w = file_open("__fsb_seek.txt", "r+tn");
+      file_seek(w, 4, "SEEK_SET");
+      file_write(w, "TWO");
+      file_close(w);
+      file_seek(r, 4, "SEEK_SET");
+      x = {@x, file_readline(r)};
+      file_seek(r, 0, "SEEK_END");
+      file_seek(r, 4, "SEEK_SET");
+      x = {@x, file_readline(r)};
+      file_close(r);
+      file_remove("__fsb_seek.txt");
+      return x;
+    expect:
+      value: ["one", "two", "TWO"]
+
+  - name: a_write_after_a_read_goes_where_the_read_stopped
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_rw.txt", "w-tn");
+      file_writeline(h, "abcdef");
+      file_close(h);
+      h = file_open("__fsb_rw.txt", "r+tn");
+      x = {file_read(h, 2), file_write(h, "XY"), file_tell(h)};
+      file_flush(h);
+      file_close(h);
+      h = file_open("__fsb_rw.txt", "r-tn");
+      x = {@x, file_readline(h)};
+      file_close(h);
+      file_remove("__fsb_rw.txt");
+      return x;
+    expect:
+      value: ["ab", 2, 4, "abXYef"]
+
+  - name: a_read_writes_pending_output_first
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_wr.txt", "w+tn");
+      file_writeline(h, "abc");
+      x = {file_size("__fsb_wr.txt")};
+      try
+        x = {@x, file_readline(h)};
+      except e (ANY)
+        x = {@x, e[1..3]};
+      endtry
+      x = {@x, file_size("__fsb_wr.txt"), file_eof(h)};
+      file_seek(h, 0, "SEEK_SET");
+      x = {@x, file_readline(h)};
+      file_close(h);
+      file_remove("__fsb_wr.txt");
+      return x;
+    expect:
+      value: [0, [E_FILE, "End of file", "End of file"], 4, 1, "abc"]
+
+  - name: append_handles_buffer_too
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_app.txt", "a-tn");
+      file_writeline(h, "x");
+      x = {file_tell(h), file_size("__fsb_app.txt")};
+      file_close(h);
+      h = file_open("__fsb_app.txt", "a+tn");
+      file_writeline(h, "y");
+      x = {@x, file_tell(h), file_size("__fsb_app.txt")};
+      file_seek(h, 0, "SEEK_SET");
+      x = {@x, file_readline(h), file_size("__fsb_app.txt")};
+      file_close(h);
+      file_remove("__fsb_app.txt");
+      return x;
+    expect:
+      value: [2, 0, 4, 2, "x", 4]
+
+  - name: nul_bytes_end_writeline_and_grep_lines
+    permission: wizard
+    statement: |
+      h = file_open("__fsb_nul.bin", "w-bn");
+      file_writeline(h, "a~00b");
+      file_write(h, "c~00d~0A");
+      file_close(h);
+      h = file_open("__fsb_nul.bin", "r-bn");
+      x = {file_read(h, 100)};
+      file_close(h);
+      h = file_open("__fsb_nul.bin", "r-tn");
+      x = {@x, file_grep(h, "d")};
+      file_close(h);
+      file_remove("__fsb_nul.bin");
+      return x;
+    expect:
+      value: ["a~0Ac~00d~0A", [["c", 2]]]

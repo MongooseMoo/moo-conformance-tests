@@ -1,0 +1,203 @@
+name: seconds_left_whole_seconds
+description: |
+  seconds_left() and yin()'s seconds test report the whole seconds left in the
+  current slice, dropping the fraction: in the last second of CPU the value is
+  0 while the task can still run. A cooperative loop that suspends when
+  seconds_left() < 1 (or calls yin with min_seconds 1) therefore yields before
+  the seconds limit aborts it. A fresh slice reports the full limit.
+
+requires:
+  builtins:
+    - seconds_left
+    - ticks_left
+    - suspend
+    - yin
+    - load_server_options
+
+tests:
+  - name: seconds_left_reads_zero_in_last_second_so_guard_yields
+    description: |
+      With bg_seconds 1 and a tick limit that never binds, a forked loop that
+      suspends when seconds_left() < 1 yields three times and finishes; each
+      yield saw seconds_left() == 0.
+    steps:
+      - run: |
+          try
+            add_property($server_options, "bg_seconds", 1, {player, "r"});
+          except (E_INVARG)
+            $server_options.bg_seconds = 1;
+          endtry
+          try
+            add_property($server_options, "bg_ticks", 1000000000, {player, "r"});
+          except (E_INVARG)
+            $server_options.bg_ticks = 1000000000;
+          endtry
+          try
+            add_property(#0, "sl_floor_result", 0, {#0, "rw"});
+          except (E_INVARG)
+            #0.sl_floor_result = 0;
+          endtry
+          load_server_options();
+          fork (0)
+            seen = {};
+            while (length(seen) < 3)
+              for i in [1..200]
+                x = tostr(i) + "a";
+              endfor
+              if (seconds_left() < 1)
+                seen = {@seen, seconds_left()};
+                suspend(0);
+              endif
+            endwhile
+            #0.sl_floor_result = seen;
+          endfork
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
+          for i in [1..80]
+            if (#0.sl_floor_result != 0)
+              return #0.sl_floor_result;
+            endif
+            suspend(0.1);
+          endfor
+          return "timeout";
+        as: wizard
+        expect:
+          value: [0, 0, 0]
+    cleanup:
+      - run: |
+          try
+            delete_property($server_options, "bg_seconds");
+          except (ANY)
+          endtry
+          try
+            delete_property($server_options, "bg_ticks");
+          except (ANY)
+          endtry
+          try
+            delete_property(#0, "sl_floor_result");
+          except (ANY)
+          endtry
+          load_server_options();
+        as: wizard
+
+  - name: yin_min_seconds_one_yields_in_last_second
+    description: |
+      With bg_seconds 1 and a tick limit that never binds, yin(0, 1000, 1)
+      suspends in the last second of CPU, so a forked loop calling it yields
+      (its tick count resets) three times and finishes.
+    steps:
+      - run: |
+          try
+            add_property($server_options, "bg_seconds", 1, {player, "r"});
+          except (E_INVARG)
+            $server_options.bg_seconds = 1;
+          endtry
+          try
+            add_property($server_options, "bg_ticks", 1000000000, {player, "r"});
+          except (E_INVARG)
+            $server_options.bg_ticks = 1000000000;
+          endtry
+          try
+            add_property(#0, "sl_yin_result", 0, {#0, "rw"});
+          except (E_INVARG)
+            #0.sl_yin_result = 0;
+          endtry
+          load_server_options();
+          fork (0)
+            n = 0;
+            while (n < 3)
+              for i in [1..200]
+                x = tostr(i) + "a";
+              endfor
+              before = ticks_left();
+              yin(0, 1000, 1);
+              if (ticks_left() > before)
+                n = n + 1;
+              endif
+            endwhile
+            #0.sl_yin_result = n;
+          endfork
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
+          for i in [1..80]
+            if (#0.sl_yin_result != 0)
+              return #0.sl_yin_result;
+            endif
+            suspend(0.1);
+          endfor
+          return "timeout";
+        as: wizard
+        expect:
+          value: 3
+    cleanup:
+      - run: |
+          try
+            delete_property($server_options, "bg_seconds");
+          except (ANY)
+          endtry
+          try
+            delete_property($server_options, "bg_ticks");
+          except (ANY)
+          endtry
+          try
+            delete_property(#0, "sl_yin_result");
+          except (ANY)
+          endtry
+          load_server_options();
+        as: wizard
+
+  - name: seconds_left_fresh_slice_reports_full_limit
+    description: |
+      The first seconds_left() of a new background slice, and again after a
+      suspend, is the whole bg_seconds limit, not one less.
+    steps:
+      - run: |
+          try
+            add_property($server_options, "bg_seconds", 3, {player, "r"});
+          except (E_INVARG)
+            $server_options.bg_seconds = 3;
+          endtry
+          try
+            add_property(#0, "sl_fresh_result", 0, {#0, "rw"});
+          except (E_INVARG)
+            #0.sl_fresh_result = 0;
+          endtry
+          load_server_options();
+          fork (0)
+            first = seconds_left();
+            suspend(0);
+            #0.sl_fresh_result = {first, seconds_left()};
+          endfork
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
+          for i in [1..40]
+            if (#0.sl_fresh_result != 0)
+              return #0.sl_fresh_result;
+            endif
+            suspend(0.1);
+          endfor
+          return "timeout";
+        as: wizard
+        expect:
+          value: [3, 3]
+    cleanup:
+      - run: |
+          try
+            delete_property($server_options, "bg_seconds");
+          except (ANY)
+          endtry
+          try
+            delete_property(#0, "sl_fresh_result");
+          except (ANY)
+          endtry
+          load_server_options();
+        as: wizard

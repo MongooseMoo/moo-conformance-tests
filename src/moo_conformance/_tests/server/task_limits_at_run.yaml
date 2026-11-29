@@ -12,8 +12,6 @@ requires:
     - seconds_left
     - suspend
     - dump_database
-  features:
-    - fork
 
 tests:
   - name: fork_takes_bg_ticks_reloaded_earlier_in_same_task

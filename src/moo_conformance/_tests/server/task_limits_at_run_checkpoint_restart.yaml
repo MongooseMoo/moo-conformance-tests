@@ -11,8 +11,6 @@ requires:
     - suspend
     - dump_database
   config: [managed_server]
-  features:
-    - fork
 tests:
   - name: restored_fork_takes_bg_ticks_set_after_restart
     permission: wizard

@@ -58,6 +58,9 @@ tests:
     cleanup:
       - run: recycle({obj})
 
+  # Toast clears a variable at its last use (OP_PUSH_CLEAR), which drops it
+  # from the map; each local and built-in read here is read again after the
+  # suspension so it is still bound while the task waits.
   - name: suspended_frames_map_has_unnamed_builtins
     permission: wizard
     steps:
@@ -71,6 +74,7 @@ tests:
             "fork (0)",
             "  o.tid = task_id();",
             "  o:tvb_sleep();",
+            "  o.tid = 0;",
             "endfork"
           });
           add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
@@ -114,7 +118,7 @@ tests:
           if (sm == 0 || fm == 0)
             return {"task_stack frames", sm, fm};
           endif
-          return {o:tvb_strip(row[11], o, o), o:tvb_strip(sm, o, o), `fm["o"] == o ! E_RANGE => 0', o:tvb_strip(`mapdelete(fm, "o") ! E_RANGE => fm', o, o.ctx[2])};
+          return {o:tvb_strip(row[11], o, o), o:tvb_strip(sm, o, o), fm["o"] == o, o:tvb_strip(mapdelete(fm, "o"), o, o.ctx[2])};
         expect:
           value:
             - [[1, 1, 1, 1], '["ANON" -> 12, "args" -> {}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_sleep", "WAIF" -> 13]']
@@ -173,6 +177,9 @@ tests:
           `kill_task({obj}.tid) ! ANY';
           recycle({obj});
 
+  # Toast clears a variable at its last use (OP_PUSH_CLEAR), which drops it
+  # from the map; each local and built-in read here is read again after the
+  # suspension so it is still bound while the task waits.
   - name: builtin_named_in_other_case_keeps_builtin_spelling
     permission: wizard
     steps:
@@ -188,7 +195,7 @@ tests:
             "endfork"
           });
           add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
-          set_verb_code(o, "tvb_sleep", {"Verb = PLAYER;", "suspend(3600);"});
+          set_verb_code(o, "tvb_sleep", {"Verb = PLAYER;", "suspend(3600);", "return PLAYER;"});
           return o;
         capture: obj
       - run: |

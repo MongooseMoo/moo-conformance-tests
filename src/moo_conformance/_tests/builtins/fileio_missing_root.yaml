@@ -1,18 +1,37 @@
 name: fileio_missing_root
 description: >
   The server does not create its files/ directory. With files/ removed (by
-  file_rmdir of the empty name, which needs files/ to be empty), file_open,
-  file_mkdir, file_list and the stat builtins fail with "No such file or
-  directory" until file_mkdir of the empty name creates files/ again.
+  file_rmdir of the empty name), file_open, file_mkdir, file_list and the
+  stat builtins fail with "No such file or directory" until file_mkdir of the
+  empty name creates files/ again. files/ is the managed session's disposable
+  directory; the test first removes whatever earlier tests left in it, then
+  recreates files/ afterwards.
 requires:
-  builtins: [file_open, file_mkdir, file_rmdir, file_list, file_size]
+  builtins: [file_open, file_mkdir, file_rmdir, file_remove, file_list, file_size]
 tests:
   - name: missing_files_directory_is_not_recreated
     permission: wizard
     statement: |
-      if (file_list(""))
-        return {"files/ is not empty", file_list("")};
-      endif
+      "Empty files/: remove each entry; a non-empty directory is emptied, then removed deepest first.";
+      "file_remove unlinks a symbolic link, so no link is ever descended.";
+      pending = {""};
+      dirs = {};
+      while (pending)
+        dir = pending[1];
+        pending = listdelete(pending, 1);
+        for entry in (file_list(dir))
+          path = dir ? dir + "/" + entry | entry;
+          try
+            file_remove(path);
+          except (E_FILE)
+            pending = {@pending, path};
+            dirs = {path, @dirs};
+          endtry
+        endfor
+      endwhile
+      for path in (dirs)
+        file_rmdir(path);
+      endfor
       r = {file_rmdir("")};
       for call in ({{"file_open", "__fmr.txt", "w-tn"}, {"file_mkdir", "__fmr"}, {"file_list", ""}, {"file_size", ""}})
         try

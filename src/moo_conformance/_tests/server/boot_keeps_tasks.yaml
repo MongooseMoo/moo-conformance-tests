@@ -2,7 +2,7 @@ name: boot_keeps_tasks
 description: Closing a connection (boot_player() or the client) leaves its forked, suspended and running tasks alone; only a task reading from it is woken, with E_INVARG.
 
 requires:
-  builtins: [create, add_property, add_verb, set_verb_code, listen, unlisten, recycle, boot_player, suspend, read]
+  builtins: [create, add_property, add_verb, set_verb_code, listen, unlisten, recycle, boot_player, suspend, read, read_http, set_connection_option, set_player_flag]
 
 tests:
   - name: booting_login_task_finishes_before_user_disconnected
@@ -363,6 +363,150 @@ tests:
         poll_ms: 5000
         expect:
           value: ["start", "user_disconnected", "read done"]
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"raised\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: logged_in_reader_gets_e_invarg_on_boot
+    description: a logged-in player's task reading from its connection is resumed with E_INVARG after user_disconnected when the connection is booted
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          for p in ({"log", "got"})
+            add_property(h, p, {}, {player, "rw"});
+          endfor
+          add_property(h, "conn", #-1, {player, "rw"});
+          add_property(h, "user", #-1, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {"this.log = {@this.log, verb};"});
+          endfor
+          u = create($nothing);
+          set_player_flag(u, 1);
+          h.user = u;
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          add_verb(h, {player, "rxd", "do_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_command", {
+            "this.conn = player;",
+            "try",
+            "this.got = {\"returned\", read(player)};",
+            "except e (ANY)",
+            "this.got = {\"raised\", e[1]};",
+            "endtry",
+            "this.log = {@this.log, \"read done\"};",
+            "return 1;"
+          });
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - wait: 300
+      - send:
+          connection: client
+          text: work
+      - run: "return {handler}.conn != #-1;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.conn);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return {handler}.log;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: ["user_disconnected", "read done"]
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"raised\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: read_http_waiter_gets_e_invarg_on_boot
+    description: a task waiting in read_http() on a connection that is booted is resumed with E_INVARG after user_disconnected
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          for p in ({"log", "got"})
+            add_property(h, p, {}, {player, "rw"});
+          endfor
+          add_property(h, "conn", #-1, {player, "rw"});
+          add_property(h, "user", #-1, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {"this.log = {@this.log, verb};"});
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {
+            "set_connection_option(player, \"hold-input\", 1);",
+            "set_connection_option(player, \"binary\", 1);",
+            "this.conn = player;",
+            "try",
+            "this.got = {\"returned\", read_http(\"request\", player)};",
+            "except e (ANY)",
+            "this.got = {\"raised\", e[1]};",
+            "endtry",
+            "this.log = {@this.log, \"read done\"};",
+            "return 0;"
+          });
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.conn != #-1;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.conn);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return {handler}.log;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: ["user_disconnected", "read done"]
       - run: "return toliteral({handler}.got);"
         as: wizard
         poll_ms: 5000

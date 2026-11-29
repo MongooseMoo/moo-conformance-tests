@@ -17,6 +17,7 @@ requires:
     - create
     - recycle
     - properties
+    - new_waif
   config: [managed_server]
 tests:
   - name: restored_suspended_frame_map_has_unnamed_builtins
@@ -116,5 +117,97 @@ tests:
             `kill_task(#0.tvb_restart_fork[2]) ! ANY';
             `recycle(#0.tvb_restart_fork[1]) ! ANY';
             delete_property(#0, "tvb_restart_fork");
+          endif
+          return 0;
+
+  - name: restored_frame_keeps_waif_caller
+    permission: wizard
+    steps:
+      - run: |
+          if ("tvb_restart_waif" in properties(#0))
+            delete_property(#0, "tvb_restart_waif");
+          endif
+          h = create($nothing);
+          c = create($nothing);
+          add_property(#0, "tvb_restart_waif", {h, c, 0, 0}, {player, "rw"});
+          add_verb(h, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(h, "tvb_sleep", {"suspend(3600);"});
+          add_verb(c, {player, "rxd", "new"}, {"this", "none", "this"});
+          set_verb_code(c, "new", {"return new_waif();"});
+          add_verb(c, {player, "rxd", ":tvb_call"}, {"this", "none", "this"});
+          set_verb_code(c, ":tvb_call", {"args[1]:tvb_sleep();"});
+          w = c:new();
+          #0.tvb_restart_waif[4] = w;
+          fork t (0)
+            w:tvb_call(h);
+          endfork
+          #0.tvb_restart_waif[3] = t;
+          return 0;
+        expect:
+          value: 0
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {h, c, t, w} = #0.tvb_restart_waif;
+          for row in (queued_tasks(1))
+            if (row[1] == t)
+              m = row[11];
+              return {typeof(m["caller"]) == WAIF, m["caller"] == w};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [1, 1]
+    cleanup:
+      - run: |
+          if ("tvb_restart_waif" in properties(#0))
+            {h, c, t, w} = #0.tvb_restart_waif;
+            `kill_task(t) ! ANY';
+            delete_property(#0, "tvb_restart_waif");
+            `recycle(h) ! ANY';
+            `recycle(c) ! ANY';
+          endif
+          return 0;
+
+  - name: restored_pending_fork_row_names_stored_verb_names
+    permission: wizard
+    steps:
+      - run: |
+          if ("tvb_restart_alias" in properties(#0))
+            delete_property(#0, "tvb_restart_alias");
+          endif
+          o = create($nothing);
+          add_property(#0, "tvb_restart_alias", {o, 0}, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_f*ork tvb_other"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_fork", {"fork t (3600)", "  x = 1;", "endfork", "#0.tvb_restart_alias[2] = t;"});
+          o:tvb_fo();
+          return 0;
+        expect:
+          value: 0
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {o, t} = #0.tvb_restart_alias;
+          for row in (queued_tasks())
+            if (row[1] == t)
+              return row[7];
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: "tvb_f*ork tvb_other"
+    cleanup:
+      - run: |
+          if ("tvb_restart_alias" in properties(#0))
+            {o, t} = #0.tvb_restart_alias;
+            `kill_task(t) ! ANY';
+            delete_property(#0, "tvb_restart_alias");
+            `recycle(o) ! ANY';
           endif
           return 0;

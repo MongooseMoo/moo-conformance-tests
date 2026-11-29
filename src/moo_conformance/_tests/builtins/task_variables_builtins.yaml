@@ -137,11 +137,13 @@ tests:
       - run: |
           o = create($nothing);
           add_property(o, "tid", 0, {player, "rw"});
+          add_property(o, "ready", 0, {player, "rw"});
           add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
           set_verb_code(o, "tvb_start", {
             "o = this;",
             "fork (0)",
             "  o.tid = task_id();",
+            "  o.ready = 1;",
             "  eval(\"suspend(3600);\");",
             "endfork"
           });
@@ -160,7 +162,7 @@ tests:
               row = r;
             endif
           endfor
-          if (row == 0 || row[7] != "Input to EVAL")
+          if (row == 0 || o.ready != 1)
             return "not suspended yet";
           endif
           m = row[11];

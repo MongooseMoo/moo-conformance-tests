@@ -21,6 +21,10 @@ tests:
       file_writeline(h, "should_fail");
     expect:
       error: E_INVARG
+    cleanup:
+      - run: |
+          `file_remove("__test_closed.txt") ! ANY';
+          return 1;
 
   - name: file_path_traversal_blocked
     permission: wizard

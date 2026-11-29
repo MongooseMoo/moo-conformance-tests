@@ -607,3 +607,38 @@ tests:
     cleanup:
       - run: 'delete_verb(player, "compiler_temps_except_helper");'
       - run: 'delete_verb(player, "compiler_temps_except_target");'
+
+  - name: two_hundred_fifty_seven_except_clauses_are_refused
+    description: >
+      The 257th except clause of a try is refused on its own `except` line,
+      whether each arm takes two lines or one.
+    permission: programmer
+    steps:
+      - verb_setup:
+          object: player
+          name: compiler_temps_except_257_target
+          args: ["this", "none", "this"]
+          code: "return 0;"
+        expect:
+          value: []
+      - verb_setup:
+          object: player
+          name: compiler_temps_except_257_helper
+          args: ["this", "none", "this"]
+          code: |
+            lines = {"try", "x = 1;"};
+            short = {"try x = 1;"};
+            for i in [1..257]
+              lines = {@lines, "except (E_TYPE)", "x = 2;"};
+              short = {@short, "except (E_TYPE) x = 2;"};
+            endfor
+            return {set_verb_code(player, "compiler_temps_except_257_target", {@lines, "endtry"}),
+                    set_verb_code(player, "compiler_temps_except_257_target", {@short, "endtry"})};
+        expect:
+          value: []
+      - run: "player:compiler_temps_except_257_helper()"
+        expect:
+          value: [["Line 515:  Too many EXCEPT clauses (max. 255)"], ["Line 258:  Too many EXCEPT clauses (max. 255)"]]
+    cleanup:
+      - run: 'delete_verb(player, "compiler_temps_except_257_helper");'
+      - run: 'delete_verb(player, "compiler_temps_except_257_target");'

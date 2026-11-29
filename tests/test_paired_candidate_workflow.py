@@ -98,6 +98,13 @@ def test_toast_core_is_read_only_reusable_and_pr_checks_are_base_owned() -> None
     )
 
 
+def test_no_workflow_job_or_step_survives_cancellation() -> None:
+    # GitHub keeps running a job whose `if` is true after cancellation, and
+    # always() is true then, so a superseded PR run would keep its Toast jobs.
+    for path in sorted(WORKFLOW_PATH.parent.glob("*.yml")):
+        assert "always()" not in path.read_text(), path.name
+
+
 def test_toast_exception_baseline_is_removed() -> None:
     assert not TOAST_EXCEPTION_BASELINE_PATH.exists()
 
@@ -186,7 +193,7 @@ def test_trusted_classifier_rejects_unadmitted_trees_before_every_lane() -> None
     evidence = steps_by_name(workflow, "classify-changes")[
         "Upload trusted change-boundary evidence"
     ]
-    assert evidence["if"] == "always()"
+    assert evidence["if"] == "${{ !cancelled() }}"
     assert "change-boundary.json" in evidence["with"]["path"]
     assert "change-boundary.log" in evidence["with"]["path"]
 
@@ -272,7 +279,7 @@ def test_push_neutral_runs_toast_after_skipped_candidate_quality_and_green_aggre
         "needs.classify-changes.result == 'success' && "
         "needs.classify-changes.outputs.mode == 'controller'"
     )
-    assert quality["if"] == "always()"
+    assert quality["if"] == "${{ !cancelled() }}"
     assert quality["needs"] == [
         "classify-changes",
         "candidate-quality",
@@ -280,7 +287,7 @@ def test_push_neutral_runs_toast_after_skipped_candidate_quality_and_green_aggre
     ]
     assert full_suite["needs"] == ["classify-changes", "quality"]
     assert full_suite["if"] == (
-        "always() && needs.classify-changes.result == 'success' && "
+        "!cancelled() && needs.classify-changes.result == 'success' && "
         "needs.quality.result == 'success'"
     )
 
@@ -289,7 +296,7 @@ def test_required_aggregates_fail_closed_over_every_staged_result() -> None:
     workflow = load_workflow(TOAST_WORKFLOW_PATH)
     quality = workflow["jobs"]["quality"]
     assert quality["name"] == "Harness, schema, duplicates, types, and lint"
-    assert quality["if"] == "always()"
+    assert quality["if"] == "${{ !cancelled() }}"
     assert quality["needs"] == [
         "classify-changes",
         "candidate-quality",
@@ -308,7 +315,7 @@ def test_required_aggregates_fail_closed_over_every_staged_result() -> None:
 
     ledger = workflow["jobs"]["execution-ledger"]
     assert ledger["name"] == "Full suite"
-    assert ledger["if"] == "always()"
+    assert ledger["if"] == "${{ !cancelled() }}"
     prerequisite = steps_by_name(workflow, "execution-ledger")[
         "Enforce prerequisite gates"
     ]["run"]
@@ -322,7 +329,7 @@ def test_base_owned_reporter_attaches_required_checks_to_verified_pr_head() -> N
     reporter = workflow["jobs"]["report-pr-head-checks"]
     assert reporter["name"] == "Report required checks on exact PR head"
     assert reporter["if"] == (
-        "always() && github.event_name == 'pull_request_target'"
+        "${{ !cancelled() && github.event_name == 'pull_request_target' }}"
     )
     assert reporter["needs"] == ["toast-suite"]
     assert reporter["permissions"] == {
@@ -414,7 +421,7 @@ def test_toast_workflow_pins_every_action() -> None:
 def test_toast_core_reports_both_gate_results_without_write_authority() -> None:
     workflow = load_workflow(TOAST_WORKFLOW_PATH)
     result = workflow["jobs"]["result"]
-    assert result["if"] == "always()"
+    assert result["if"] == "${{ !cancelled() }}"
     assert result["needs"] == ["quality", "execution-ledger"]
     assert result["permissions"] == {"contents": "none"}
     assert result["outputs"] == {
@@ -555,7 +562,7 @@ def test_each_toast_profile_stages_admission_before_complete_packaged_surface() 
 def test_toast_failed_attempt_upload_cannot_shadow_a_retry_report() -> None:
     workflow = load_workflow(TOAST_WORKFLOW_PATH)
     upload = steps_by_name(workflow, "full-suite")["Upload Toast conformance evidence"]
-    assert upload["if"] == "always()"
+    assert upload["if"] == "${{ !cancelled() }}"
     assert upload["with"]["name"] == (
         "${{ job.status == 'success' && 'toast-conformance' || "
         "format('failed-toast-conformance-attempt-{0}', github.run_attempt) }}-"
@@ -851,7 +858,7 @@ def test_workflow_has_no_legacy_case_only_failure_declaration() -> None:
 def test_verdict_uses_trusted_default_branch_controller() -> None:
     workflow = load_workflow()
     verdict = workflow["jobs"]["verdict"]
-    assert verdict["if"] == "always()"
+    assert verdict["if"] == "${{ !cancelled() }}"
     assert verdict["needs"] == ["paired"]
     checkout = steps_by_name(workflow, "verdict")["Check out trusted controller"]["with"]
     assert checkout == {

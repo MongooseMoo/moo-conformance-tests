@@ -1,0 +1,225 @@
+name: task_variables_builtins
+description: >
+  The variables map of a queued_tasks(1) row and of a task_stack(id, 1, 1)
+  frame holds every built-in variable of the frame (player, this, caller,
+  verb, args, the command variables and the type constants) with its value,
+  even when the frame's code never names it, plus each assigned local.
+requires:
+  builtins:
+    - queued_tasks
+    - task_stack
+    - suspend
+    - task_id
+    - kill_task
+    - create
+    - add_property
+    - add_verb
+    - set_verb_code
+    - mapdelete
+    - toliteral
+    - mapkeys
+    - strcmp
+    - recycle
+
+tests:
+  - name: pending_fork_map_has_unnamed_builtins
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_verb(o, {player, "rxd", "tvb_outer"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_outer", {
+            "m = this:tvb_fork(\"a\", 2);",
+            "flags = {m[\"this\"] == this, m[\"caller\"] == this, m[\"player\"] == player, {m[\"argstr\"], m[\"dobj\"], m[\"dobjstr\"], m[\"prepstr\"], m[\"iobj\"], m[\"iobjstr\"]} == {argstr, dobj, dobjstr, prepstr, iobj, iobjstr}};",
+            "for k in ({\"this\", \"caller\", \"player\", \"argstr\", \"dobj\", \"dobjstr\", \"prepstr\", \"iobj\", \"iobjstr\"})",
+            "  m = `mapdelete(m, k) ! E_RANGE => m';",
+            "endfor",
+            "return {flags, toliteral(m)};"
+          });
+          add_verb(o, {player, "rxd", "tvb_fork"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_fork", {
+            "fork (3600)",
+            "  x = 1;",
+            "endfork",
+            "result = \"not listed\";",
+            "for r in (queued_tasks(1))",
+            "  if (r[7] == \"tvb_fork\")",
+            "    result = r[11];",
+            "    kill_task(r[1]);",
+            "  endif",
+            "endfor",
+            "return result;"
+          });
+          return o;
+        capture: obj
+      - run: return {obj}:tvb_outer();
+        expect:
+          value: [[1, 1, 1, 1], '["ANON" -> 12, "args" -> {"a", 2}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_fork", "WAIF" -> 13]']
+    cleanup:
+      - run: recycle({obj})
+
+  - name: suspended_frames_map_has_unnamed_builtins
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_property(o, "ctx", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  o:tvb_sleep();",
+            "endfork"
+          });
+          add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_sleep", {"suspend(3600);"});
+          add_verb(o, {player, "rxd", "tvb_strip"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_strip", {
+            "{m, want_this, want_caller} = args;",
+            "flags = {m[\"this\"] == want_this, m[\"caller\"] == want_caller, m[\"player\"] == this.ctx[1], {m[\"argstr\"], m[\"dobj\"], m[\"dobjstr\"], m[\"prepstr\"], m[\"iobj\"], m[\"iobjstr\"]} == this.ctx[3..8]};",
+            "for k in ({\"this\", \"caller\", \"player\", \"argstr\", \"dobj\", \"dobjstr\", \"prepstr\", \"iobj\", \"iobjstr\"})",
+            "  m = `mapdelete(m, k) ! E_RANGE => m';",
+            "endfor",
+            "return {flags, toliteral(m)};"
+          });
+          return o;
+        capture: obj
+      - run: |
+          {obj}.ctx = {player, this, argstr, dobj, dobjstr, prepstr, iobj, iobjstr};
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          row = 0;
+          for r in (queued_tasks(1))
+            if (r[1] == o.tid)
+              row = r;
+            endif
+          endfor
+          if (row == 0 || row[7] != "tvb_sleep")
+            return "not suspended yet";
+          endif
+          sm = fm = 0;
+          for frame in (task_stack(o.tid, 1, 1))
+            if (frame[2] == "tvb_sleep")
+              sm = frame[7];
+            elseif (frame[2] == "tvb_start")
+              fm = frame[7];
+            endif
+          endfor
+          if (sm == 0 || fm == 0)
+            return {"task_stack frames", sm, fm};
+          endif
+          return {o:tvb_strip(row[11], o, o), o:tvb_strip(sm, o, o), `fm["o"] == o ! E_RANGE => 0', o:tvb_strip(`mapdelete(fm, "o") ! E_RANGE => fm', o, o.ctx[2])};
+        expect:
+          value:
+            - [[1, 1, 1, 1], '["ANON" -> 12, "args" -> {}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_sleep", "WAIF" -> 13]']
+            - [[1, 1, 1, 1], '["ANON" -> 12, "args" -> {}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_sleep", "WAIF" -> 13]']
+            - 1
+            - [[1, 1, 1, 1], '["ANON" -> 12, "args" -> {}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_start", "WAIF" -> 13]']
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});
+
+  - name: suspended_eval_frame_map_has_unnamed_builtins
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  eval(\"suspend(3600);\");",
+            "endfork"
+          });
+          return o;
+        capture: obj
+      - run: |
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          row = 0;
+          for r in (queued_tasks(1))
+            if (r[1] == o.tid)
+              row = r;
+            endif
+          endfor
+          if (row == 0 || row[7] != "Input to EVAL")
+            return "not suspended yet";
+          endif
+          m = row[11];
+          flags = {m["this"] == #-1, m["caller"] == o, m["player"] == player};
+          for k in ({"this", "caller", "player"})
+            m = `mapdelete(m, k) ! E_RANGE => m';
+          endfor
+          return {flags, toliteral(m)};
+        expect:
+          value: [[1, 1, 1], '["ANON" -> 12, "args" -> {}, "argstr" -> "", "BOOL" -> 14, "dobj" -> #-1, "dobjstr" -> "", "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "iobj" -> #-1, "iobjstr" -> "", "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "prepstr" -> "", "STR" -> 2, "true" -> true, "verb" -> "", "WAIF" -> 13]']
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});
+
+  - name: builtin_named_in_other_case_keeps_builtin_spelling
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  o:tvb_sleep();",
+            "endfork"
+          });
+          add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_sleep", {"Verb = PLAYER;", "suspend(3600);"});
+          return o;
+        capture: obj
+      - run: |
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          row = 0;
+          for r in (queued_tasks(1))
+            if (r[1] == o.tid)
+              row = r;
+            endif
+          endfor
+          if (row == 0 || row[7] != "tvb_sleep")
+            return "not suspended yet";
+          endif
+          spelled = {};
+          for k in (mapkeys(row[11]))
+            for want in ({"verb", "Verb", "player", "PLAYER"})
+              if (strcmp(k, want) == 0)
+                spelled = {@spelled, {k, row[11][k] == player}};
+              endif
+            endfor
+          endfor
+          return spelled;
+        expect:
+          value: [["player", 1], ["verb", 1]]
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});

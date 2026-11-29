@@ -1,0 +1,120 @@
+name: task_variables_builtins_checkpoint_restart
+description: >
+  A suspended task restored from a checkpoint keeps every built-in variable of
+  its frame in its queued_tasks(1) variables map, including those its code
+  never names.
+requires:
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - add_property
+    - delete_property
+    - add_verb
+    - set_verb_code
+    - mapdelete
+    - toliteral
+    - create
+    - recycle
+    - properties
+  config: [managed_server]
+tests:
+  - name: restored_suspended_frame_map_has_unnamed_builtins
+    permission: wizard
+    steps:
+      - run: |
+          if ("tvb_restart" in properties(#0))
+            delete_property(#0, "tvb_restart");
+          endif
+          o = create($nothing);
+          add_property(#0, "tvb_restart", {o, 0}, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_sleep", {"suspend(3600);"});
+          fork t (0)
+            o:tvb_sleep();
+          endfork
+          #0.tvb_restart[2] = t;
+          return 0;
+        expect:
+          value: 0
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {o, t} = #0.tvb_restart;
+          for row in (queued_tasks(1))
+            if (row[1] == t)
+              m = row[11];
+              flags = {m["this"] == o, typeof(m["caller"]) == OBJ, typeof(m["player"]) == OBJ};
+              for k in ({"this", "caller", "player", "argstr", "dobj", "dobjstr", "prepstr", "iobj", "iobjstr"})
+                m = `mapdelete(m, k) ! E_RANGE => m';
+              endfor
+              return {flags, toliteral(m)};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [[1, 1, 1], '["ANON" -> 12, "args" -> {}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_sleep", "WAIF" -> 13]']
+    cleanup:
+      - run: |
+          if ("tvb_restart" in properties(#0))
+            `kill_task(#0.tvb_restart[2]) ! ANY';
+            `recycle(#0.tvb_restart[1]) ! ANY';
+            delete_property(#0, "tvb_restart");
+          endif
+          return 0;
+
+  - name: restored_pending_fork_map_has_unnamed_builtins
+    permission: wizard
+    steps:
+      - run: |
+          if ("tvb_restart_fork" in properties(#0))
+            delete_property(#0, "tvb_restart_fork");
+          endif
+          o = create($nothing);
+          add_property(#0, "tvb_restart_fork", {o, 0}, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_pfork"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_pfork", {
+            "fork (3600)",
+            "  x = 1;",
+            "endfork",
+            "for r in (queued_tasks())",
+            "  if (r[7] == \"tvb_pfork\")",
+            "    #0.tvb_restart_fork[2] = r[1];",
+            "  endif",
+            "endfor"
+          });
+          o:tvb_pfork("a", 2);
+          return #0.tvb_restart_fork[2] > 0;
+        expect:
+          value: 1
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {o, t} = #0.tvb_restart_fork;
+          for row in (queued_tasks(1))
+            if (row[1] == t)
+              m = row[11];
+              flags = {m["this"] == o, typeof(m["player"]) == OBJ};
+              for k in ({"this", "caller", "player", "argstr", "dobj", "dobjstr", "prepstr", "iobj", "iobjstr"})
+                m = `mapdelete(m, k) ! E_RANGE => m';
+              endfor
+              return {flags, toliteral(m)};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [[1, 1], '["ANON" -> 12, "args" -> {"a", 2}, "BOOL" -> 14, "ERR" -> 3, "false" -> false, "FLOAT" -> 9, "INT" -> 0, "LIST" -> 4, "MAP" -> 10, "NUM" -> 0, "OBJ" -> 1, "STR" -> 2, "true" -> true, "verb" -> "tvb_pfork", "WAIF" -> 13]']
+    cleanup:
+      - run: |
+          if ("tvb_restart_fork" in properties(#0))
+            `kill_task(#0.tvb_restart_fork[2]) ! ANY';
+            `recycle(#0.tvb_restart_fork[1]) ! ANY';
+            delete_property(#0, "tvb_restart_fork");
+          endif
+          return 0;

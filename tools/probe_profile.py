@@ -86,7 +86,9 @@ def builtin_ranges(signatures) -> dict[str, list[int]]:
 
 def probe_outbound_network(transport: SocketTransport) -> tuple[object, bool]:
     for separator in (".", "/"):
-        result = transport.execute(f'; return server_version("options{separator}OUTBOUND_NETWORK");')
+        result = transport.execute(
+            f'; return server_version("options{separator}OUTBOUND_NETWORK");'
+        )
         if not result.success:
             if result.error == MooError.E_INVARG:
                 continue
@@ -135,7 +137,9 @@ def main() -> int:
         outbound_setting, outbound = probe_outbound_network(transport)
         only_32_bits = None
         for separator in ("/", "."):
-            result = transport.execute(f'; return server_version("options{separator}ONLY_32_BITS");')
+            result = transport.execute(
+                f'; return server_version("options{separator}ONLY_32_BITS");'
+            )
             if result.success:
                 only_32_bits = result.value
                 break

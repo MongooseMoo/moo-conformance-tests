@@ -318,7 +318,9 @@ def test_admission_probes_live_capabilities_with_a_selection_profile(
     assert probes["admission::option.PROMOTE_NUMBERS"]["value"] is False
     assert any('eval("return [1 -> 2];")' in code for code in executed)
     assert any("open_network_connection()" in code for code in executed) is legacy
-    assert any("open_network_connection(\"localhost\"," in code for code in executed) is (not legacy)
+    assert any(
+        "open_network_connection(\"localhost\"," in code for code in executed
+    ) is (not legacy)
     assert any("unlisten(0);" in code for code in executed) is (not legacy)
     listener = probes["admission::feature.connectable_listener_port"]
     if isinstance(legacy_outbound, MooError):

@@ -350,3 +350,53 @@ tests:
           recycle(h.cls);
           recycle(h.par);
           recycle(h);
+
+  # Toast clears a variable at its last read before a store of it or the end
+  # of the program (code_gen.cc BYTECODE_REDUCE_REF, OP_PUSH_CLEAR), and the
+  # cleared variable is not in the map; a variable stored and never read again
+  # stays.
+  - name: variable_read_for_the_last_time_is_left_out
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_property(o, "ready", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_sleep"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_sleep", {"y = 1;", "x = y;", "z = player;", "suspend(3600);"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  o.ready = 1;",
+            "  o:tvb_sleep();",
+            "  o.tid = 0;",
+            "endfork"
+          });
+          return o;
+        capture: obj
+      - run: |
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          if (o.ready != 1)
+            return "not suspended yet";
+          endif
+          for r in (queued_tasks(1))
+            if (r[1] == o.tid)
+              m = r[11];
+              return {maphaskey(m, "y"), maphaskey(m, "x"), maphaskey(m, "z"), maphaskey(m, "player"), maphaskey(m, "this")};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [0, 1, 1, 0, 1]
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});

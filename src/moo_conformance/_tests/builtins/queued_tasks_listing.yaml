@@ -1,0 +1,103 @@
+name: queued_tasks_listing
+description: >
+  queued_tasks() lists forked, suspended and reading tasks only. Input lines
+  another connection has typed are not tasks until they run, so they are never
+  listed; every listed row's variables are its activation's bound variables.
+requires:
+  builtins: [queued_tasks, suspend, kill_task, create, add_property, recycle, maphaskey]
+
+tests:
+  - name: other_connection_input_is_never_listed
+    permission: wizard
+    steps:
+      - run: |
+          holder = create($nothing);
+          add_property(holder, "done", 0, {player, "rw"});
+          add_property(holder, "finished", 0, {player, "rw"});
+          add_property(holder, "bad", {}, {player, "rw"});
+          return holder;
+        capture: holder
+      - new_connection:
+          capture: worker
+      - send:
+          connection: worker
+          text: "connect Wizard"
+      - run: |
+          fork (0)
+            bad = {};
+            rounds = 0;
+            while (!{holder}.done && rounds < 20000)
+              rounds = rounds + 1;
+              for t in (queued_tasks(1))
+                if (length(t) < 11 || t[11] == [])
+                  if (length(bad) < 3)
+                    bad = {@bad, t};
+                  endif
+                endif
+              endfor
+              suspend(0);
+            endwhile
+            {holder}.bad = bad;
+            {holder}.finished = 1;
+          endfork
+          return 0;
+        expect:
+          value: 0
+      - send_bytes:
+          connection: worker
+          hex: "3b20310d0a"
+          repeat: 3000
+      - send:
+          connection: worker
+          text: "; {holder}.done = 1;"
+      - run: |
+          return {holder}.finished ? {holder}.bad | "waiting";
+        expect:
+          value: []
+        poll_ms: 60000
+    cleanup:
+      - run: |
+          {holder}.done = 1;
+          recycle({holder});
+
+  - name: pending_fork_omits_unassigned_locals
+    permission: wizard
+    statement: |
+      if (0)
+        never = 1;
+      endif
+      assigned = 2;
+      fork t (3600)
+      endfork
+      result = "not listed";
+      for row in (queued_tasks(1))
+        if (row[1] == t)
+          result = {maphaskey(row[11], "never"), row[11]["assigned"]};
+        endif
+      endfor
+      kill_task(t);
+      return result;
+    expect:
+      value: [0, 2]
+
+  - name: suspended_task_omits_unassigned_locals
+    permission: wizard
+    statement: |
+      fork t (0)
+        if (0)
+          never = 1;
+        endif
+        assigned = 2;
+        suspend(3600);
+      endfork
+      suspend(0);
+      result = "not listed";
+      for row in (queued_tasks(1))
+        if (row[1] == t)
+          result = {maphaskey(row[11], "never"), row[11]["assigned"]};
+        endif
+      endfor
+      kill_task(t);
+      return result;
+    expect:
+      value: [0, 2]

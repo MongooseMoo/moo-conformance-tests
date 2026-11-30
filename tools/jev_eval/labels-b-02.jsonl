@@ -1,0 +1,50 @@
+{"case": "builtins/json.yaml::parse_json_large_to_float", "needs": [], "evidence": {}}
+{"case": "builtins/sqlite_thread_mode.yaml::sqlite_execute_missing_table_returns_sqlite_error_message", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::shift_right_overflow_64bit", "needs": ["bitwise_operators", "64bit"], "evidence": {"bitwise_operators": "0 >> 65", "64bit": "skip_if: not feature.64bit"}}
+{"case": "builtins/math_func_float_errors.yaml::mathfunc_acosh_one_and_half", "needs": [], "evidence": {}}
+{"case": "features/steps_basic.yaml::skip_if_has_64bit_feature", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::shift_roundtrip_31_32bit", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "(-2147483648 >> 31) << 31"}}
+{"case": "language/integer_literal_overflow.yaml::literal_1e19_wraps", "needs": ["64bit"], "evidence": {"64bit": "value: -8446744073709551616"}}
+{"case": "builtins/sqlite.yaml::sqlite_open_same_file_twice_raises_with_existing_handle", "needs": [], "evidence": {}}
+{"case": "builtins/math_func_float_errors.yaml::mathfunc_cosh_finite_below_overflow_threshold", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::shift_roundtrip_1_64bit", "needs": ["bitwise_operators", "64bit"], "evidence": {"bitwise_operators": "(-9223372036854775807 >> 1) << 1", "64bit": "value: -9223372036854775808"}}
+{"case": "server/startup_unknown_builtin_load.yaml::verb_code_shows_the_call_function_form", "needs": [], "evidence": {}}
+{"case": "server/startup_repair_anon7.yaml::cross_vm_cycle_remains_owned_by_two_suspended_tasks", "needs": ["anonymous", "toast_db_format"], "evidence": {"anonymous": "contains: cross-vm recycle called on A", "toast_db_format": "contains: 0 values pending finalization"}}
+{"case": "fixture_provenance/pending_waif_recycle_shutdown.yaml::recycle_recipe_output_matches_checked_in_fixture_bytes", "needs": ["waifs", "toast_db_format"], "evidence": {"waifs": "suite_server_db: RecipePendingWaifRecycleShutdown.db", "toast_db_format": "equals_file: PendingWaifRecycleShutdown.db"}}
+{"case": "server/startup_repair_broken3.yaml::cycle_repair_is_reported", "needs": ["toast_db_format"], "evidence": {"toast_db_format": "suite_server_db: Broken3.db"}}
+{"case": "server/startup_propdef_trailing_cr.yaml::name_keeps_trailing_carriage_return_across_checkpoints", "needs": [], "evidence": {}}
+{"case": "server/signals_user_hooks.yaml::hook_{signal}_{label}_suppresses_default", "needs": [], "evidence": {}}
+{"case": "server/startup_panic_live_waif_anon_roots.yaml::panic_dump_preserves_live_task_roots_without_pending_root_promotion", "needs": ["waifs", "anonymous", "toast_db_format"], "evidence": {"waifs": "waif_class: 9", "anonymous": "anonymous_object: 10", "toast_db_format": "contains: 0 values pending finalization"}}
+{"case": "server/startup_pending_waif_nested_topology.yaml::nested_waif_is_not_promoted_to_a_second_top_level_pending_root", "needs": ["waifs", "toast_db_format"], "evidence": {"waifs": "nested_waif_is_not_promoted_to_a_second_top_level_pending_root", "toast_db_format": "contains: 1 values pending finalization"}}
+{"case": "server/toastcore_interactive_lifecycle.yaml::toastcore_inventory_dispatches", "needs": ["toast_db_format"], "evidence": {"toast_db_format": "suite_server_db: toastcore/toastcore.db"}}
+{"case": "server/toastcore_interactive_lifecycle.yaml::toastcore_wizard_starts_in_first_room", "needs": ["toast_db_format"], "evidence": {"toast_db_format": "suite_server_db: toastcore/toastcore.db"}}
+{"case": "builtins/server_admin.yaml::db_disk_size_returns_int", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_valid_third_{parent_kind}", "needs": ["anonymous", "multiple_inheritance"], "evidence": {"anonymous": "create({parent_expr}, {}, 1)", "multiple_inheritance": "'{#999999}'"}}
+{"case": "language/index_and_range.yaml::float_dollar_assign_error", "needs": [], "evidence": {}}
+{"case": "builtins/server_admin.yaml::buffered_output_length_invalid_player", "needs": [], "evidence": {}}
+{"case": "audit/divergence_introspection_runtime.yaml::function_info_url_decode_signature", "needs": [], "evidence": {}}
+{"case": "command/parser.yaml::failed_dobj_match_is_minus_3", "needs": [], "evidence": {}}
+{"case": "builtins/properties.yaml::is_clear_property_wizard_bypasses_read", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_catch_expression", "needs": [], "evidence": {}}
+{"case": "server/max_line_bytes.yaml::telnet_subnegotiation_at_limit_closes_connection", "needs": [], "evidence": {}}
+{"case": "generated_builtins/delete_property.yaml::delete_property_too_few_args", "needs": [], "evidence": {}}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_receiver_with_own_verbs_rename_later_verb_to_collision", "needs": [], "evidence": {}}
+{"case": "language/map_range_bound_order.yaml::map_range_read_from_float_mixed_to", "needs": ["maps", "booleans"], "evidence": {"maps": "m = [\"q\" -> 0];", "booleans": "`m[1.5..true] ! ANY'"}}
+{"case": "builtins/renumber_anonymous_identity.yaml::renumber_skips_live_anonymous_object", "needs": ["anonymous"], "evidence": {"anonymous": "a = create($nothing, 1);"}}
+{"case": "basic/types.yaml::toint_negative_float_truncates", "needs": [], "evidence": {}}
+{"case": "language/index_and_range.yaml::caret_string_first_plus_one", "needs": ["index_extensions"], "evidence": {"index_extensions": "\"foobar\"[^ + 1]"}}
+{"case": "generated_builtins/idle_seconds.yaml::idle_seconds_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/objects.yaml::recycle_clears_location_single", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_args_call_shapes.yaml::set_verb_args_rejects_non_mutating_shape_{object_kind}_{desc_kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "objects/semantic_property_collection_updates.yaml::explicit_inherited_slot_map_nested_list", "needs": ["maps"], "evidence": {"maps": "add_property(p,\"x\",[\"a\" -> {1,2}],{player,\"rw\"})"}}
+{"case": "language/looping.yaml::for_loop_three_variables", "needs": [], "evidence": {}}
+{"case": "builtins/url_curl.yaml::url_decode_nul_truncates_string", "needs": [], "evidence": {}}
+{"case": "builtins/url_curl.yaml::curl_header_flag_accepts_any_truthy_value", "needs": ["maps"], "evidence": {"maps": "typeof(result) == MAP"}}
+{"case": "builtins/server_admin.yaml::connection_option_keep_alive_map_roundtrip", "needs": ["maps"], "evidence": {"maps": "[\"enabled\" -> 1, \"idle\" -> 1, \"interval\" -> 1, \"count\" -> 1]"}}
+{"case": "builtins/verbs.yaml::respond_to_returns_false_if_verb_not_callable", "needs": [], "evidence": {}}
+{"case": "builtins/verbs.yaml::verb_info_recycled_object", "needs": [], "evidence": {}}
+{"case": "builtins/verbs.yaml::verbs_basic", "needs": [], "evidence": {}}
+{"case": "builtins/gc.yaml::object_pointing_to_map_cycle", "needs": ["maps", "anonymous"], "evidence": {"maps": "x.next = [1 -> x];", "anonymous": "o = create(c, 1);"}}
+{"case": "builtins/object_hierarchy.yaml::recycled_objects_too_many_args", "needs": [], "evidence": {}}
+{"case": "generated_builtins/move.yaml::move_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/objects.yaml::create_list_invalid_ambiguous", "needs": [], "evidence": {}}

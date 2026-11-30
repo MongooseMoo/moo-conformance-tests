@@ -1,0 +1,10 @@
+[
+  {
+    "case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only",
+    "feature": "multiple_inheritance",
+    "reader_a": false,
+    "reader_b": true,
+    "evidence": "proto = create({base});",
+    "jev": 0.07
+  }
+]

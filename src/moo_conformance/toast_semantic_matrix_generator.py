@@ -67,6 +67,14 @@ VALUES = (
 )
 VALUE_BY_NAME = {value.name: value for value in VALUES}
 
+# Features (moo_conformance/features.yaml) a row needs because of its values.
+FEATURE_BY_KIND = {"map": "maps", "bool": "booleans"}
+
+
+def row_requires(*values: Value) -> dict[str, Any]:
+    features = sorted({FEATURE_BY_KIND[v.kind] for v in values if v.kind in FEATURE_BY_KIND})
+    return {"requires": features} if features else {}
+
 
 CONTAINERS = (
     ("empty", ()),
@@ -204,12 +212,15 @@ def string_rindex(source: str, needle: str, case_sensitive: bool, offset: int) -
     return found + 1 if found >= 0 else 0
 
 
-def render_rows(rows: list[dict[str, Any]]) -> str:
+def render_rows(rows: list[dict[str, Any]], *, annotate_features: bool) -> str:
     lines: list[str] = []
     for row in rows:
         lines.append(f"        - case: {scalar(row['case'])}")
         for key, value in row.items():
-            if key != "case":
+            if key == "requires":
+                if annotate_features:
+                    lines.append(f"          requires: {{features: [{', '.join(value)}]}}")
+            elif key != "case":
                 lines.append(f"          {key}: {scalar(value)}")
     return "\n".join(lines)
 
@@ -232,7 +243,7 @@ def header(name: str, description: str, builtins: tuple[str, ...]) -> list[str]:
     return lines
 
 
-def render_equality() -> tuple[str, int]:
+def render_equality(*, annotate_features: bool) -> tuple[str, int]:
     rows = []
     for left, right in unordered_pairs(VALUES):
         rows.append(
@@ -241,6 +252,7 @@ def render_equality() -> tuple[str, int]:
                 "lhs": left.expr,
                 "rhs": right.expr,
                 "expected": equality_expected(left, right),
+                **row_requires(left, right),
             }
         )
     lines = header(
@@ -253,7 +265,7 @@ def render_equality() -> tuple[str, int]:
             "  - name: equality_{case}",
             "    table:",
             "      rows:",
-            render_rows(rows),
+            render_rows(rows, annotate_features=annotate_features),
             "    code: >-",
             "      {{lhs} == {rhs}, {lhs} != {rhs}, {rhs} == {lhs},",
             "       equal({lhs}, {rhs}), equal({rhs}, {lhs})}",
@@ -264,7 +276,7 @@ def render_equality() -> tuple[str, int]:
     return "\n".join(lines) + "\n", len(rows)
 
 
-def render_relational() -> tuple[str, int]:
+def render_relational(*, annotate_features: bool) -> tuple[str, int]:
     rows = []
     for left, right in unordered_pairs(VALUES):
         rows.append(
@@ -273,6 +285,7 @@ def render_relational() -> tuple[str, int]:
                 "lhs": left.expr,
                 "rhs": right.expr,
                 "expected": relational_expected(left, right),
+                **row_requires(left, right),
             }
         )
     lines = header(
@@ -285,7 +298,7 @@ def render_relational() -> tuple[str, int]:
             "  - name: relational_{case}",
             "    table:",
             "      rows:",
-            render_rows(rows),
+            render_rows(rows, annotate_features=annotate_features),
             "    code: >-",
             "      {`{lhs} < {rhs} ! ANY', `{lhs} <= {rhs} ! ANY',",
             "       `{lhs} > {rhs} ! ANY', `{lhs} >= {rhs} ! ANY',",
@@ -298,7 +311,7 @@ def render_relational() -> tuple[str, int]:
     return "\n".join(lines) + "\n", len(rows)
 
 
-def render_membership() -> tuple[str, int]:
+def render_membership(*, annotate_features: bool) -> tuple[str, int]:
     rows = []
     for container_name, member_names in CONTAINERS:
         members = tuple(VALUE_BY_NAME[name] for name in member_names)
@@ -312,19 +325,21 @@ def render_membership() -> tuple[str, int]:
                     "probe": probe.expr,
                     "container": container_expr,
                     "expected": [ci_position, cs_position, ci_position],
+                    **row_requires(probe, *members),
                 }
             )
     lines = header(
         "toast_membership_matrix",
         "First-position, type-boundary, recursive, and case-mode membership contracts.",
-        ("is_member",),
+        # is_member/3: the case-mode argument is ToastStunt's; LambdaMOO's takes two.
+        ("is_member", "is_member/3") if annotate_features else ("is_member",),
     )
     lines.extend(
         [
             "  - name: membership_{case}",
             "    table:",
             "      rows:",
-            render_rows(rows),
+            render_rows(rows, annotate_features=annotate_features),
             "    code: >-",
             "      {{probe} in {container}, is_member({probe}, {container}),",
             "       is_member({probe}, {container}, 0)}",
@@ -335,7 +350,7 @@ def render_membership() -> tuple[str, int]:
     return "\n".join(lines) + "\n", len(rows)
 
 
-def render_string_offsets() -> tuple[str, int]:
+def render_string_offsets(*, annotate_features: bool) -> tuple[str, int]:
     rows = []
     for pair_name, source, needle in STRING_PAIRS:
         length = len(source)
@@ -367,14 +382,15 @@ def render_string_offsets() -> tuple[str, int]:
     lines = header(
         "toast_string_search_offset_matrix",
         "Source-derived index/rindex case and asymmetric offset contracts.",
-        ("index", "rindex"),
+        # The fourth (offset) argument is ToastStunt's; LambdaMOO's index/rindex take three.
+        ("index", "index/4", "rindex", "rindex/4") if annotate_features else ("index", "rindex"),
     )
     lines.extend(
         [
             "  - name: string_search_{case}",
             "    table:",
             "      rows:",
-            render_rows(rows),
+            render_rows(rows, annotate_features=annotate_features),
             '    code: "{expr}"',
             "    expect:",
             '      value: "{expected}"',
@@ -383,13 +399,19 @@ def render_string_offsets() -> tuple[str, int]:
     return "\n".join(lines) + "\n", len(rows)
 
 
-def build_outputs() -> tuple[dict[Path, str], dict[str, int]]:
+def build_outputs(*, annotate_features: bool = False) -> tuple[dict[Path, str], dict[str, int]]:
     rendered = {
-        TEST_ROOT / "language" / "toast_equality_matrix.yaml": render_equality(),
-        TEST_ROOT / "language" / "toast_relational_matrix.yaml": render_relational(),
-        TEST_ROOT / "language" / "toast_membership_matrix.yaml": render_membership(),
-        TEST_ROOT / "builtins" / "toast_string_search_offset_matrix.yaml": (
-            render_string_offsets()
+        TEST_ROOT / "language" / "toast_equality_matrix.yaml": render_equality(
+            annotate_features=annotate_features
+        ),
+        TEST_ROOT / "language" / "toast_relational_matrix.yaml": render_relational(
+            annotate_features=annotate_features
+        ),
+        TEST_ROOT / "language" / "toast_membership_matrix.yaml": render_membership(
+            annotate_features=annotate_features
+        ),
+        TEST_ROOT / "builtins" / "toast_string_search_offset_matrix.yaml": render_string_offsets(
+            annotate_features=annotate_features
         ),
     }
     counts = {path.name: count for path, (_, count) in rendered.items()}
@@ -405,8 +427,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="fail if checked-in generated YAML differs",
     )
+    parser.add_argument(
+        "--annotate-features",
+        action="store_true",
+        help="include feature and builtin arity requirements in the generated YAML",
+    )
     args = parser.parse_args(argv)
-    outputs, counts = build_outputs()
+    outputs, counts = build_outputs(annotate_features=args.annotate_features)
     stale: list[str] = []
     for path, expected in outputs.items():
         if args.check:

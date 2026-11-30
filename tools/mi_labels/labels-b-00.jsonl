@@ -1,0 +1,63 @@
+{"case": "audit/command_parser_toast_oracle.yaml::audit_inherited_command_caller_is_player", "needs": false, "evidence": "create({old_parent}); chparent(player, {ancestor}) - captured single objects"}
+{"case": "audit/command_parser_toast_oracle.yaml::audit_deep_inherited_command_caller_is_player", "needs": false, "evidence": "create({defining_ancestor}); chparent(player, {middle_ancestor}) - captured single objects"}
+{"case": "audit/command_parser_toast_oracle.yaml::audit_inherited_command_pass_preserves_player_caller", "needs": false, "evidence": "create({pass_gap}); chparent(player, {command_definer}) - captured single objects"}
+{"case": "audit/divergence_builtin_edges.yaml::chparent_invalid_object_is_invarg", "needs": false, "evidence": "chparent(#999999, #1) expects E_INVARG"}
+{"case": "audit/divergence_builtin_edges.yaml::parents_invalid_object_is_invarg", "needs": true, "evidence": "parents(#999999) expects E_INVARG"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparent_to_descendant_is_recmove", "needs": false, "evidence": "b = create(a); chparent(a, b) expects E_RECMOVE"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparents_duplicate_parents_is_invarg", "needs": true, "evidence": "chparents(o, {p, p}) expects E_INVARG"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparents_empty_list_allowed", "needs": true, "evidence": "r = chparents(o, {}); ps = parents(o)"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparents_conflicting_property_definitions_is_invarg", "needs": true, "evidence": "chparents(o, {p1, p2}) expects E_INVARG"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparent_preserves_clear_property_inheritance", "needs": false, "evidence": "o = create(p1); chparent(o, p2)"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparent_keeps_explicit_child_value", "needs": false, "evidence": "o = create(p1); chparent(o, p2)"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::multi_parent_verb_lookup_prefers_first_parent", "needs": true, "evidence": "o = create({p1, p2})"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::multi_parent_property_lookup_prefers_first_parent", "needs": true, "evidence": "o = create({p1, p2})"}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::pass_follows_definer_parents_not_this_parent_list", "needs": true, "evidence": "o = create({p1, p2})"}
+{"case": "audit/divergence_waif_statement_semantics.yaml::waif_parents_is_invarg", "needs": true, "evidence": "return parents(w); expects E_INVARG"}
+{"case": "audit/gap_followups_toast_oracle.yaml::audit_chparent_nonwizard_requires_fertile_parent", "needs": false, "evidence": "chparent({child}, {parent_obj}) expects E_PERM - captured single objects"}
+{"case": "audit/verb_dispatch_toast_oracle.yaml::audit_diamond_inheritance_resolution", "needs": true, "evidence": "child = create({left, right})"}
+{"case": "audit/verb_dispatch_toast_oracle.yaml::audit_pass_parent_search_order", "needs": true, "evidence": "child = create({left, right})"}
+{"case": "builtins/chparent_recycled_committed_parent_toast_oracle.yaml::chparent_to_parent_recycled_this_task_after_earlier_commit", "needs": true, "evidence": "`chparents({child}, {{parent}}) ! ANY' expects E_INVARG"}
+{"case": "builtins/create.yaml::first_arg_rejects_list_of_integers", "needs": false, "evidence": "create({1}) expects E_TYPE"}
+{"case": "builtins/create.yaml::first_arg_accepts_list_of_objects", "needs": true, "evidence": "create({#1, #2, #3}) expects type obj"}
+{"case": "builtins/create.yaml::wizard_can_set_fertile_flag", "needs": false, "evidence": "x = create($nothing); chparent(x, #1)"}
+{"case": "builtins/create.yaml::wizard_can_set_anonymous_flag", "needs": false, "evidence": "x = create($nothing); chparent(x, #1)"}
+{"case": "builtins/create.yaml::duplicate_parents_not_allowed_objects", "needs": true, "evidence": "create({$object, $object}, 0) expects E_INVARG (single-parent server gives E_TYPE for a list)"}
+{"case": "builtins/create.yaml::duplicate_parents_not_allowed_anonymous", "needs": true, "evidence": "create({$anonymous, $anonymous}, 1) expects E_INVARG (single-parent server gives E_TYPE for a list)"}
+{"case": "builtins/create.yaml::anonymous_object_in_parent_list_is_not_a_parent", "needs": false, "evidence": "create({a}, 1) expects E_TYPE"}
+{"case": "builtins/create.yaml::parents_cannot_have_same_property_name", "needs": true, "evidence": "create({a, b}, 0) expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_one_arg_parent_type_{kind}", "needs": true, "evidence": "row list '{#999999}' expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_non_parent_{parent_kind}_{arg_kind}", "needs": false, "evidence": "no list parent rows; all expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_valid_arg_{parent_kind}_{arg_kind}", "needs": true, "evidence": "list '{#999999}' rows expect E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}", "needs": false, "evidence": "no list parent rows; all expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_valid_third_{parent_kind}", "needs": true, "evidence": "create({#999999}, 1, {}) expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_valid_third_{parent_kind}", "needs": true, "evidence": "create({#999999}, {}, 1) expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_bad_third_{parent_kind}_{arg3_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}", "needs": true, "evidence": "create({#999999}, #0, ...) expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}", "needs": false, "evidence": "no list parent rows; all expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_int_second_{parent_kind}_{arg3_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_list_second_{parent_kind}_{arg3_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_bad_fourth_{parent_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_int_third_valid_fourth_{parent_kind}", "needs": true, "evidence": "create({#999999}, #0, 1, {}) expects E_INVARG"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_list_third_bad_fourth_{parent_kind}_{arg4_kind}", "needs": false, "evidence": "list '{#999999}' rows expect E_TYPE"}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_list_third_valid_fourth_{parent_kind}", "needs": true, "evidence": "create({#999999}, #0, {}, 1) expects E_INVARG"}
+{"case": "builtins/delete_property_descendants.yaml::delete_property_removes_committed_child_override", "needs": false, "evidence": "create({parent}) - captured single object"}
+{"case": "builtins/gc.yaml::gc_recycle_hook_created_anonymous_survives_current_sweep", "needs": false, "evidence": "orphan = create({anon_class}, 1) - captured single object"}
+{"case": "builtins/gc.yaml::parent_relationships_no_leak", "needs": true, "evidence": "a = create({}); m = create({a, b, c}, 1)"}
+{"case": "builtins/miscellaneous.yaml::isa_return_object_uses_first_matching_list_parent", "needs": true, "evidence": "d = create({a, b})"}
+{"case": "builtins/objects.yaml::create_multiple_inheritance", "needs": true, "evidence": "i = create({b, c}); parents(i) == {b, c}"}
+{"case": "builtins/objects.yaml::create_list_type_error_string", "needs": false, "evidence": "create({\"1\"}) expects E_TYPE"}
+{"case": "builtins/objects.yaml::create_list_invalid_ambiguous", "needs": false, "evidence": "create({-3}) expects E_TYPE"}
+{"case": "builtins/objects.yaml::create_list_invalid_failed_match", "needs": false, "evidence": "create({-4}) expects E_TYPE"}
+{"case": "builtins/objects.yaml::create_duplicate_property_error", "needs": true, "evidence": "return create({a, b}); expects E_INVARG"}
+{"case": "builtins/objects.yaml::create_duplicate_parents_error", "needs": true, "evidence": "return create({a, a}); expects E_INVARG"}
+{"case": "builtins/objects.yaml::chparent_single_inheritance", "needs": false, "evidence": "chparent(a, b); parent(a) == b"}
+{"case": "builtins/objects.yaml::children_after_chparent", "needs": false, "evidence": "chparent(a, b); children(b) == {a}"}
+{"case": "builtins/objects.yaml::chparent_reparent", "needs": false, "evidence": "chparent(a, c); children(c) == {b, a}"}
+{"case": "builtins/objects.yaml::chparent_anonymous_not_added_to_parent_children", "needs": false, "evidence": "a = create(p, 1); chparent(a, q)"}
+{"case": "builtins/objects.yaml::ancestors_basic", "needs": true, "evidence": "chparents(a, {b, c})"}

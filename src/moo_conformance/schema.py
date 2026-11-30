@@ -157,6 +157,7 @@ from .conditions import (
     parse_min_version,
     parse_skip_conditions,
 )
+from .features import check_feature_names
 
 SUITE_FIELDS = frozenset({
     "name", "description", "version", "skip", "server_db", "requires", "setup",
@@ -167,8 +168,9 @@ SETUP_TEARDOWN_FIELDS = frozenset({"permission", "code"})
 TEST_FIELDS = frozenset({
     "name", "description", "skip", "skip_if", "permission", "setup", "teardown",
     "code", "statement", "verb", "steps", "args", "argstr", "expect", "cleanup",
-    "timeout_ms", "provides", "assumes", "table",
+    "timeout_ms", "provides", "assumes", "table", "requires",
 })
+TEST_REQUIREMENTS_FIELDS = frozenset({"builtins", "features"})
 EXPECTATION_FIELDS = frozenset({
     "value", "error", "type", "match", "contains", "range", "satisfies",
     "notifications", "output",
@@ -231,6 +233,8 @@ def _reject_unknown_fields(data: dict, allowed: frozenset[str], context: str) ->
 
 
 _REQUIREMENT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_]*$")
+# A builtin requirement may add /N: the builtin must accept being called with N arguments.
+_BUILTIN_REQUIREMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_]*(/[0-9]+)?$")
 
 
 def _require_name_list(value: Any, field_name: str, *, allow_scalar: bool = False) -> list[str]:
@@ -238,8 +242,9 @@ def _require_name_list(value: Any, field_name: str, *, allow_scalar: bool = Fals
         value = [value]
     if not isinstance(value, list):
         raise ValueError(f"requires.{field_name} must be a list of names")
+    pattern = _BUILTIN_REQUIREMENT_RE if field_name == "builtins" else _REQUIREMENT_NAME_RE
     if any(
-        not isinstance(item, str) or _REQUIREMENT_NAME_RE.fullmatch(item) is None
+        not isinstance(item, str) or pattern.fullmatch(item) is None
         for item in value
     ):
         raise ValueError(f"requires.{field_name} must contain only non-empty names")
@@ -498,6 +503,8 @@ class MooTestCase:
     permission: str = "programmer"
     setup: SetupTeardown | None = None
     teardown: SetupTeardown | None = None
+    # Builtins and features this test needs beyond its suite's requires.
+    requires: "Requirements" = field(default_factory=lambda: Requirements())
 
     # Code to execute - ONE of these should be set:
     code: str | None = None       # Expression (wrapped in "return <code>;")
@@ -653,6 +660,7 @@ def validate_test_suite(data: dict) -> MooTestSuite:
     _reject_unknown_fields(requires_data, REQUIREMENTS_FIELDS, "test suite requirements")
     builtins_val = _require_name_list(requires_data.get('builtins', []), "builtins")
     features_val = _require_name_list(requires_data.get('features', []), "features")
+    check_feature_names(features_val, "suite requires.features")
     config_val = _require_name_list(
         requires_data.get('config', []), "config", allow_scalar=True
     )
@@ -854,9 +862,37 @@ def _expand_table_test(data: dict, context: str) -> list[dict]:
     for index, row in enumerate(rows):
         variables = _table_row_variables(row, columns, index)
         variables.setdefault("index", index)
+        row_requires = variables.pop(_ROW_REQUIRES, {})
         template = deepcopy({key: value for key, value in data.items() if key != 'table'})
-        expanded.append(_substitute_table_values(template, variables))
+        case = _substitute_table_values(template, variables)
+        if row_requires:
+            requires = dict(_require_mapping(case.get('requires', {}), f"{context} requirements"))
+            for field_name, names in row_requires.items():
+                requires[field_name] = list(dict.fromkeys([*requires.get(field_name, []), *names]))
+            case['requires'] = requires
+        expanded.append(case)
     return expanded
+
+
+# A table row may end with {requires: {features: [...], builtins: [...]}} (list
+# rows) or carry a requires key (mapping rows): needs of only the cases built
+# from that row.
+_ROW_REQUIRES = "__row_requires__"
+
+
+def _row_requirement(value: Any) -> dict[str, list[str]]:
+    value = _require_mapping(value, "table row requires")
+    _reject_unknown_fields(value, TEST_REQUIREMENTS_FIELDS, "table row requires")
+    return {
+        field_name: _require_name_list(value[field_name], field_name)
+        for field_name in ("features", "builtins")
+        if field_name in value
+    }
+
+
+def _merge_row_requires(target: dict[str, list[str]], extra: dict[str, list[str]]) -> None:
+    for field_name, names in extra.items():
+        target[field_name] = list(dict.fromkeys([*target.get(field_name, []), *names]))
 
 
 def _table_rows(table: dict, context: str) -> tuple[list[Any], Any]:
@@ -895,12 +931,17 @@ def _table_product_rows(table_product: Any, context: str) -> list[dict[str, Any]
     expanded: list[dict[str, Any]] = []
     for combination in product(*axes):
         variables: dict[str, Any] = {}
+        row_requires: dict[str, list[str]] = {}
         for axis_variables in combination:
+            axis_variables = dict(axis_variables)
+            _merge_row_requires(row_requires, axis_variables.pop(_ROW_REQUIRES, {}))
             overlap = set(variables).intersection(axis_variables)
             if overlap:
                 names = ", ".join(sorted(overlap))
                 raise ValueError(f"Product table variables must be unique: {names}")
             variables.update(axis_variables)
+        if row_requires:
+            variables[_ROW_REQUIRES] = row_requires
         expanded.append(variables)
     return expanded
 
@@ -912,16 +953,28 @@ def _table_row_variables(
     *,
     include_index: bool = True,
 ) -> dict[str, Any]:
+    row_requires: dict[str, list[str]] = {}
     if isinstance(row, dict):
         variables = dict(row)
+        if 'requires' in variables:
+            row_requires = _row_requirement(variables.pop('requires'))
     else:
         if not isinstance(columns, list) or not all(isinstance(item, str) for item in columns):
             raise ValueError("List table rows require string columns")
         if not isinstance(row, list):
             raise ValueError("Table row must be a mapping or list")
+        if (
+            len(row) == len(columns) + 1
+            and isinstance(row[-1], dict)
+            and set(row[-1]) == {'requires'}
+        ):
+            row_requires = _row_requirement(row[-1]['requires'])
+            row = row[:-1]
         if len(row) != len(columns):
             raise ValueError("Table row length must match columns length")
         variables = dict(zip(columns, row))
+    if row_requires:
+        variables[_ROW_REQUIRES] = row_requires
     if include_index:
         variables.setdefault("index", index)
     return variables
@@ -1334,9 +1387,20 @@ def _parse_test_case(data: dict, context: str) -> MooTestCase:
         raise ValueError("Test case must have a 'name' field")
     if 'skip_if' in data:
         try:
-            parse_skip_conditions(data['skip_if'])
+            conditions = parse_skip_conditions(data['skip_if'])
         except ValueError as exc:
             raise ValueError(f"{context} skip_if: {exc}") from exc
+        check_feature_names(
+            [c.name for c in conditions if c.target == "feature"], f"{context} skip_if"
+        )
+
+    requires_data = _require_mapping(data.get('requires', {}), f"{context} requirements")
+    _reject_unknown_fields(requires_data, TEST_REQUIREMENTS_FIELDS, f"{context} requirements")
+    test_requires = Requirements(
+        builtins=_require_name_list(requires_data.get('builtins', []), "builtins"),
+        features=_require_name_list(requires_data.get('features', []), "features"),
+    )
+    check_feature_names(test_requires.features, f"{context} requires.features")
 
     if data.get('steps') and 'expect' in data:
         raise ValueError("multi-step test cannot have a top-level expectation")
@@ -1383,6 +1447,7 @@ def _parse_test_case(data: dict, context: str) -> MooTestCase:
         description=data.get('description', ''),
         skip=data.get('skip', False),
         skip_if=data.get('skip_if'),
+        requires=test_requires,
         permission=data.get('permission', 'programmer'),
         setup=test_setup,
         teardown=test_teardown,

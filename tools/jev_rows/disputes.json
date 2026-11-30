@@ -1,0 +1,18 @@
+[
+  {
+    "case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_valid_third_{parent_kind}::row1",
+    "feature": "anonymous",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "create({#999999}, {}, 1)",
+    "jev": 0.19
+  },
+  {
+    "case": "builtins/builtin_callback_context.yaml::initialize_{kind}_{outcome}_inherited_frame::template",
+    "feature": "anonymous",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "typeof(result) == (\"{kind}\" == \"anonymous\" ? ANON | OBJ)",
+    "jev": 0.79
+  }
+]

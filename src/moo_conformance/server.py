@@ -481,7 +481,17 @@ class ManagedServer:
         """Stop the server and optionally clean up temp directory."""
         if self._process is not None:
             try:
-                self._process.terminate()
+                if os.name == "nt":
+                    # TerminateProcess ends only the launched PID; a .bat
+                    # launcher's java child would outlive it.
+                    subprocess.run(
+                        ["taskkill", "/PID", str(self._process.pid), "/T", "/F"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                    )
+                else:
+                    self._process.terminate()
                 self._process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self._process.kill()

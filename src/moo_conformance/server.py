@@ -25,6 +25,14 @@ FileSnapshotSignature = tuple[int, int, int, int, int]
 # Pause between connection attempts while a started server opens its port.
 PORT_POLL_INTERVAL = 0.05
 
+# Staging names a checkpoint occupies until it is published: ToastStunt writes
+# "<db>.new.#N#"; Barn writes "<db>.tmp" (or "<db>.new.dump-*").
+CHECKPOINT_STAGING_SUFFIXES = (".new.#", ".tmp", ".new.dump-")
+# A queued checkpoint request starts its staging file well within this window.
+CHECKPOINT_SETTLE_QUIET_S = 0.25
+CHECKPOINT_SETTLE_POLL_S = 0.05
+CHECKPOINT_SETTLE_TIMEOUT_MS = 30000
+
 # Where Linux publishes the port range it assigns to bind(0) and connect().
 EPHEMERAL_PORT_RANGE_PATH = "/proc/sys/net/ipv4/ip_local_port_range"
 
@@ -687,6 +695,62 @@ class ManagedServer:
                     "managed server was not stopped"
                 )
             time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+
+    def settle_checkpoint_output(self, timeout_ms: int = CHECKPOINT_SETTLE_TIMEOUT_MS) -> None:
+        """Wait until checkpoints requested before now have been published.
+
+        A test's checkpoint freshness boundary must not count a checkpoint an
+        earlier test requested: that file holds the earlier state, and a
+        restart adopting it loses this test's writes. Both engines write one
+        checkpoint at a time through a staging file, so output is settled when
+        no staging file exists and the outputs stay unchanged for a quiet
+        window long enough for a queued request to start its staging file.
+        """
+        src = self._db_copy_path
+        if src is None:
+            return
+        deadline = time.monotonic() + timeout_ms / 1000
+        previous = self._checkpoint_output_state(src)
+        quiet_since = time.monotonic()
+        while True:
+            time.sleep(CHECKPOINT_SETTLE_POLL_S)
+            current = self._checkpoint_output_state(src)
+            now = time.monotonic()
+            if current != previous or any(staging for _, staging in current):
+                previous = current
+                quiet_since = now
+            elif now - quiet_since >= CHECKPOINT_SETTLE_QUIET_S:
+                return
+            if now >= deadline:
+                raise TimeoutError(
+                    f"Checkpoint output requested before this test did not settle "
+                    f"within {timeout_ms} ms"
+                )
+
+    def _checkpoint_output_state(self, src: Path) -> frozenset[tuple[str, bool]]:
+        """Signature of checkpoint outputs and staging files beside ``src``."""
+        names = {cand.name for cand in self._checkpoint_output_candidates(src)}
+        prefix = src.name + "."
+        state = set()
+        try:
+            entries = list(os.scandir(src.parent))
+        except FileNotFoundError:
+            return frozenset()
+        for entry in entries:
+            name = entry.name
+            if name not in names and not name.startswith(prefix):
+                continue
+            try:
+                info = os.stat(entry.path, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                continue
+            staging = any(
+                name.startswith(src.name + suffix) for suffix in CHECKPOINT_STAGING_SUFFIXES
+            )
+            state.add((f"{name}:{file_snapshot_signature(info)}", staging))
+        return frozenset(state)
 
     def _checkpoint_output_candidates(self, db_copy_path: Path | None = None) -> list[Path]:
         src = db_copy_path if db_copy_path is not None else self._db_copy_path

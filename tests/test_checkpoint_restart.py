@@ -1,5 +1,7 @@
 """Restart must adopt a completed fresh checkpoint before stopping Toast."""
 import os
+import threading
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -76,3 +78,50 @@ def test_checkpoint_deadline_rejects_invalid_values(deadline):
         validate_test_suite({'name': 'checkpoint', 'tests': [{
             'name': 'invalid', 'steps': [{'restart_server': {'checkpoint_timeout_ms': deadline}}],
         }]})
+
+
+def test_restart_ignores_checkpoint_an_earlier_test_requested(tmp_path, monkeypatch):
+    """A checkpoint still staging when a test starts is not that test's checkpoint."""
+    database = tmp_path / 'Test.db'
+    database.write_text('old input')
+    staging = tmp_path / 'Test.db.tmp'
+    staging.write_text('earlier test state')  # An earlier test's dump, still being written.
+    server = ManagedServer('fake {db} {port}', database)
+    server._db_copy_path = database
+    server._temp_dir = str(tmp_path)
+    server._port = 12345
+    server.stop = Mock()
+    server.start = Mock()
+    transport = Mock()
+    transport.current_user = 'wizard'
+    runner = YamlTestRunner(transport, managed_server=server, server_dir=str(tmp_path))
+    runner._process_log_boundary_pending = False
+    suite = validate_test_suite({'name': 'checkpoint', 'tests': [{
+        'name': 'restart', 'steps': [{'restart_server': {'checkpoint_timeout_ms': 1000}}],
+    }]})
+    real_sleep = time.sleep
+    earlier = threading.Timer(0.3, lambda: os.replace(staging, tmp_path / 'Test.db.new'))
+    own_published = []
+
+    def restart(**kwargs):
+        # The earlier dump publishes after the test starts; this test's own
+        # dump publishes only once the restart has started polling.
+        earlier.join()
+
+        def publish_own(seconds):
+            own = tmp_path / 'Test.db.tmp'
+            own.write_text('this test state')
+            os.replace(own, tmp_path / 'Test.db.new')
+            own_published.append(True)
+            real_sleep(seconds)
+
+        monkeypatch.setattr('moo_conformance.server.time.sleep', publish_own)
+        ManagedServer.restart(server, **kwargs)
+        monkeypatch.setattr('moo_conformance.server.time.sleep', real_sleep)
+
+    server.restart = restart
+    monkeypatch.setattr(ManagedServer, 'process_log_offset', 0, raising=False)
+    monkeypatch.setattr(ManagedServer, 'process_file_snapshot', {}, raising=False)
+    earlier.start()
+    runner.run_test(suite.tests[0])
+    assert database.read_text() == 'this test state'

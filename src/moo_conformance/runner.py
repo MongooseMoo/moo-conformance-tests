@@ -567,6 +567,10 @@ class YamlTestRunner:
             self._process_log_boundary_pending = False
             return
         if settle_checkpoints and self.managed_server is not None and not self._server_exited:
+            # The round trip makes every earlier dump_database() request log
+            # its line before the log is read.
+            self._ensure_transport_connected()
+            self.transport.execute("return 0;")
             self.managed_server.settle_checkpoint_output()
         if self.log_file_path is None:
             self._log_offset = 0

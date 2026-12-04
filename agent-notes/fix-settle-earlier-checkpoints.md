@@ -32,7 +32,12 @@ checkpoint from an earlier test on the same managed server. Barn CI run 46880188
   3 of 3 runs. The same Barn build on main's harness failed 3 of 3 with E_PROPNF.
 
 ## Surprises
-- The first PR runs (47247110755, 47247108765) ended in startup_failure during GitHub's Actions incident.
+- The first PR runs (47247110755, 47247108765) ended in startup_failure, and so did the 23d52b3 runs
+  (47250949864, 47250948138). The cause was not the incident. The run annotation said: "GitHub restricts
+  `pull_request_target` on public repositories by default. To allow the event trigger, configure an
+  Actions policy." GitHub has enforced that default since 2026-12-02 for public repos with no Actions
+  event policy. Q chose to allow the event: repository Actions policy 22398 (active) allows
+  pull_request_target and push for exactly toast-conformance.yml and trusted-head-check-probe.yml.
 
 ## Next step
 Once this merges, bump Barn's `.github/conformance-suite.sha` in a separate Barn PR.

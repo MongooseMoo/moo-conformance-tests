@@ -31,6 +31,7 @@
 # 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 1
 # 2026-11-28 probe, started with --config=profiles/barn/outbound-on.conf: open_network_connection("127.0.0.1", 1) == E_PERM -> 0, so OUTBOUND_NETWORK is on as run
 # 2026-11-28 probe float_literals_read_back: return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0; -> 0
+# 2026-12-06 usr1_user_signal (set by hand, not probed): SIGUSR1 dispatches the user signal hook or reopens the log (server/signals_unix.go:38, server/signals.go:26).
 name: barn
 description: Barn master, outbound network on, bundled Test.db
 features:
@@ -48,6 +49,7 @@ features:
   toast_errors: true
   misplaced_anchor_errors: true
   float_literals_read_back: false
+  usr1_user_signal: true
   primitive_prototypes: true
   unicode: true
   64bit: true

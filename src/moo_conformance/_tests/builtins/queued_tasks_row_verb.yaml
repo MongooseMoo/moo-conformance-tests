@@ -1,0 +1,125 @@
+name: queued_tasks_row_verb
+description: >
+  A queued_tasks() row names its top activation's verb by the verb's stored
+  names, and an activation set up for eval() as "Input to EVAL", with #-1
+  as its verb location and this.
+requires:
+  builtins:
+    - queued_tasks
+    - suspend
+    - eval
+    - task_id
+    - kill_task
+    - create
+    - add_property
+    - add_verb
+    - set_verb_code
+    - recycle
+
+tests:
+  - name: suspended_eval_row_is_input_to_eval
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_property(o, "ready", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  o.ready = 1;",
+            "  eval(\"suspend(3600);\");",
+            "endfork"
+          });
+          return o;
+        capture: obj
+      - run: |
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          if (o.ready != 1)
+            return "not suspended yet";
+          endif
+          for r in (queued_tasks())
+            if (r[1] == o.tid)
+              return {r[6] == #-1, r[7], r[9] == #-1};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [1, "Input to EVAL", 1]
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});
+
+  - name: suspended_verb_row_names_stored_verb_names
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_property(o, "ready", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_a*lias tvb_other"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_alias", {"suspend(3600);"});
+          add_verb(o, {player, "rxd", "tvb_start"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_start", {
+            "o = this;",
+            "fork (0)",
+            "  o.tid = task_id();",
+            "  o.ready = 1;",
+            "  o:tvb_al();",
+            "endfork"
+          });
+          return o;
+        capture: obj
+      - run: |
+          {obj}:tvb_start();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          o = {obj};
+          if (o.ready != 1)
+            return "not suspended yet";
+          endif
+          for r in (queued_tasks())
+            if (r[1] == o.tid)
+              return r[7];
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: "tvb_a*lias tvb_other"
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({obj}.tid) ! ANY';
+          recycle({obj});
+
+  - name: pending_fork_row_names_forking_verb_stored_names
+    permission: wizard
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "tid", 0, {player, "rw"});
+          add_verb(o, {player, "rxd", "tvb_f*ork tvb_other"}, {"this", "none", "this"});
+          set_verb_code(o, "tvb_fork", {"fork t (3600)", "  x = 1;", "endfork", "this.tid = t;"});
+          o:tvb_fo();
+          for r in (queued_tasks())
+            if (r[1] == o.tid)
+              kill_task(r[1]);
+              recycle(o);
+              return r[7];
+            endif
+          endfor
+          recycle(o);
+          return "not listed";
+        expect:
+          value: "tvb_f*ork tvb_other"

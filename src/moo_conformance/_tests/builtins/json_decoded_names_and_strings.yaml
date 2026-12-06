@@ -1,0 +1,37 @@
+name: json_decoded_names_and_strings
+requires:
+  builtins: [parse_json, chr]
+tests:
+  - name: literal_and_escaped_key_bytes_are_distinct_after_decoding
+    statement: |
+      m = parse_json("{\"a\":1,\"\\u0061\":2,\"a~\":3}");
+      raw = chr(195) + chr(169);
+      return {m["a"], m["~61"], m["a~"], equal(parse_json("\"" + raw + "\""), raw),
+              parse_json("\"\\u00e9\""), `parse_json("{\"A\":0,\"a\":1}") ! ANY'};
+    expect:
+      value: [1, 2, 3, 1, '~C3~A9', E_INVARG]
+
+  - name: json_comments_and_embedded_error_names
+    permission: wizard
+    statement: |
+      return {parse_json("/*before*/ [1,//between" + chr(10) + "2]"),
+              parse_json("\"/*literal*/\""), parse_json("\"unknown|err\"", "embedded-types"),
+              parse_json("\"E_TYPE|err\"", "embedded-types")};
+    expect:
+      value: [[1, 2], '/*literal*/', E_NONE, E_TYPE]
+
+  - name: depth_limit_counts_objects_and_arrays_together
+    permission: wizard
+    statement: |
+      saved = $server_options;
+      options = create(saved);
+      try
+        add_property(options, "json_max_parse_depth", 2, {player, "r"});
+        #0.server_options = options;
+        return {parse_json("{\"x\":[3]}")["x"], `parse_json("[{\"x\":[3]}]") ! ANY'};
+      finally
+        #0.server_options = saved;
+        recycle(options);
+      endtry
+    expect:
+      value: [[3], E_INVARG]

@@ -1,0 +1,75 @@
+name: bitwise_type_mismatch_error
+description: >
+  Bitwise and shift operators require integers. Their E_TYPE message and
+  value identify the first non-integer operand.
+
+tests:
+  - name: or_float_in_comparison
+    statement: |
+      try
+        return 0|.0.<0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got float)", [[0], 9]]
+
+  - name: or_reports_left_type_first
+    statement: |
+      try
+        return "a" |. 1.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got string)", [[0], 2]]
+
+  - name: and_list
+    statement: |
+      try
+        return 1 &. {};
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got list)", [[0], 4]]
+
+  - name: xor_string
+    statement: |
+      try
+        return "a" ^. 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got string)", [[0], 2]]
+
+  - name: complement_error
+    statement: |
+      try
+        return ~E_PERM;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got error)", [[0], 3]]
+
+  - name: left_shift_float
+    statement: |
+      try
+        return 1 << 2.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got float)", [[0], 9]]
+
+  - name: right_shift_object
+    statement: |
+      try
+        return 1 >> #1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got object)", [[0], 1]]

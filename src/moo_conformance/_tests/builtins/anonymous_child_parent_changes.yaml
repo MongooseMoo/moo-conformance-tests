@@ -1,0 +1,30 @@
+name: anonymous_child_parent_changes
+requires:
+  features: [anonymous]
+  builtins: [create, parents, children, recycle, chparents]
+tests:
+  - name: recycling_parent_preserves_anonymous_siblings_overrides_and_parent_order
+    permission: wizard
+    statement: |
+      left = create($nothing);
+      right = create($nothing);
+      parent = create({right, left});
+      add_property(left, "kept", 10, {player, "rw"});
+      add_property(parent, "lost", 20, {player, "rw"});
+      one = create(parent, player, 1);
+      two = create(parent, player, 1);
+      one.kept = 30;
+      recycle(parent);
+      try
+        first = {parents(one) == {right, left}, parents(two) == {right, left},
+                 one.kept, two.kept, `one.lost ! ANY', children(left)};
+        recycle(one);
+        return {first, valid(two), two.kept, children(right)};
+      finally
+        if (valid(one)) recycle(one); endif
+        recycle(two);
+        recycle(left);
+        recycle(right);
+      endtry
+    expect:
+      value: [[1, 1, 30, 10, E_PROPNF, []], 1, 10, []]

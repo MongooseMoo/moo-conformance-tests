@@ -1,0 +1,54 @@
+name: suspended_unassigned_local_checkpoint_restart
+description: >
+  A suspended task restored from a checkpoint lists the same variables in
+  queued_tasks(1) as before the restart: its bound variables, without a local
+  that was never assigned.
+requires:
+  builtins:
+    - dump_database
+    - queued_tasks
+    - kill_task
+    - add_property
+    - delete_property
+    - maphaskey
+  config: [managed_server]
+tests:
+  - name: restored_suspended_task_omits_unassigned_local
+    permission: wizard
+    steps:
+      - run: |
+          if ("unassigned_local_task" in properties(#0))
+            delete_property(#0, "unassigned_local_task");
+          endif
+          fork t (0)
+            if (0)
+              never = 1;
+            endif
+            assigned = 2;
+            suspend(3600);
+          endfork
+          add_property(#0, "unassigned_local_task", t, {player, "rw"});
+          return 0;
+        expect:
+          value: 0
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          for row in (queued_tasks(1))
+            if (row[1] == #0.unassigned_local_task)
+              return {maphaskey(row[11], "never"), row[11]["assigned"]};
+            endif
+          endfor
+          return "not listed";
+        expect:
+          value: [0, 2]
+    cleanup:
+      - run: |
+          if ("unassigned_local_task" in properties(#0))
+            `kill_task(#0.unassigned_local_task) ! ANY';
+            delete_property(#0, "unassigned_local_task");
+          endif
+          return 0;

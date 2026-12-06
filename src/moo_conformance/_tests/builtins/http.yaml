@@ -443,6 +443,9 @@ tests:
           fork (0)
             suspend();
           endfork;
+          while (typeof(`task_stack(task) ! ANY') != LIST)
+            suspend(0);
+          endwhile
           return task;
       - run: "return read(#0.__http_lifecycle_conn);"
         expect:
@@ -488,6 +491,9 @@ tests:
           fork (0)
             suspend();
           endfork;
+          while (typeof(`task_stack(task) ! ANY') != LIST)
+            suspend(0);
+          endwhile
           return task;
         capture: http_task
       - run: "return kill_task({http_task});"
@@ -676,6 +682,9 @@ tests:
           fork (0)
             suspend();
           endfork;
+          while (typeof(`task_stack(task) ! ANY') != LIST)
+            suspend(0);
+          endwhile
           return task;
         capture: http_task
       - run: |

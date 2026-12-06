@@ -1,12 +1,14 @@
 """Restart must adopt a completed fresh checkpoint before stopping Toast."""
 import os
+import threading
+import time
 from unittest.mock import Mock
 
 import pytest
 
 from moo_conformance.runner import YamlTestRunner
 from moo_conformance.schema import validate_test_suite
-from moo_conformance.server import ManagedServer, snapshot_regular_files
+from moo_conformance.server import ManagedServer, checkpoint_log_pending, snapshot_regular_files
 
 
 def test_restart_waits_for_publication_and_ignores_stale_or_partial_output(tmp_path, monkeypatch):
@@ -76,3 +78,88 @@ def test_checkpoint_deadline_rejects_invalid_values(deadline):
         validate_test_suite({'name': 'checkpoint', 'tests': [{
             'name': 'invalid', 'steps': [{'restart_server': {'checkpoint_timeout_ms': deadline}}],
         }]})
+
+
+def test_restart_ignores_checkpoint_an_earlier_test_requested(tmp_path, monkeypatch):
+    """A checkpoint an earlier test requested is not the restarting test's checkpoint.
+
+    The earlier request is logged but its checkpoint starts and publishes a full
+    second later, longer than any quiet period, as a slow checkpoint does.
+    """
+    database = tmp_path / 'Test.db'
+    database.write_text('old input')
+    log_path = tmp_path / 'server.log'
+    log_path.write_text('level=INFO msg="CHECKPOINTING: dump_database() requested"\n')
+    server = ManagedServer('fake {db} {port}', database)
+    server._db_copy_path = database
+    server._temp_dir = str(tmp_path)
+    server._log_path = str(log_path)
+    server._process_log_offset = 0
+    server._port = 12345
+    server.stop = Mock()
+    server.start = Mock()
+    transport = Mock()
+    transport.current_user = 'wizard'
+    runner = YamlTestRunner(transport, managed_server=server, server_dir=str(tmp_path))
+    runner._process_log_boundary_pending = False
+    suite = validate_test_suite({'name': 'checkpoint', 'tests': [{
+        'name': 'restart', 'steps': [{'restart_server': {'checkpoint_timeout_ms': 1000}}],
+    }]})
+
+    def log(line):
+        with log_path.open('a') as handle:
+            handle.write(line + '\n')
+
+    def earlier_checkpoint():
+        log('level=INFO msg="checkpoint started"')
+        (tmp_path / 'Test.db.tmp').write_text('earlier test state')
+        os.replace(tmp_path / 'Test.db.tmp', tmp_path / 'Test.db.new')
+        log('level=INFO msg="checkpoint complete" duration_ms=1000')
+
+    earlier = threading.Timer(1.0, earlier_checkpoint)
+    real_sleep = time.sleep
+
+    def restart(**kwargs):
+        earlier.join()
+
+        def publish_own(seconds):
+            # This test's dump publishes only after the restart starts polling.
+            own = tmp_path / 'Test.db.tmp'
+            own.write_text('this test state')
+            os.replace(own, tmp_path / 'Test.db.new')
+            real_sleep(seconds)
+
+        monkeypatch.setattr('moo_conformance.server.time.sleep', publish_own)
+        ManagedServer.restart(server, **kwargs)
+        monkeypatch.setattr('moo_conformance.server.time.sleep', real_sleep)
+
+    server.restart = restart
+    monkeypatch.setattr(ManagedServer, 'process_file_snapshot', {}, raising=False)
+    earlier.start()
+    runner.run_test(suite.tests[0])
+    assert database.read_text() == 'this test state'
+
+
+@pytest.mark.parametrize(('log', 'pending'), [
+    ('', None),
+    ('msg="CHECKPOINTING: dump_database() requested"', 'a checkpoint request has not started'),
+    ('msg="CHECKPOINTING: dump_database() requested"\nmsg="checkpoint started"',
+     '1 checkpoint(s) started and not finished'),
+    ('msg="CHECKPOINTING: dump_database() requested"\nmsg="checkpoint started"\n'
+     'msg="CHECKPOINTING: dump_database() requested"\nmsg="checkpoint complete"',
+     'a checkpoint request has not started'),
+    ('msg="checkpoint started"\nlevel=ERROR msg="checkpoint failed"', None),
+    ('Dec  3 18:00:00: CHECKPOINTING on Test.db.new.#1# ...',
+     '1 checkpoint(s) started and not finished'),
+    ('Dec  3 18:00:00: CHECKPOINTING on Test.db.new.#1# ...\n'
+     'Dec  3 18:00:01: CHECKPOINTING on Test.db.new.#1# finished',
+     'Test.db.new.#1# is not yet renamed'),
+    ('Dec  3 18:00:00: CHECKPOINTING due to remote request signal.',
+     'a checkpoint request has not started'),
+    ('Dec  3 18:00:00: CHECKPOINTING on Test.db.new.#1# ...\n'
+     'Dec  3 18:00:01: Abandoning checkpoint attempt ...', None),
+])
+def test_checkpoint_log_pending(tmp_path, log, pending):
+    if 'not yet renamed' in (pending or ''):
+        (tmp_path / 'Test.db.new.#1#').write_text('temporary')
+    assert checkpoint_log_pending(log, tmp_path) == pending

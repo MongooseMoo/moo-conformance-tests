@@ -77,7 +77,7 @@ jobs:
           printf 'mode=%s\n' "$mode" >> "${GITHUB_OUTPUT}"
 
       - name: Upload trusted change-boundary evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: trusted-change-boundary
@@ -210,7 +210,7 @@ jobs:
             --output="${RUNNER_TEMP}/startup-fixtures.json"
 
       - name: Upload harness evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: harness-quality-evidence
@@ -223,7 +223,7 @@ jobs:
 
   quality:
     name: Harness, schema, duplicates, types, and lint
-    if: always()
+    if: ${{ !cancelled() }}
     needs:
       - classify-changes
       - candidate-quality
@@ -251,7 +251,7 @@ jobs:
   full-suite:
     name: Toast / ${{ matrix.profile }}
     if: >-
-      always() && needs.classify-changes.result == 'success' &&
+      !cancelled() && needs.classify-changes.result == 'success' &&
       needs.quality.result == 'success'
     runs-on: ubuntu-24.04
     needs:
@@ -502,7 +502,7 @@ jobs:
             2>&1 | tee "${REPORTS_DIR}/toast-conformance.log"
 
       - name: Upload Toast conformance evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           # A failed attempt must retain its diagnostics without sharing a ledger report name.
@@ -717,7 +717,7 @@ jobs:
 
   execution-ledger:
     name: Full suite
-    if: always()
+    if: ${{ !cancelled() }}
     needs:
       - classify-changes
       - quality
@@ -796,7 +796,7 @@ jobs:
             --output="${RUNNER_TEMP}/toast-execution-ledger.json"
 
       - name: Upload Toast execution ledger
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: toast-execution-ledger
@@ -814,7 +814,7 @@ jobs:
 
   result:
     name: Reusable Toast results
-    if: always()
+    if: ${{ !cancelled() }}
     needs:
       - quality
       - execution-ledger

@@ -498,6 +498,62 @@ tests:
         value: 1
   cleanup:
     - run: "recycle({waif_class});"
+# A WAIF whose only holder is a property of an anonymous object that a
+# numbered object holds is live: free_var (utils.cc) destroys a WAIF only when
+# its reference count reaches zero.
+- name: waif_held_by_rooted_anonymous_object_is_not_recycled
+  steps:
+    - run: |
+        a = create($waif);
+        add_property(a, "recycle_called", 0, {player, ""});
+        add_property(a, "holder", 0, {player, ""});
+        add_property(a, "held", 0, {player, ""});
+        add_verb(a, {player, "xd", ":recycle"}, {"this", "none", "this"});
+        set_verb_code(a, ":recycle", {
+          tostr(a) + ".recycle_called = " + tostr(a) + ".recycle_called + 1;"
+        });
+        return a;
+      capture: waif_class
+    - run: |
+        x = create({waif_class}, 1);
+        {waif_class}.holder = x;
+        x.held = {waif_class}:new();
+        return 0;
+      expect:
+        value: 0
+    - run: "{{waif_class}.recycle_called, typeof({waif_class}.holder.held)}"
+      expect:
+        value: [0, 13]
+  cleanup:
+    - run: "recycle({waif_class});"
+- name: waif_held_by_anonymous_object_under_rooted_waif_is_not_recycled
+  steps:
+    - run: |
+        a = create($waif);
+        add_property(a, "recycle_called", 0, {player, ""});
+        add_property(a, "holder", 0, {player, ""});
+        add_property(a, "held", 0, {player, ""});
+        add_property(a, ":ref", 0, {player, ""});
+        add_verb(a, {player, "xd", ":recycle"}, {"this", "none", "this"});
+        set_verb_code(a, ":recycle", {
+          tostr(a) + ".recycle_called = " + tostr(a) + ".recycle_called + 1;"
+        });
+        return a;
+      capture: waif_class
+    - run: |
+        x = create({waif_class}, 1);
+        outer = {waif_class}:new();
+        outer.ref = x;
+        {waif_class}.holder = outer;
+        x.held = {waif_class}:new();
+        return 0;
+      expect:
+        value: 0
+    - run: "{{waif_class}.recycle_called, typeof({waif_class}.holder.ref.held)}"
+      expect:
+        value: [0, 13]
+  cleanup:
+    - run: "recycle({waif_class});"
 - name: waif_respond_to_is_invarg
   code: 'respond_to($waif:new(), "new")'
   expect:

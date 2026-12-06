@@ -348,6 +348,10 @@ Done 2026-11-28:
   and data/feature-annotations-main (YAML + Portable.db; worktree
   .worktrees/mct-annot-rebuild). The old data/feature-annotations worktree
   (.worktrees/mct-annotations) holds the superseded uncommitted edits.
+- Surprise: app mongoosemoo-barn-repair-worker merges barn-fix/* test PRs itself
+  once their Barn fix lands (#328 19:18Z, #325 19:33Z). Each merge left #306
+  BEHIND after its green CI; #306 re-merged main and pushed twice. Leave
+  barn-fix/* PRs (#321) to the bot unless it does not take them.
 
 ## Next step
 

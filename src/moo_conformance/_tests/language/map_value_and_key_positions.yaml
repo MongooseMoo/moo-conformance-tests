@@ -1,0 +1,19 @@
+name: map_value_and_key_positions
+requires:
+  builtins: [maphaskey, mapkeys, mapvalues]
+tests:
+  - name: replacing_a_folded_key_preserves_its_position_and_changes_its_spelling
+    statement: |
+      old = ["z" -> "same", "Bee" -> "none", 1 -> "SAME"];
+      changed = old;
+      changed["BEE"] = "Same";
+      return {"same" in old, "same" in changed, "none" in changed,
+              maphaskey(changed, "Bee", 1), maphaskey(changed, "BEE", 1),
+              equal(mapkeys(changed), {1, "BEE", "z"}), mapvalues(old, "Bee")};
+    expect:
+      value: [1, 1, 0, 0, 1, 1, ["none"]]
+
+  - name: ascii_string_order_compares_the_suffix_after_a_folded_prefix
+    code: '{"sAME9" < "SameA", "sAME" <= "same", "a~fF" > "A~fe", "A~ff" < "a~Ff"}'
+    expect:
+      value: [1, 1, 1, 0]

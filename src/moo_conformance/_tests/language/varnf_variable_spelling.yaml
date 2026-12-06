@@ -1,0 +1,128 @@
+name: varnf_variable_spelling
+description: |
+  MOO variable names are case-insensitive, but each variable keeps one display
+  spelling: the spelling the parser meets first. An assignment's target is
+  parsed before its value. A for-loop, except or fork variable is recorded after
+  its statement's body, and an optional scatter target after its default. The
+  E_VARNF message and value name the variable with that spelling.
+tests:
+  - name: varnf_spelling_assignment_target_before_value
+    description: The assignment target's spelling is kept even though the value reads the variable first.
+    statement: |
+      try
+        l = {{.1, L}, {3, 4}};
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: l", ["#-1", "l"]]
+
+  - name: varnf_spelling_nested_assignment_target
+    description: The inner assignment target is parsed before the value it reads.
+    statement: |
+      try
+        x = (L = l);
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: L", ["#-1", "L"]]
+
+  - name: varnf_spelling_scatter_target_before_value
+    description: A scatter target is parsed before the list expression on the right.
+    statement: |
+      try
+        {a, B} = {b};
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: B"
+
+  - name: varnf_spelling_scatter_rest_target_before_value
+    description: A scatter rest target is parsed before the list expression on the right.
+    statement: |
+      try
+        {a, @B} = {b};
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: B"
+
+  - name: varnf_spelling_optional_scatter_target_after_default
+    description: An optional scatter target is recorded after its default expression.
+    statement: |
+      try
+        {a, ?B = b} = {1};
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: b"
+
+  - name: varnf_spelling_for_variable_after_collection
+    description: A for-list loop variable is recorded after the collection expression.
+    statement: |
+      try
+        for X in ({x})
+        endfor
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: x"
+
+  - name: varnf_spelling_range_variable_after_bounds
+    description: A for-range loop variable is recorded after the range bounds.
+    statement: |
+      try
+        for X in [1..x]
+        endfor
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: x"
+
+  - name: varnf_spelling_for_index_after_body
+    description: A for-list index variable is recorded after the loop body.
+    statement: |
+      try
+        for V, K in ({})
+          k;
+        endfor
+        return k;
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: k"
+
+  - name: varnf_spelling_except_variable_after_arm
+    description: An except variable is recorded after its handler body.
+    statement: |
+      try
+        try
+          1;
+        except E (ANY)
+          e;
+        endtry
+        return e;
+      except err (E_VARNF)
+        return err[2];
+      endtry
+    expect:
+      value: "Variable not found: e"
+
+  - name: varnf_spelling_first_read
+    description: When a read comes before any assignment, the read's spelling is kept.
+    statement: |
+      try
+        x = L;
+        l = 1;
+      except e (E_VARNF)
+        return e[2];
+      endtry
+    expect:
+      value: "Variable not found: L"

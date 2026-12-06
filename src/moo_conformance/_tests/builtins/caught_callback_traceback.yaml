@@ -1,0 +1,44 @@
+name: caught_callback_traceback
+requires:
+  builtins: [eval, create, set_verb_code, move]
+tests:
+  - name: caught_exception_spans_initialize_move_and_accept_callbacks
+    statement: |
+      obj = create($nothing);
+      dest = create($nothing);
+      driver = create($nothing);
+      try
+        add_verb(dest, {player, "rxd", "accept"}, {"this", "none", "this"});
+        set_verb_code(dest, "accept", {"raise(E_RANGE);"});
+        add_verb(obj, {player, "rxd", "initialize"}, {"this", "none", "this"});
+        set_verb_code(obj, "initialize", {"move(this, args[1]);"});
+        add_verb(driver, {player, "rxd", "capture"}, {"this", "none", "this"});
+        set_verb_code(driver, "capture", {"try", "  create(args[1], player, {args[2]});",
+                      "except e (E_RANGE)", "  return e[4];", "endtry"});
+        frames = driver:capture(obj, dest);
+        names = {};
+        for f in (frames) names = {@names, {f[2], f[6]}}; endfor
+        return names;
+      finally
+        for c in (children(obj)) recycle(c); endfor
+        for o in ({driver, dest, obj}) recycle(o); endfor
+      endtry
+    expect:
+      value: [[accept, 1], [move, 2], [initialize, 1], [create, 2], [capture, 2]]
+
+  - name: eval_traceback_ends_at_the_verb_that_catches_the_error
+    statement: |
+      o = create($nothing);
+      try
+        add_verb(o, {player, "rxd", "capture"}, {"this", "none", "this"});
+        set_verb_code(o, "capture", {"try", "  eval(\"return 7 / 0;\");", "except e (E_DIV)",
+                      "  return e[4];", "endtry"});
+        rows = o:capture();
+        names = {};
+        for row in (rows) names = {@names, row[2]}; endfor
+        return names;
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: ['', eval, capture]

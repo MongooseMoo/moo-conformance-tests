@@ -1,0 +1,61 @@
+name: collection_assignment_observations
+tests:
+  - name: invalid_self_splice_precedes_suffix_assignment_and_error
+    statement: |
+      v = 17;
+      side = 0;
+      try
+        v = {@v, (side = 1), 1 / 0};
+      except e (ANY)
+        return {e[1], v, side};
+      endtry
+    expect:
+      value: [E_TYPE, 17, 0]
+
+  - name: self_append_and_ordinary_splice_charge_the_same_ticks_before_the_suffix
+    statement: |
+      values = {4};
+      original = values;
+      start = ticks_left();
+      values = {@values, ticks_left()};
+      self_cost = start - values[2];
+      start = ticks_left();
+      other = {@original, ticks_left()};
+      return {self_cost == start - other[2], original};
+    expect:
+      value: [1, [4]]
+
+  - name: appending_different_suffixes_keeps_each_list_and_its_size
+    statement: |
+      seed = {10, 20};
+      left = {@seed, 30};
+      size = value_bytes(left);
+      right = {@left, {40}};
+      other = {@left, 50, 60};
+      return {seed, left, right, other, value_bytes(left) == size};
+    expect:
+      value: [[10, 20], [10, 20, 30], [10, 20, 30, [40]], [10, 20, 30, 50, 60], 1]
+
+  - name: list_range_checks_replacement_then_upper_then_lower_bound
+    statement: |
+      items = {17, 23};
+      errors = {};
+      for rhs in ({"bad", {7}})
+        try
+          items["low"..1.0] = rhs;
+        except e (E_TYPE)
+          errors = {@errors, e[1..3]};
+        endtry
+      endfor
+      try
+        items["low"..2] = {7};
+      except e (E_TYPE)
+        errors = {@errors, e[1..3]};
+      endtry
+      return {errors, items};
+    expect:
+      value:
+        - - [E_TYPE, 'Type mismatch (expected list; got string)', [[132], 2]]
+          - [E_TYPE, 'Type mismatch (expected integer; got float)', [[0], 9]]
+          - [E_TYPE, 'Type mismatch (expected integer; got string)', [[0], 2]]
+        - [17, 23]

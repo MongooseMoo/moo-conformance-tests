@@ -123,6 +123,10 @@ def find_free_port() -> int:
     raise RuntimeError(f"No bindable TCP port outside the ephemeral range {low}-{high}")
 
 
+# The real Popen class, kept before anything can replace subprocess.Popen: only
+# a real child process has a PID that taskkill can end.
+_REAL_POPEN = subprocess.Popen
+
 _TCP_STATES = {
     "01": "ESTABLISHED", "02": "SYN_SENT", "03": "SYN_RECV", "04": "FIN_WAIT1",
     "05": "FIN_WAIT2", "07": "CLOSE", "08": "CLOSE_WAIT", "09": "LAST_ACK",
@@ -525,7 +529,7 @@ class ManagedServer:
         """Stop the server and optionally clean up temp directory."""
         if self._process is not None:
             try:
-                if os.name == "nt":
+                if os.name == "nt" and isinstance(self._process, _REAL_POPEN):
                     # TerminateProcess ends only the launched PID; a .bat
                     # launcher's java child would outlive it.
                     subprocess.run(

@@ -412,7 +412,15 @@ Merging not included.
 - Found on main (from #316): on Windows 16 unit tests fail; server.py:532 stop()
   reads self._process.pid for taskkill and the test fakes (_FakeProcess,
   _ShutdownDumpProcess) have no pid; same 16 fail without this branch's changes.
-  CI (Linux) does not see it. Fix in its own PR after the data PR.
+  CI (Linux) does not see it. Fixed in #332 (fix/windows-stop-real-popen,
+  worktree .worktrees/mct-stop-popen): taskkill only for an instance of the real
+  Popen class kept at import; Windows unit tests 738 passed.
+- Data branch re-annotated on main 2cb409f (after #330) with all inputs: 453 files,
+  only requires changes beyond the 4 float twins. It needs #331's features.yaml
+  (usr1_user_signal) to load, so #331 merges first. Second full runs on the data
+  tree plus #331's vocabulary and profiles: /root/fp-runs6 (scratchpad
+  combined.tar). Waterpoint socket watcher: scratchpad wp_watch.sh ->
+  /root/fp-runs6/wp-sockets.log.
 
 ## Next step
 

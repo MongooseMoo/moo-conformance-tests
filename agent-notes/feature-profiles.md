@@ -355,10 +355,26 @@ Done 2026-11-28:
 - #306 merged 20:04Z (third green run). Both annotation branches rebased onto
   main cleanly. update_batches.py had been rewritten with CRLF by Path.write_text
   on Windows; restored to LF. #315 updated from main, auto-merge on.
+- #315 merged 20:23Z. #316 updated from main, auto-merge on.
+
+## Data PR ready to merge (Q, 2026-12-06: "can we take charge of this now? Getting
+## the data pr updated and ready to merge?")
+
+Done = inputs PR and data PR open, current, CI green, and full runs of all five
+profiles on the data branch show the annotations hold; annotation gaps fixed.
+Merging not included.
+
+- WSL /tmp was wiped (all Nov 28 engine builds gone). Rebuilt under /root/fp-engines
+  (scratchpad build_engines.sh): alpha and extensions from wrog/lambdamoo dc11b0f,
+  waterpoint from xythian/wp-lambdamoo f05ba23 with Codex's lambda_profiles flags,
+  Barn origin/master 6b564cc1.
+- Probes (scratchpad probe_all.sh -> /root/fp-probe): toaststunt, alpha, extensions,
+  waterpoint match their profiles in every probed value. Barn: probe has
+  coverage_start/stop and file_writelines the profile lacks, and lacks spellcheck,
+  which Barn registers only with `go build -tags aspell` (Barn CI does). Rebuilding
+  Barn with the tag, then updating profiles/barn.yaml in the inputs PR.
 
 ## Next step
 
-Rebuild data/feature-annotations from main: content_fixes.py, generator
---annotate-features, apply_features; Jev-score the two new twin names first. Commit
-and PR it after #306 merges (its pre-commit duplicate lint is #306's). Read the
-LambdaMOO +O reruns (/tmp/fp-runs4) and correct the matrix page.
+Full --profile runs of all five engines on data/feature-annotations-main; fix
+annotation gaps; open the inputs PR, then the data PR.

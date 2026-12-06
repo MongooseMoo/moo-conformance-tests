@@ -30,9 +30,11 @@ _MI = re.compile(r"(?<![\w$:.])(create\s*\(\s*\{|parents\s*\(|chparents?\s*\()")
 
 
 def write(directory: str, name: str, items: list[dict]) -> None:
+    print(f"{directory}: {len(items)} items")
+    if not items:
+        return
     path = TOOLS / directory / f"batch-{name}.jsonl"
     path.write_text("".join(json.dumps(i) + "\n" for i in items), encoding="utf-8")
-    print(f"{directory}: {len(items)} items")
 
 
 def main() -> int:

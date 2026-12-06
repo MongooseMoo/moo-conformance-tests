@@ -396,6 +396,13 @@ Merging not included.
   dump_database_hook_order checkpoint_started_observes_completed_dump_caller.
 - signals_checkpoint failures on LambdaMOO assert Test.db.new, but those runs use
   Portable.db (writes Portable.db.new): a fixture-name mismatch, not behaviour.
+- #330 merged 21:01Z (by ctoth, after barn#1944 at 20:09Z): two new waif.yaml tests
+  with no inputs made apply_features stop midway ("no Jev result"). Jev scored them;
+  batches update4 (mi 2, syntax 2), readers update4-reader-a/-b labelling.
+  update_batches.py now writes no file for an empty batch (it wrote two).
+- Every test merged to main after the data branch is annotated arrives
+  unannotated; main keeps moving (repair worker, Q's merges), so the data PR is
+  re-annotated against main right before it merges.
 
 ## Next step
 

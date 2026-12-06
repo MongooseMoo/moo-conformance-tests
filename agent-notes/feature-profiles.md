@@ -322,8 +322,8 @@ Done 2026-11-28:
   14739 collected, duplicate lint, ruff pass. mypy's one error (plugin.py:500
   os.geteuid) is main's line from 2026-10-26 and only appears on Windows.
   Without --profile the suite runs as before, so Barn CI is unaffected.
-- Order: #321, #325, #328, #315 (data, Barn fixed) -> #306 -> #316 -> data branch
-  rebuilt from new main as its own PR -> #330 once barn#1944 merges.
+- Order: #306 -> #321, #325, #328, #315 (data, Barn fixed) -> #316 -> annotation
+  inputs PR -> annotation data PR -> #330 once barn#1944 merges.
 - Branch protection requires PRs up to date with main: one PR at a time
   (update, CI, merge). #306 pushed with auto-merge on.
 - Data rebuild in scratch worktree C:/Users/Q/code/.worktrees/mct-annot-rebuild
@@ -337,6 +337,17 @@ Done 2026-11-28:
   into labels-{a,b}-update2.jsonl.
 - These inputs and the tool fix are controller paths: they land as their own PR
   before the data PR.
+- Readers A and B: 37/37 each, 0 disputes (multiple_inheritance on the 3
+  descendant_property_conflict table items and 2 mi tests; no syntax features).
+- Rebuilt: generator --annotate-features, apply_features. 415 suites main did not
+  change are byte-identical to the old data worktree's edits. Loading every changed
+  suite before/after with requires removed: only the 4 float-twin files differ.
+  738 unit tests, 14743 collected, duplicate lint, profile contract guard, ruff pass.
+- Branches (both from #306 head, rebased onto main once #306 merges):
+  data/annotation-inputs-dec06 (tools/, this note; worktree .worktrees/mct-annot-inputs)
+  and data/feature-annotations-main (YAML + Portable.db; worktree
+  .worktrees/mct-annot-rebuild). The old data/feature-annotations worktree
+  (.worktrees/mct-annotations) holds the superseded uncommitted edits.
 
 ## Next step
 

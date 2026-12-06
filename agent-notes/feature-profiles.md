@@ -324,6 +324,19 @@ Done 2026-11-28:
   Without --profile the suite runs as before, so Barn CI is unaffected.
 - Order: #321, #325, #328, #315 (data, Barn fixed) -> #306 -> #316 -> data branch
   rebuilt from new main as its own PR -> #330 once barn#1944 merges.
+- Branch protection requires PRs up to date with main: one PR at a time
+  (update, CI, merge). #306 pushed with auto-merge on.
+- Data rebuild in scratch worktree C:/Users/Q/code/.worktrees/mct-annot-rebuild
+  (detached at #306 head; old tree for comparison at ../mct-old-09c2210).
+  content_fixes.py (copied from the 2026-11-28 scratchpad) twinned the 4 float
+  tests. changed_cases vs 09c2210: 189 tests, 3 table items. Jev scored the 189
+  ($0.0123), appended to tools/jev_all.jsonl.
+- Surprise: update_batches.py wrote batch-update.jsonl over the batch that already
+  has reader labels. Fixed: it takes a batch NAME and refuses an existing one.
+  New batches are `update2` (3 table, 3 mi, 31 syntax items); two readers label them
+  into labels-{a,b}-update2.jsonl.
+- These inputs and the tool fix are controller paths: they land as their own PR
+  before the data PR.
 
 ## Next step
 

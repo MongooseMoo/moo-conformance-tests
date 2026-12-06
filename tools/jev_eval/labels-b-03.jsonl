@@ -1,0 +1,50 @@
+{"case": "language/looping.yaml::decompile_for_loop_two_vars_break_second", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({})"}}
+{"case": "builtins/isa_call_shapes.yaml::isa_three_args_rejects_bad_parent_{parent_kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "server/stress_objects.yaml::chparents_ancestors_descendants", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "chparents(a, {b, c});"}}
+{"case": "language/parser_comment_contract.yaml::reject_unterminated_block", "needs": [], "evidence": {}}
+{"case": "objects/semantic_property_collection_updates.yaml::defining_slot_map_insert", "needs": ["maps"], "evidence": {"maps": "add_property(p,\"x\",[\"a\" -> 1],{player,\"rw\"})"}}
+{"case": "basic/string.yaml::strsub_empty_source", "needs": [], "evidence": {}}
+{"case": "generated_builtins/connection_name.yaml::connection_name_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/task_local.yaml::set_task_local_requires_wizard", "needs": [], "evidence": {}}
+{"case": "basic/types.yaml::tofloat_map_error", "needs": ["maps"], "evidence": {"maps": "tofloat([])"}}
+{"case": "builtins/object_hierarchy.yaml::is_player_on_nothing", "needs": [], "evidence": {}}
+{"case": "basic/arithmetic.yaml::mixed_int_float_addition_type_error", "needs": [], "evidence": {}}
+{"case": "builtins/objects.yaml::create_nothing_in_list_error", "needs": [], "evidence": {}}
+{"case": "generated_builtins/file_count_lines.yaml::file_count_lines_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/create.yaml::owner_cannot_create_anonymous_other_without_flag", "needs": ["anonymous"], "evidence": {"anonymous": "valid(create($object, 1))"}}
+{"case": "builtins/primitives.yaml::list_prototype_with_verb", "needs": ["primitive_prototypes"], "evidence": {"primitive_prototypes": "{}:foo()"}}
+{"case": "builtins/http.yaml::read_http_bad_request_invalid_path", "needs": ["maps"], "evidence": {"maps": "return result[\"error\"][1];"}}
+{"case": "builtins/maphaskey_call_shapes.yaml::maphaskey_third_arg_invalid_key_{kind}", "needs": ["maps"], "evidence": {"maps": "maphaskey([], [1 -> 2], 1)"}}
+{"case": "builtins/math.yaml::asin_type_error_int", "needs": [], "evidence": {}}
+{"case": "builtins/background_threads.yaml::thread_pool_programmer_denied", "needs": [], "evidence": {}}
+{"case": "audit/divergence_builtin_edges.yaml::parse_json_embedded_str_duplicate_keys_rejected", "needs": ["maps"], "evidence": {"maps": "parse_json(\"{\\\"a\\\":1,\\\"a|str\\\":2}\", \"embedded-types\")"}}
+{"case": "language/moocode_parsing.yaml::bitwise_complement_disassemble", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "set_verb_code(o, \"complement\", {\"~123;\"})"}}
+{"case": "server/suspended_debug_flag.yaml::suspended_non_debug_frame_under_debug_frame_keeps_each_flag_after_resume", "needs": [], "evidence": {}}
+{"case": "builtins/pcre.yaml::pcre_replace_global", "needs": [], "evidence": {}}
+{"case": "generated_builtins/match.yaml::match_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::encode_base64_binary_string_foobar", "needs": [], "evidence": {}}
+{"case": "builtins/map.yaml::ranged_set_invalid_range_3", "needs": ["maps"], "evidence": {"maps": "x[1..0] = [\"a\" -> \"a\", \"b\" -> \"b\"];"}}
+{"case": "builtins/server_admin.yaml::db_disk_size_extra_args", "needs": [], "evidence": {}}
+{"case": "language/looping.yaml::for_loop_two_vars_continue_first_var", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({\"1\", \"2\", \"3\", \"4\", \"5\"})"}}
+{"case": "builtins/json.yaml::generate_json_escape_quote", "needs": ["maps"], "evidence": {"maps": "generate_json([\"foo\" -> \"bar\\\"baz\"])"}}
+{"case": "audit/divergence_builtin_edges.yaml::create_second_arg_two_makes_anonymous", "needs": ["anonymous"], "evidence": {"anonymous": "typeof(create($nothing, 2)) == ANON"}}
+{"case": "builtins/algorithms.yaml::decode_base64_url_safe_single_char_error", "needs": [], "evidence": {}}
+{"case": "generated_builtins/frandom.yaml::frandom_arg_2_rejects_wrong_type", "needs": [], "evidence": {}}
+{"case": "generated_builtins/equal.yaml::equal_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::sha384_alphanumeric", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "language/parser_string_lines.yaml::string_crossing_lines_rejected", "needs": [], "evidence": {}}
+{"case": "basic/types.yaml::toobj_from_bool_true", "needs": ["booleans"], "evidence": {"booleans": "toobj(true)"}}
+{"case": "builtins/sqlite.yaml::sqlite_execute_insert_updates_last_insert_row_id", "needs": [], "evidence": {}}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_empty_receiver_replace_other_cached_program", "needs": [], "evidence": {}}
+{"case": "basic/types.yaml::constant_OBJ_value", "needs": [], "evidence": {}}
+{"case": "generated_builtins/verb_code.yaml::verb_code_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/builtin_presence_extensions.yaml::file_eof_exists_in_runtime", "needs": [], "evidence": {}}
+{"case": "builtins/verb_flags_descriptors_write_flag.yaml::write_flag_non_owner_changes_land", "needs": [], "evidence": {}}
+{"case": "generated_builtins/file_stat.yaml::file_stat_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "builtins/protected_builtin_redirect.yaml::protected_valid_without_wrapper_programmer_gets_perm", "needs": [], "evidence": {}}
+{"case": "language/index_and_range.yaml::map_key_empty_map", "needs": ["maps"], "evidence": {"maps": "'[{} -> {}]'"}}
+{"case": "builtins/json_null.yaml::parse_json_null_in_object", "needs": ["maps"], "evidence": {"maps": "value: a: E_NONE"}}
+{"case": "audit/divergence_builtin_edges.yaml::add_property_owner_invalid_is_invarg", "needs": [], "evidence": {}}
+{"case": "language/waif.yaml::waif_wildcard_verb_abbreviated_call", "needs": ["waifs"], "evidence": {"waifs": "w = c:new(); result = w:greet();"}}
+{"case": "generated_builtins/distance.yaml::distance_too_many_args", "needs": [], "evidence": {}}

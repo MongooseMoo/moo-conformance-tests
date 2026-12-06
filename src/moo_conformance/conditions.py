@@ -118,6 +118,11 @@ def declared_runtime_skip_reasons(suite, test) -> set[str]:
     if skip_if is not None:
         reasons.update(condition.skip_reason for condition in parse_skip_conditions(skip_if))
 
+    test_requirements = getattr(test, "requires", None)
+    if test_requirements is not None:
+        reasons.update(f"Requires builtin: {name}" for name in test_requirements.builtins)
+        reasons.update(f"Requires feature: {name}" for name in test_requirements.features)
+
     requirements = getattr(suite, "requires", None)
     if requirements is not None:
         reasons.update(f"Requires builtin: {name}" for name in requirements.builtins)

@@ -1,0 +1,50 @@
+{"case": "language/index_and_range.yaml::caret_empty_list_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "{}[^]"}}
+{"case": "language/index_and_range.yaml::list_map_range_assign_error", "needs": ["index_extensions", "maps"], "evidence": {"index_extensions": "x[^..$] = ...", "maps": "[#1 -> \"foobar\"]"}}
+{"case": "language/index_and_range.yaml::range_string_inner", "needs": ["index_extensions"], "evidence": {"index_extensions": "\"foobar\"[^ + 1 .. $ - 1]"}}
+{"case": "language/index_and_range.yaml::int_range_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "5[^..$]"}}
+{"case": "language/index_and_range.yaml::range_list_full", "needs": ["index_extensions"], "evidence": {"index_extensions": "{1, 2, 3, 4, 5, 6, 7}[^..$]"}}
+{"case": "vm/tick_accounting.yaml::tick_first_last_markers_are_free", "needs": ["index_extensions"], "evidence": {"index_extensions": "x = y[^];"}}
+{"case": "language/caret_empty_sequence.yaml::empty_string_explicit_one_to_zero_is_empty", "needs": [], "evidence": {}}
+{"case": "language/index_and_range.yaml::range_map_full", "needs": ["maps", "index_extensions"], "evidence": {"maps": "[1 -> 1, 2 -> 2, ...]", "index_extensions": "[^..$]"}}
+{"case": "language/index_and_range.yaml::exponentiation_precedence_in_index", "needs": ["index_extensions"], "evidence": {"index_extensions": "[^ + 2 ^ 2]"}}
+{"case": "language/index_and_range.yaml::float_range_assign_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "x[^..$] = {1, 2, 3};"}}
+{"case": "language/looping.yaml::for_loop_empty_map_two_vars_no_leak", "needs": ["for_key_value", "maps"], "evidence": {"for_key_value": "for v, k in ([])", "maps": "([])"}}
+{"case": "language/parser_for_loop_label.yaml::labeled_range_for_rejected", "needs": [], "evidence": {}}
+{"case": "language/looping.yaml::for_loop_list_two_vars", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({\"1\", ...})"}}
+{"case": "language/looping.yaml::decompile_for_loop_string", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in (\"foobar\")"}}
+{"case": "language/looping.yaml::for_loop_duplicate_var_names_continue", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, i in ({\"1\", ...})"}}
+{"case": "language/parser_for_loop_label.yaml::labeled_for_with_raising_range_rejected", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_for_map_loop", "needs": ["for_key_value", "maps"], "evidence": {"for_key_value": "for v, k in ([1 -> 2, 3 -> 4])", "maps": "[1 -> 2, 3 -> 4]"}}
+{"case": "language/looping.yaml::for_loop_two_vars_continue_second_var", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in (...) ... continue j;"}}
+{"case": "language/parser_for_loop_label.yaml::labeled_collection_for_rejected", "needs": [], "evidence": {}}
+{"case": "language/looping.yaml::for_loop_map_values_and_keys", "needs": ["for_key_value", "maps"], "evidence": {"for_key_value": "for v, k in ([\"one\" -> 1, ...])", "maps": "[\"one\" -> 1, \"two\" -> \"two\", \"three\" -> 3.0]"}}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_code_inherited_verb_nonowner_is_verbnf_not_perm", "needs": [], "evidence": {}}
+{"case": "server/stress_objects.yaml::chparents_args_validation", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "chparents($object)"}}
+{"case": "builtins/objects.yaml::create_list_invalid_failed_match", "needs": [], "evidence": {}}
+{"case": "builtins/properties.yaml::property_inheritance_add_to_parent", "needs": [], "evidence": {}}
+{"case": "builtins/objects.yaml::create_list_type_error_string", "needs": [], "evidence": {}}
+{"case": "audit/divergence_builtin_edges.yaml::parents_invalid_object_is_invarg", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents(#999999)"}}
+{"case": "objects/multiple_inheritance_hardening.yaml::duplicate_parents_are_rejected_at_every_position", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "chparents(x, {a, b, c})"}}
+{"case": "language/waif.yaml::waifs_have_no_parents", "needs": ["waifs", "multiple_inheritance"], "evidence": {"waifs": "$waif:new()", "multiple_inheritance": "parents($waif:new())"}}
+{"case": "builtins/properties.yaml::clear_property_wizard_bypasses_write", "needs": [], "evidence": {}}
+{"case": "builtins/properties.yaml::property_inheritance_chparent_loses_override", "needs": [], "evidence": {}}
+{"case": "capabilities/verb_creation.yaml::verb_setup_creates_verb", "needs": [], "evidence": {}}
+{"case": "builtins/primitives.yaml::float_without_prototype", "needs": [], "evidence": {}}
+{"case": "builtins/primitives.yaml::queued_tasks_includes_this_map", "needs": ["maps", "primitive_prototypes"], "evidence": {"maps": "[\"one\" -> 1, \"two\" -> 2]:suspend()", "primitive_prototypes": "add_property(#0, \"map_proto\", ...); [...]:suspend()"}}
+{"case": "server/fork_debug_flag.yaml::queued_fork_from_non_debug_verb_raises_after_flag_set_and_checkpoint_restart", "needs": [], "evidence": {}}
+{"case": "audit/task_scheduling_toast_oracle.yaml::audit_blocked_read_resumes_with_interrupted_after_restart", "needs": [], "evidence": {}}
+{"case": "server/fork_try_computed_codes_checkpoint_restart.yaml::try_computed_codes_forks_run_after_checkpoint_restart", "needs": [], "evidence": {}}
+{"case": "server/fork_debug_flag.yaml::fork_from_debug_verb_raises_in_forked_body", "needs": [], "evidence": {}}
+{"case": "builtins/verb_identity_same_task.yaml::set_verb_code_survives_delete_of_later_verb_sharing_first_name", "needs": [], "evidence": {}}
+{"case": "server/fork_debug_flag.yaml::fork_keeps_debug_flag_cleared_after_fork_statement", "needs": [], "evidence": {}}
+{"case": "builtins/task_management.yaml::task_stack_suspended_returns_list", "needs": [], "evidence": {}}
+{"case": "server/startup_reserved_propname.yaml::only_ascii_letters_fold_in_builtin_names", "needs": ["unicode"], "evidence": {"unicode": "add_property(#2, \"wİzard\", 7, ...)"}}
+{"case": "builtins/connection_name_semantics.yaml::connection_name_default_is_bare_name", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::parse_json_unicode_2byte", "needs": ["unicode"], "evidence": {"unicode": "parse_json(\"[\\\"\\u00f8\\\"...]\") -> ~C3~B8"}}
+{"case": "builtins/yin_semantics.yaml::yin_min_seconds_zero_invarg", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_zero_seconds_returns_zero", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_min_ticks_below_fg_ticks_ok", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_refreshes_tick_budget", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_float_seconds_returns_zero", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::generate_json_unicode_concat", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_min_ticks_at_fg_ticks_invarg", "needs": [], "evidence": {}}

@@ -40,6 +40,9 @@ tests:
     permission: programmer    # Default: programmer (or "wizard")
     skip: false               # Or: "reason string"
     skip_if: "condition"      # Conditional skip (see below)
+    requires:                 # Needs of this test beyond its suite's requires
+      features: [maps]
+      builtins: [mapkeys]
 
     # Code to execute - ONE of these:
     code: "expression"        # Expression - wrapped in "return <expr>;"
@@ -146,6 +149,50 @@ A scalar that is exactly `{column}` is replaced with the row value without
 changing its type, so `value: "{expected}"` can become an integer, float, list,
 or map. Embedded placeholders are string substitutions, so `name: typeof_{kind}`
 becomes `typeof_int`.
+
+A row can carry needs that only the tests built from it have. A list row ends
+with one extra `{requires: ...}` element; a mapping row has a `requires` key.
+In a product table, a test gets the needs of every axis row it combines.
+
+```yaml
+table:
+  columns: [kind, expr, expected]
+  rows:
+    - [int, "typeof(1)", 0]
+    - [map, "typeof([1 -> 2])", 10, {requires: {features: [maps]}}]
+    - {kind: bool, expr: "typeof(true)", expected: 14, requires: {features: [booleans]}}
+```
+
+## Features and Engine Profiles
+
+`requires.features` (on a suite, a test, or a table row) may name only features
+listed in `src/moo_conformance/features.yaml`; any other name fails to load.
+
+An engine profile, `src/moo_conformance/profiles/<engine>.yaml`, declares every
+feature in that file true or false, the options `OUTBOUND_NETWORK`,
+`PROMOTE_NUMBERS` and `ONLY_32_BITS`, and every builtin the engine registers with
+its `function_info()` argument range (`create: [1, 4]`; a maximum of -1 means no
+limit).
+
+A `requires.builtins` entry is a builtin name, or `name/N` when the test calls the
+builtin with N arguments: `create/3` is met only by an engine whose `create`
+accepts three arguments. Without a profile the range is read from the server's
+`function_info()`.
+
+With `--profile <engine>` (or a path to a profile file) the harness runs exactly
+the tests whose declared features, builtins and `skip_if` conditions the profile
+meets, and leaves the rest out at collection. Nothing is probed or inferred to
+make that choice. The terminal summary lists results by required feature and
+the count of tests left out per missing requirement; `--profile-report <path>`
+writes the same as JSON.
+
+Without `--profile`, features added with `features.yaml` count as present, so a
+run with no profile still runs the whole suite.
+
+The semantic matrix generator checks the committed matrices with
+`uv run --frozen python -m moo_conformance.toast_semantic_matrix_generator --check`.
+When preparing the annotated matrices in a data change, use `--annotate-features`
+both to generate them and to check them.
 
 ## Skip Conditions
 

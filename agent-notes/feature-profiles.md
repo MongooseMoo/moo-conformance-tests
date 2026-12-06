@@ -309,6 +309,22 @@ Done 2026-11-28:
 - #306: all 17 checks green on the head with float_literals_read_back. Waiting on Q's
   merge (permission classifier blocks `gh pr merge`).
 
+## Merging everything (Q, 2026-12-06: "get all the prs merged (in the right order,
+## considering what Barn has merged) ... we might need to update 306")
+
+- Barn CI runs the suite from conformance main HEAD (barn .github/workflows/ci.yml
+  `git ls-remote ... refs/heads/main`), so a test PR merges only after its Barn fix.
+- Barn fixes merged: #315 (barn#1367), #321 (barn#1518), #325 (barn#1906),
+  #328 (barn#1933). #330 needs barn#1944, still open: held.
+- #316 (Windows tree kill, harness only): red CI was apt failing to reach
+  security.ubuntu.com, not the change; branch updated from main to rerun.
+- #306: merged origin/main (48 commits) cleanly. Locally: 738 unit tests pass,
+  14739 collected, duplicate lint, ruff pass. mypy's one error (plugin.py:500
+  os.geteuid) is main's line from 2026-10-26 and only appears on Windows.
+  Without --profile the suite runs as before, so Barn CI is unaffected.
+- Order: #321, #325, #328, #315 (data, Barn fixed) -> #306 -> #316 -> data branch
+  rebuilt from new main as its own PR -> #330 once barn#1944 merges.
+
 ## Next step
 
 Rebuild data/feature-annotations from main: content_fixes.py, generator

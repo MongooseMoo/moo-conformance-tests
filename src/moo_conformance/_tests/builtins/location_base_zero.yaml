@@ -1,0 +1,20 @@
+name: location_base_zero
+requires:
+  builtins: [locations, move]
+tests:
+  - name: zero_base_follows_the_same_chain_as_an_omitted_base
+    permission: wizard
+    statement: |
+      box = create(#0);
+      item = create($nothing);
+      try
+        move(box, #0);
+        move(item, box);
+        return {locations(item) == {box, #0}, locations(item, #0) == locations(item),
+                locations(item, #0, 1) == locations(item), locations(item, box)};
+      finally
+        recycle(item);
+        recycle(box);
+      endtry
+    expect:
+      value: [1, 1, 1, []]

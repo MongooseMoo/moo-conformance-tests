@@ -1,0 +1,62 @@
+name: eval_syntax_and_literals
+requires:
+  builtins: [eval, ticks_left, verb_code, set_verb_code]
+tests:
+  - name: grouping_is_allowed_around_a_call_but_not_around_its_callee
+    statement: |
+      return {eval("return (length)({7});"), eval("return ((length({7})));")};
+    expect:
+      value: [[0, ['Line 1:  syntax error']], [1, 1]]
+
+  - name: collection_loop_requires_parentheses_around_a_list_literal
+    statement: |
+      return {eval("for n in {6} return n; endfor"),
+              eval("for n in ({6}) return n; endfor"),
+              eval("for n in [6..8] return n; endfor")};
+    expect:
+      value: [[0, ['Line 1:  syntax error']], [1, 6], [1, 6]]
+
+  - name: eval_reports_which_numeric_literal_is_incomplete
+    statement: |
+      return {eval("#-"), eval(".8e-"), eval("return {#-7, .8e-1};")};
+    expect:
+      value:
+        - [0, ['Line 1:  Malformed object number']]
+        - [0, ['Line 1:  Malformed floating-point literal']]
+        - [1, ['#-7', 0.08]]
+
+  - name: unterminated_string_in_stored_source_keeps_the_line_of_the_missing_quote
+    statement: |
+      o = create($nothing);
+      try
+        add_verb(o, {player, "rxd", "probe"}, {"this", "none", "this"});
+        return set_verb_code(o, "probe", {"x = 1;", "return \"unfinished", ";"});
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: ['Line 2:  Missing quote']
+
+  - name: unary_minus_chains_fold_in_stored_source_and_cost_no_extra_ticks
+    statement: |
+      o = create($nothing);
+      try
+        add_verb(o, {player, "rxd", "probe"}, {"this", "none", "this"});
+        set_verb_code(o, "probe", {"return {---7, -(-1.5)};"});
+        costs = {};
+        for expr in ({"7", "--7", "--x"})
+          r = eval("x = 7; start = ticks_left(); answer = " + expr + "; return start - ticks_left();");
+          costs = {@costs, r[2]};
+        endfor
+        return {verb_code(o, "probe"), costs[2] - costs[1], costs[3] - costs[1]};
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: [['return {-7, 1.5};'], 0, 2]
+
+  - name: folded_float_zero_sign_depends_on_the_negation_count
+    statement: |
+      return {eval("return tostr(--0.0);"), eval("return tostr(---0.0);")};
+    expect:
+      value: [[1, '0.0'], [1, '-0.0']]

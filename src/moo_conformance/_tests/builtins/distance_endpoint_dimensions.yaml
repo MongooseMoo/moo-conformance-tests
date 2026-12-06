@@ -1,0 +1,14 @@
+name: distance_endpoint_dimensions
+requires:
+  builtins: [distance]
+tests:
+  - name: only_coordinates_used_by_the_first_endpoint_are_type_checked
+    statement: |
+      try
+        distance({1, 2}, {4, "bad"});
+      except e (ANY)
+        used = e[1..3];
+      endtry
+      return {used, distance({1, 2}, {4, 6, "ignored"}), distance({}, {"ignored"})};
+    expect:
+      value: [[E_TYPE, "Type mismatch", 0], 5, 0]

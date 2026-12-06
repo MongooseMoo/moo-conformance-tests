@@ -322,8 +322,9 @@ class _ProbeTransport:
 
     def execute(self, code: str) -> ExecutionResult:
         self.executed.append(code)
-        if any(f'"{name}"' in code for name in self.builtins):
-            return ExecutionResult(True, value=[])
+        for name in self.builtins:
+            if f'"{name}"' in code:
+                return ExecutionResult(True, value=[name, 0, -1, []])
         return ExecutionResult(False, error=MooError.E_INVARG)
 
 

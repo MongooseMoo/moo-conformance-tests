@@ -1,0 +1,207 @@
+# wrog/lambdamoo v1.9.0alpha (dc11b0f), configure defaults
+# binary /tmp/mct-lambda-alpha.f09WW0/source/moo in WSL, run on _db/Portable.db (tools/make_portable_db.py).
+# Probed with tools/probe_profile.py, 2026-11-22:
+#   server_version option OUTBOUND_NETWORK: 'OBN_OFF'
+#   server_version option ONLY_32_BITS: None
+#   1 + 1.0 -> 'E_TYPE'
+#   maps: return typeof([1 -> 2]) == 10; -> [0, ['Line 1:  syntax error']]
+#   waifs: return typeof(WAIF) == 0 && WAIF == 13; -> 'MooError.E_VARNF: None'
+#   anonymous: return typeof(ANON) == 0 && ANON == 12; -> 'MooError.E_VARNF: None'
+#   booleans: return typeof(true) == 14; -> 'MooError.E_VARNF: None'
+#   bitwise_operators: return (6 &. 3) == 2; -> [0, ['Line 1:  syntax error']]
+#   index_extensions: return {7, 8}[^] == 7; -> [0, ['Line 1:  syntax error']]
+#   for_key_value: r = {}; for v, k in ({5}) r = {v, k}; endfor return r == {5, 1}; -> [0, ['Line 1:  syntax error']]
+#   multiple_inheritance: return `function_info("parents") ! ANY => 0' != 0; -> 0
+#   primitive_prototypes: o = create($nothing); add_verb(o, {player, "rxd", "probe"}, {"this", "none", "this"}); set_verb_code(o, "probe", {"return 1;"}); add_property(#0, "str_proto", o, {player, "r"}); r = `"abc":probe() ! ANY => 0'; delete_property(#0, "str_proto"); recycle(o); return r; -> 0
+#   64bit: return 2147483647 + 1 > 0; -> 1
+#   length("é") -> 0 (unicode off).
+#   new_waif() is not registered.
+# toast_db_format false: only Format Version 4 databases load.
+# connectable_listener_port and ephemeral_listen false: their harness probes pass map
+# arguments these builds cannot parse. exec_support follows whether exec() is registered.
+# fork, tasks, command_dispatch and server_options: standard LambdaMOO behaviour.
+# 2026-11-28 probe list_addition: return {1} + {2} == {1, 2} && {1} + 2 == {1, 2}; -> 'MooError.E_TYPE: None'
+# 2026-11-28 probe string_collections: r = ""; for c in ("ab") r = r + c; endfor return ("b" in "abc") == 2 && r == "ab"; -> 'MooError.E_TYPE: None'
+# 2026-11-28 probe toast_errors: return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3}; -> 'MooError.E_VARNF: None'
+# 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 1
+# 2026-11-28 probe, started with +O: open_network_connection("127.0.0.1", 1) == E_PERM -> 0, so OUTBOUND_NETWORK is on as run
+# 2026-11-28 probe float_literals_read_back: return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0; -> 1
+name: lambdamoo-1.9.0alpha
+description: wrog/lambdamoo v1.9.0alpha (dc11b0f), configure defaults
+features:
+  maps: false
+  waifs: false
+  anonymous: false
+  create_initializer_args: false
+  booleans: false
+  bitwise_operators: false
+  index_extensions: false
+  for_key_value: false
+  multiple_inheritance: false
+  list_addition: false
+  string_collections: false
+  toast_errors: false
+  misplaced_anchor_errors: true
+  float_literals_read_back: true
+  primitive_prototypes: false
+  unicode: false
+  64bit: true
+  toast_db_format: false
+  fork: true
+  forking: true
+  tasks: true
+  exec_support: false
+  command_dispatch: true
+  server_options: true
+  toastcore_fixture: false
+  connectable_listener_port: false
+  ephemeral_listen: false
+options:
+  OUTBOUND_NETWORK: true
+  PROMOTE_NUMBERS: false
+  ONLY_32_BITS: false
+builtins:
+  abs: [1, 1]
+  acos: [1, 1]
+  acosh: [1, 1]
+  add_property: [4, 4]
+  add_verb: [3, 3]
+  asin: [1, 1]
+  asinh: [1, 1]
+  atan: [1, 2]
+  atanh: [1, 1]
+  binary_hash: [1, 1]
+  boot_player: [1, 1]
+  buffered_output_length: [0, 1]
+  call_function: [1, -1]
+  caller_perms: [0, 0]
+  callers: [0, 1]
+  ceil: [1, 1]
+  charname: [1, 1]
+  children: [1, 1]
+  chparent: [2, 2]
+  clear_property: [2, 2]
+  connected_players: [0, 1]
+  connected_seconds: [1, 1]
+  connection_name: [1, 1]
+  connection_option: [2, 2]
+  connection_options: [1, 1]
+  cos: [1, 1]
+  cosh: [1, 1]
+  create: [1, 2]
+  crypt: [1, 2]
+  ctime: [0, 2]
+  db_disk_size: [0, 0]
+  decode_binary: [1, 2]
+  decode_chars: [2, 3]
+  delete_property: [2, 2]
+  delete_verb: [2, 2]
+  disassemble: [2, 2]
+  dump_database: [0, 0]
+  encode_binary: [0, -1]
+  encode_chars: [2, 2]
+  equal: [2, 2]
+  erf: [1, 1]
+  erfc: [1, 1]
+  eval: [1, 1]
+  exp: [1, 1]
+  expm1: [1, 1]
+  floatstr: [2, 3]
+  floor: [1, 1]
+  flush_input: [1, 2]
+  force_input: [2, 3]
+  ftime: [0, 0]
+  function_info: [0, 1]
+  idle_seconds: [1, 1]
+  index: [2, 3]
+  is_clear_property: [2, 2]
+  is_member: [2, 2]
+  is_player: [1, 1]
+  j: [2, 2]
+  kill_task: [1, 1]
+  length: [1, 1]
+  lgamma: [1, 1]
+  listappend: [2, 3]
+  listdelete: [2, 2]
+  listen: [2, 3]
+  listeners: [0, 0]
+  listinsert: [2, 3]
+  listset: [3, 3]
+  load_server_options: [0, 0]
+  log: [1, 1]
+  log10: [1, 1]
+  log1p: [1, 1]
+  log_cache_stats: [0, 0]
+  match: [2, 3]
+  max: [1, -1]
+  max_object: [0, 0]
+  memory_usage: [0, 0]
+  min: [1, -1]
+  move: [2, 2]
+  notify: [2, 3]
+  object_bytes: [1, 1]
+  open_network_connection: [0, -1]
+  ord: [1, 1]
+  output_delimiters: [1, 1]
+  parent: [1, 1]
+  pass: [0, -1]
+  players: [0, 0]
+  properties: [1, 1]
+  property_info: [2, 2]
+  queue_info: [0, 1]
+  queued_tasks: [0, 0]
+  raise: [1, 3]
+  random: [0, 1]
+  read: [0, 2]
+  recycle: [1, 1]
+  renumber: [1, 1]
+  reset_max_object: [0, 0]
+  resume: [1, 2]
+  rindex: [2, 3]
+  rmatch: [2, 3]
+  seconds_left: [0, 0]
+  server_log: [1, 2]
+  server_version: [0, 1]
+  set_connection_option: [3, 3]
+  set_player_flag: [2, 2]
+  set_property_info: [3, 3]
+  set_task_perms: [1, 1]
+  set_verb_args: [3, 3]
+  set_verb_code: [3, 3]
+  set_verb_info: [3, 3]
+  setadd: [2, 2]
+  setremove: [2, 2]
+  shutdown: [0, 1]
+  sin: [1, 1]
+  sinh: [1, 1]
+  sqrt: [1, 1]
+  strcmp: [2, 2]
+  string_hash: [1, 1]
+  strsub: [3, 4]
+  substitute: [2, 2]
+  suspend: [0, 1]
+  tan: [1, 1]
+  tanh: [1, 1]
+  task_id: [0, 0]
+  task_stack: [1, 2]
+  ticks_left: [0, 0]
+  time: [0, 0]
+  tochar: [1, 1]
+  tofloat: [1, 1]
+  toint: [1, 1]
+  toliteral: [1, 1]
+  tonum: [1, 1]
+  toobj: [1, 1]
+  tostr: [0, -1]
+  trunc: [1, 1]
+  typeof: [1, 1]
+  unlisten: [1, 1]
+  valid: [1, 1]
+  value_bytes: [1, 1]
+  value_hash: [1, 1]
+  verb_args: [2, 2]
+  verb_cache_stats: [0, 0]
+  verb_code: [2, 4]
+  verb_info: [2, 2]
+  verbs: [1, 1]
+  y: [2, 2]

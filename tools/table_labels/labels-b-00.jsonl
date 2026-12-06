@@ -1,0 +1,473 @@
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::template", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row7", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row9", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row10", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row11", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row12", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row13", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row14", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row15", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row16", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row17", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row18", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row19", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row20", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row21", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row22", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row23", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row24", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row25", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row26", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row27", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row28", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row29", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row30", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row31", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row32", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row33", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row34", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row35", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row36", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row37", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row38", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row39", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row40", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row41", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row42", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row43", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row44", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row45", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row46", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row47", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row48", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/call_function_callback_frames.yaml::callers_below_{via}_eval_activation::template", "needs": [], "evidence": {}}
+{"case": "builtins/call_function_callback_frames.yaml::callers_below_{via}_eval_activation::row0", "needs": [], "evidence": {}}
+{"case": "builtins/call_function_callback_frames.yaml::callers_below_{via}_eval_activation::row1", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/connection_input_call_shapes.yaml::force_input_at_front_type_{kind}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis1.row3", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_valid_third_{parent_kind}::template", "needs": ["anonymous"], "evidence": {"anonymous": "create({parent_expr}, 1, {})"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_valid_third_{parent_kind}::row0", "needs": ["anonymous"], "evidence": {"anonymous": "create(#999999, 1, {})"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_valid_third_{parent_kind}::row1", "needs": ["anonymous", "multiple_inheritance"], "evidence": {"anonymous": "create({#999999}, 1, {})", "multiple_inheritance": "create({#999999}, 1, {})"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::axis0.row1", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "create({#999999}, #0, {arg3_expr})"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::axis1.row0", "needs": ["anonymous"], "evidence": {"anonymous": "create({parent_expr}, #0, 1)"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_obj_second_valid_third_{parent_kind}_{arg3_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis0.row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row5", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis1.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row3", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row4", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row5", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row3", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row4", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row5", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis3.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_list_third_valid_fourth_{parent_kind}::template", "needs": ["anonymous"], "evidence": {"anonymous": "create({parent_expr}, #0, {}, 1)"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_list_third_valid_fourth_{parent_kind}::row0", "needs": ["anonymous"], "evidence": {"anonymous": "create(#999999, #0, {}, 1)"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_list_third_valid_fourth_{parent_kind}::row1", "needs": ["anonymous", "multiple_inheritance"], "evidence": {"anonymous": "create({#999999}, #0, {}, 1)", "multiple_inheritance": "create({#999999}, #0, {}, 1)"}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/delete_property_call_shapes.yaml::delete_property_arg_{kind}::row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/descendants_call_shapes.yaml::descendants_one_arg_rejects_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/descendants_call_shapes.yaml::descendants_one_arg_rejects_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/descendants_call_shapes.yaml::descendants_one_arg_rejects_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/descendants_call_shapes.yaml::descendants_one_arg_rejects_{kind}::row2", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row4", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis0.row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row5", "needs": [], "evidence": {}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_non_object_{object_kind}_{desc_kind}::axis1.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/encoding_call_shapes.yaml::encode_binary_rejects_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/encoding_call_shapes.yaml::encode_binary_rejects_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/encoding_call_shapes.yaml::encode_binary_rejects_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/encoding_call_shapes.yaml::encode_binary_rejects_{kind}::row2", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/file_stat_call_shapes.yaml::file_type_rejects_invalid_handle_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/floatstr_call_shapes.yaml::floatstr_third_arg_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row4", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row5", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis0.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/is_member_call_shapes.yaml::is_member_three_args_collection_{left_kind}_{right_kind}::axis1.row1", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_two_args_accepts_object_parent_{parent_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/isa_call_shapes.yaml::isa_three_args_accepts_object_parent_{parent_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/length_call_shapes.yaml::length_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/length_call_shapes.yaml::length_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/length_call_shapes.yaml::length_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/listen_call_shapes.yaml::listen_two_args_rejects_non_integer_description_{desc_kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::template", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row0", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row1", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row2", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row3", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row4", "needs": [], "evidence": {}}
+{"case": "builtins/listinsert_call_shapes.yaml::listinsert_value_{kind}_with_index::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/maphaskey_call_shapes.yaml::maphaskey_third_arg_invalid_key_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/maphaskey_call_shapes.yaml::maphaskey_third_arg_invalid_key_{kind}::row0", "needs": ["maps"], "evidence": {"maps": "maphaskey([], {}, 1)"}}
+{"case": "builtins/maphaskey_call_shapes.yaml::maphaskey_third_arg_invalid_key_{kind}::row1", "needs": ["maps"], "evidence": {"maps": "maphaskey([], [1 -> 2], 1)"}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/max_call_shapes.yaml::max_int_invalid_second_arg_{kind}::row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/min_call_shapes.yaml::min_int_invalid_second_arg_{kind}::row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/object_bytes_call_shapes.yaml::object_bytes_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/object_bytes_call_shapes.yaml::object_bytes_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/object_bytes_call_shapes.yaml::object_bytes_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/object_bytes_call_shapes.yaml::object_bytes_arg_{kind}::row2", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/occupants_call_shapes.yaml::occupants_three_args_rejects_parent_{parent_kind}::row4", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row0", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents(1.5)"}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row1", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents(\"x\")"}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row2", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents(E_ARGS)"}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row3", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents({})"}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row4", "needs": ["maps", "multiple_inheritance"], "evidence": {"maps": "[1 -> 2]", "multiple_inheritance": "parents([1 -> 2])"}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::rename_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::rename_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::rename_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row6", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row7", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::add_property_info_{kind}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row4", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row5", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis0.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row5", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_three_args_accepts_code_and_value_{code_kind}_{value_kind}::axis1.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/reverse_call_shapes.yaml::reverse_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/reverse_call_shapes.yaml::reverse_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/reverse_call_shapes.yaml::reverse_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/reverse_call_shapes.yaml::reverse_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/rmatch_call_shapes.yaml::rmatch_third_arg_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row4", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row5", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis0.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row5", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row7", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row9", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row10", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row11", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row12", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row13", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/strsub_call_shapes.yaml::strsub_case_flag_{kind}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row2", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row3", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row4", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row5", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis0.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row3", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row5", "needs": [], "evidence": {}}
+{"case": "builtins/task_stack_call_shapes.yaml::task_stack_three_args_rejects_missing_task_with_flags_{line_kind}_{vars_kind}::axis1.row6", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::template", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row6", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row7", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row9", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row10", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row11", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row12", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row13", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row14", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row15", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row16", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row17", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row18", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row19", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row20", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row21", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row22", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row23", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row24", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row25", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row26", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row27", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row28", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row29", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row30", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row31", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row32", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row33", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row34", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row35", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row36", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row37", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row38", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row39", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row40", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row41", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row42", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row43", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row44", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row45", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row46", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row47", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row48", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row49", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row50", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row51", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row52", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row53", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row54", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row55", "needs": ["maps"], "evidence": {"maps": "[1 -> 2]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row56", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row57", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row58", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row59", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row60", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row61", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row62", "needs": ["maps"], "evidence": {"maps": "[1 -> \"x\"]"}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::delete_verb_unwritable_object_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::delete_verb_unwritable_object_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::delete_verb_unwritable_object_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::delete_verb_unwritable_object_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_verb_code_non_string_line_first_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_verb_code_non_string_line_first_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_verb_code_non_string_line_first_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_verb_code_non_string_line_first_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row5", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row6", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_bad_info_missing_property_{kind}::row7", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_info_non_owner_bad_info_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_info_non_owner_bad_info_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_info_non_owner_bad_info_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_args_non_owner_bad_args_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_args_non_owner_bad_args_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setter_error_precedence.yaml::set_verb_args_non_owner_bad_args_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row4", "needs": [], "evidence": {}}
+{"case": "builtins/verbs_call_shapes.yaml::verbs_rejects_non_object_{object_kind}::row5", "needs": [], "evidence": {}}
+{"case": "server/checkpoint_io_failure_callback_context.yaml::checkpoint_failed_{fault}_calls_finished_zero_then_recovers::template", "needs": [], "evidence": {}}
+{"case": "server/checkpoint_io_failure_callback_context.yaml::checkpoint_failed_{fault}_calls_finished_zero_then_recovers::row0", "needs": [], "evidence": {}}
+{"case": "server/checkpoint_io_failure_callback_context.yaml::checkpoint_failed_{fault}_calls_finished_zero_then_recovers::row1", "needs": [], "evidence": {}}
+{"case": "server/error_callback_context.yaml::timeout_{resource}_frame_and_payload::template", "needs": [], "evidence": {}}
+{"case": "server/error_callback_context.yaml::timeout_{resource}_frame_and_payload::row0", "needs": [], "evidence": {}}
+{"case": "server/error_callback_context.yaml::timeout_{resource}_frame_and_payload::row1", "needs": [], "evidence": {}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::template", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row0", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row1", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row2", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row3", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row4", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row5", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row6", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row7", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row8", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row9", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row10", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row11", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\\\"print-messages\\\" -> 0])"}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::template", "needs": [], "evidence": {}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::row0", "needs": [], "evidence": {}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::row1", "needs": [], "evidence": {}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::row2", "needs": [], "evidence": {}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::row3", "needs": [], "evidence": {}}
+{"case": "server/signals_panic.yaml::panic_{signal}_dump_can_be_loaded::row4", "needs": [], "evidence": {}}
+{"case": "server/startup_script_callback_context.yaml::startup_line_then_file_{outcome}_context_and_order::template", "needs": [], "evidence": {}}
+{"case": "server/startup_script_callback_context.yaml::startup_line_then_file_{outcome}_context_and_order::row0", "needs": [], "evidence": {}}
+{"case": "server/startup_script_callback_context.yaml::startup_line_then_file_{outcome}_context_and_order::row1", "needs": [], "evidence": {}}
+{"case": "server/startup_script_callback_context.yaml::startup_line_then_file_{outcome}_context_and_order::row2", "needs": [], "evidence": {}}

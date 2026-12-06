@@ -1,0 +1,50 @@
+{"case": "vm/activation_environment.yaml::implicit_type_constants_in_nested_verb_before_conditional_assignment", "needs": ["maps", "anonymous", "waifs", "booleans"], "evidence": {"maps": "return {NUM, INT, OBJ, STR, ERR, LIST, FLOAT, MAP, ANON, WAIF, BOOL}", "anonymous": "ANON", "waifs": "WAIF", "booleans": "BOOL"}}
+{"case": "objects/semantic_property_collection_updates.yaml::explicit_inherited_slot_map_replace", "needs": ["maps"], "evidence": {"maps": "add_property(p,\"x\",[\"a\" -> 1, \"b\" -> 2],{player,\"rw\"})"}}
+{"case": "builtins/raise_call_shapes.yaml::raise_two_args_accepts_code_{code_kind}", "needs": ["maps"], "evidence": {"maps": "- map\n    - '[1 -> 2]'"}}
+{"case": "language/parser_trailing_comma.yaml::map_trailing_comma_rejected", "needs": ["maps"], "evidence": {"maps": "eval(\"return [\\\"a\\\" -> 1, \\\"b\\\" -> 2,];\")"}}
+{"case": "builtins/max_call_shapes.yaml::max_float_invalid_second_arg_{kind}", "needs": ["maps"], "evidence": {"maps": "max(1.5, [1 -> 2])"}}
+{"case": "server/dump_persistence.yaml::adjacent_floats_survive_dump_and_restart", "needs": ["maps"], "evidence": {"maps": "length(mapkeys(mapping))"}}
+{"case": "builtins/disassemble_call_shapes.yaml::disassemble_invalid_object_bad_descriptor_{desc_kind}", "needs": ["maps"], "evidence": {"maps": "- map\n    - '[1 -> 2]'"}}
+{"case": "language/map_range_bound_order.yaml::map_range_assign_value_type_before_keys", "needs": ["maps"], "evidence": {"maps": "m = [\"a\" -> 1];"}}
+{"case": "generated_builtins/mapvalues.yaml::mapvalues_function_info_signature_matches_source", "needs": ["maps"], "evidence": {"maps": "function_info(\"mapvalues\")"}}
+{"case": "builtins/map.yaml::equality_case_insensitive", "needs": ["maps"], "evidence": {"maps": "[\"foo\" -> \"bar\"] == [\"FOO\" -> \"BAR\"]"}}
+{"case": "builtins/waif_class_property_rename_delete.yaml::rename_waif_class_property", "needs": ["waifs"], "evidence": {"waifs": "set_verb_code(c, \"new\", {\"return new_waif();\"});"}}
+{"case": "builtins/waif_class_property_rename_delete.yaml::rename_unwritten_waif_reads_class_value", "needs": ["waifs"], "evidence": {"waifs": "set_verb_code(c, \"new\", {\"return new_waif();\"});"}}
+{"case": "builtins/waif_class_property_rename_delete.yaml::rename_across_suspends", "needs": ["waifs"], "evidence": {"waifs": "w.bar = a + 1;"}}
+{"case": "generated_builtins/new_waif.yaml::new_waif_runtime_outcome_matches_inferred_types", "needs": ["waifs"], "evidence": {"waifs": "return typeof(result) == WAIF;"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::colon_property_assignment_writes_prefixed_property", "needs": ["waifs"], "evidence": {"waifs": "x = class.:foo = 7;"}}
+{"case": "basic/types.yaml::constant_WAIF_value", "needs": ["waifs"], "evidence": {"waifs": "code: WAIF"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::colon_property_on_waif_value_prepends_a_second_colon", "needs": ["waifs"], "evidence": {"waifs": "result = {w.foo, missing, w.:foo};"}}
+{"case": "vm/activation_environment.yaml::implicit_type_constants_after_suspend", "needs": ["maps", "anonymous", "waifs", "booleans"], "evidence": {"maps": "return {NUM, INT, OBJ, STR, ERR, LIST, FLOAT, MAP, ANON, WAIF, BOOL};", "anonymous": "ANON", "waifs": "WAIF", "booleans": "BOOL"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::high_byte_inside_expression_is_end_of_input", "needs": ["unicode"], "evidence": {"unicode": "eval(\"return 1 +\" + chr(200) + \" 2;\")"}}
+{"case": "audit/divergence_waif_statement_semantics.yaml::waif_recycle_verb_called_on_release", "needs": ["waifs"], "evidence": {"waifs": "set_verb_code(c, \"new\", {\"return new_waif();\"});"}}
+{"case": "builtins/builtin_callback_context.yaml::initialize_{kind}_{lookup}_returns_created_object_without_callback", "needs": ["anonymous"], "evidence": {"anonymous": "- create(parent, 1)\n      - ANON"}}
+{"case": "audit/task_scheduling_toast_oracle.yaml::audit_anonymous_values_in_suspended_vm_survive_restart", "needs": ["anonymous", "maps"], "evidence": {"anonymous": "anon = create(class, 1);", "maps": "local_anon = frame[7][\"local_anon\"];"}}
+{"case": "language/anonymous.yaml::recycle_invalid_anonymous_no_crash", "needs": ["anonymous"], "evidence": {"anonymous": "a = create($anonymous, 1);"}}
+{"case": "builtins/recycle.yaml::recycled_object_saved_in_verb_becomes_invalid", "needs": [], "evidence": {}}
+{"case": "builtins/gc.yaml::cyclic_chain_length_3", "needs": ["anonymous"], "evidence": {"anonymous": "x = y = create(c, 1);"}}
+{"case": "builtins/gc.yaml::single_cyclic_inherited_anonymous", "needs": ["anonymous"], "evidence": {"anonymous": "p = create(o, 1);"}}
+{"case": "builtins/create.yaml::anonymous_object_in_parent_list_is_not_a_parent", "needs": ["anonymous"], "evidence": {"anonymous": "a = create($anonymous, 1);"}}
+{"case": "builtins/create.yaml::type_error_int_int", "needs": [], "evidence": {}}
+{"case": "language/anonymous.yaml::programmer_cannot_set_wizard_flag_false", "needs": ["anonymous"], "evidence": {"anonymous": "create($anonymous, 1).wizard = 0"}}
+{"case": "vm/activation_environment.yaml::implicit_type_constants_in_nested_verb", "needs": ["maps", "anonymous", "waifs", "booleans"], "evidence": {"maps": "return {NUM, INT, OBJ, STR, ERR, LIST, FLOAT, MAP, ANON, WAIF, BOOL};", "anonymous": "ANON", "waifs": "WAIF", "booleans": "BOOL"}}
+{"case": "language/string_comparison_case.yaml::mixed_case_word_ordering", "needs": [], "evidence": {}}
+{"case": "basic/types.yaml::bool_false_is_falsy", "needs": ["booleans"], "evidence": {"booleans": "if (false)"}}
+{"case": "language/map_range_bound_order.yaml::map_range_read_same_type_inverted_missing_keys", "needs": ["maps", "booleans"], "evidence": {"maps": "`[\"a\" -> 1][\"z\"..\"b\"] ! ANY'", "booleans": "`[\"x\" -> 1][true..false] ! ANY'"}}
+{"case": "basic/types.yaml::truthy_false", "needs": ["booleans"], "evidence": {"booleans": "false && \"yes\" || \"no\""}}
+{"case": "server/error_callback_context.yaml::timeout_{resource}_frame_and_payload", "needs": [], "evidence": {}}
+{"case": "audit/gap_followups_toast_oracle.yaml::audit_move_wizard_calls_accept_but_overrides_false", "needs": [], "evidence": {}}
+{"case": "server/limits_concat_catchable.yaml::encode_base64_past_string_limit_raises_when_catchable", "needs": [], "evidence": {}}
+{"case": "basic/types.yaml::tostr_bool_false", "needs": ["booleans"], "evidence": {"booleans": "tostr(false)"}}
+{"case": "language/map_range_bound_order.yaml::map_range_read_mixed_keys_present", "needs": ["maps", "booleans"], "evidence": {"maps": "m = [1 -> \"i\", #1 -> \"o\", E_PERM -> \"e\", 1.5 -> \"f\", true -> \"b\", \"a\" -> \"s\"];", "booleans": "toliteral(m[#1..true])"}}
+{"case": "server/connection_callback_context.yaml::prelogin_switch_callback_frame", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\"print-messages\" -> 0]);"}}
+{"case": "language/index_and_range.yaml::float_range_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "5.0[^..$]"}}
+{"case": "language/moocode_parsing.yaml::shift_roundtrip_23_32bit", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "(-2147483648 >> 23) << 23"}}
+{"case": "language/moocode_parsing.yaml::bitwise_xor", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "1 ^. 3"}}
+{"case": "builtins/algorithms.yaml::string_hmac_large_key_and_data_sha1", "needs": [], "evidence": {}}
+{"case": "language/caret_empty_sequence.yaml::empty_string_variable_caret_to_dollar_range_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "return x[^..$];"}}
+{"case": "language/moocode_parsing.yaml::shift_right_all_bits_32bit", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "~0 >> 31"}}
+{"case": "basic/string.yaml::decode_binary_multiple_lines", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::salt_sha256_prefix", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::string_hmac_binary_output_exact_sha256", "needs": [], "evidence": {}}
+{"case": "builtins/http.yaml::read_http_bad_response_invalid_status", "needs": ["maps"], "evidence": {"maps": "return result[\"error\"][1];"}}

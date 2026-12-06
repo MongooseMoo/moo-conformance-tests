@@ -1,0 +1,50 @@
+{"case": "builtins/math_func_float_errors.yaml::mathfunc_cosh_small", "needs": [], "evidence": {}}
+{"case": "server/limits.yaml::strsub_limit", "needs": [], "evidence": {}}
+{"case": "builtins/math_func_float_errors.yaml::mathfunc_cosh_negative_twenty_five", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::shift_roundtrip_7_forward_32bit", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "(1 << 7) >> 7"}}
+{"case": "builtins/algorithms.yaml::salt_bcrypt_cost_max_above_31", "needs": [], "evidence": {}}
+{"case": "language/object_authority.yaml::object_literal_boundaries_follow_pinned_64_bit_lexer", "needs": ["64bit"], "evidence": {"64bit": "typeof(#-9223372036854775807)"}}
+{"case": "builtins/algorithms.yaml::md5_long_digits", "needs": [], "evidence": {}}
+{"case": "builtins/math.yaml::maxint_divided_by_neg_one_64bit", "needs": ["64bit"], "evidence": {"64bit": "9223372036854775807 / -1"}}
+{"case": "server/limits.yaml::indexset_on_list_checks_max_value_bytes", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::sha512_single_a", "needs": [], "evidence": {}}
+{"case": "server/startup_repeated_ancestor_propname.yaml::repeated_name_resolves_to_first_slot_across_checkpoints", "needs": [], "evidence": {}}
+{"case": "server/database_disk_size_failed_dump.yaml::failed_dump_selects_existing_output", "needs": [], "evidence": {}}
+{"case": "server/signals_log_rotation.yaml::usr1_{label}_reopens_rotated_log", "needs": [], "evidence": {}}
+{"case": "server/toastcore_interactive_lifecycle.yaml::toastcore_first_login_and_disconnect_run_lifecycle_hooks", "needs": ["toast_db_format"], "evidence": {"toast_db_format": "suite_server_db: toastcore/toastcore.db"}}
+{"case": "server/startup_unknown_builtin_load.yaml::load_warns_with_verb_and_line", "needs": [], "evidence": {}}
+{"case": "server/startup_repair_broken2.yaml::invalid_object_types_are_repaired", "needs": ["toast_db_format"], "evidence": {"toast_db_format": "suite_server_db: Broken2.db"}}
+{"case": "server/signals_shutdown.yaml::graceful_{signal}_persists_without_user_signal_hook", "needs": [], "evidence": {}}
+{"case": "server/startup_repair_anon1.yaml::pending_finalization_is_written_to_output_db", "needs": ["toast_db_format", "anonymous"], "evidence": {"toast_db_format": "contains: 1 values pending finalization", "anonymous": "Keeps pending anonymous-object finalization from ToastStunt's Anon1 canned DB"}}
+{"case": "server/startup_repair_anon2.yaml::cyclic_pending_finalization_is_written_to_output_db", "needs": ["toast_db_format", "anonymous"], "evidence": {"toast_db_format": "contains: 1 values pending finalization", "anonymous": "Keeps cyclic anonymous-object finalization from ToastStunt's Anon2 canned DB"}}
+{"case": "fixture_provenance/panic_live_waif_anon_roots.yaml::panic_root_recipe_output_matches_checked_in_fixture_bytes", "needs": ["toast_db_format", "waifs", "anonymous"], "evidence": {"toast_db_format": "equals_file: PanicLiveWaifAnonRoots.db", "waifs": "suite_server_db: RecipePanicLiveWaifAnonRoots.db", "anonymous": "suite_server_db: RecipePanicLiveWaifAnonRoots.db"}}
+{"case": "builtins/object_hierarchy.yaml::is_player_on_wizard", "needs": [], "evidence": {}}
+{"case": "builtins/string_operations.yaml::strtr_case_insensitive_preserves_case_uppercase", "needs": [], "evidence": {}}
+{"case": "builtins/server_admin.yaml::connected_players_show_all_returns_list", "needs": [], "evidence": {}}
+{"case": "generated_builtins/task_stack.yaml::task_stack_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::generate_json_float_common", "needs": [], "evidence": {}}
+{"case": "builtins/reverse_call_shapes.yaml::reverse_arg_{kind}", "needs": [], "evidence": {}}
+{"case": "generated_builtins/connection_name.yaml::connection_name_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/fileio_security.yaml::traversal_rmdir_dotdot", "needs": [], "evidence": {}}
+{"case": "builtins/pcre.yaml::pcre_match_empty_pattern", "needs": [], "evidence": {}}
+{"case": "generated_builtins/switch_player.yaml::switch_player_arg_3_rejects_wrong_type", "needs": [], "evidence": {}}
+{"case": "builtins/algorithms.yaml::sha384_38", "needs": [], "evidence": {}}
+{"case": "builtins/object_hierarchy.yaml::is_player_on_invalid_object", "needs": [], "evidence": {}}
+{"case": "basic/object.yaml::valid_nothing", "needs": [], "evidence": {}}
+{"case": "language/parser_trailing_comma.yaml::scatter_two_targets_trailing_comma_rejected", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::precedence_or_and_unparse", "needs": [], "evidence": {}}
+{"case": "vm/activation_environment.yaml::implicit_type_constant_assignment_is_inherited_by_fork", "needs": [], "evidence": {}}
+{"case": "language/anonymous.yaml::replace_parent_corruption_check", "needs": ["anonymous"], "evidence": {"anonymous": "m = create(a, 1);"}}
+{"case": "builtins/pcre.yaml::pcre_match_type_error_arg2", "needs": [], "evidence": {}}
+{"case": "builtins/object_hierarchy.yaml::owned_objects_type_int", "needs": [], "evidence": {}}
+{"case": "generated_builtins/file_openmode.yaml::file_openmode_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "generated_builtins/listdelete.yaml::listdelete_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/object_hierarchy.yaml::next_recycled_object_finds_recycled", "needs": [], "evidence": {}}
+{"case": "builtins/task_management.yaml::set_task_perms_changes_task_perms", "needs": [], "evidence": {}}
+{"case": "builtins/property_definition_anonymous_slot_owner.yaml::plain_property_anonymous_child_slot_owned_by_property_owner_same_task", "needs": ["anonymous"], "evidence": {"anonymous": "a = create(p, o, 1);"}}
+{"case": "builtins/rindex_call_shapes.yaml::rindex_third_arg_{kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "builtins/objects.yaml::verb_inheritance_multiple_parents", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "m = create({e, a});"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::colon_property_reads_prefixed_property_of_waif_class", "needs": ["waifs"], "evidence": {"waifs": "class.:foo"}}
+{"case": "server/limits.yaml::tostr_limit", "needs": [], "evidence": {}}
+{"case": "generated_builtins/distance.yaml::distance_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "server/error_dump_persistence.yaml::all_named_errors_survive_dump_and_restart", "needs": [], "evidence": {}}

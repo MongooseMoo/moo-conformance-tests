@@ -1,0 +1,3 @@
+{"case": "builtins/descendant_property_conflict.yaml::{operation}_rejects_property_defined_on_created_grandchild::template", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "before = parents(root);"}}
+{"case": "builtins/descendant_property_conflict.yaml::{operation}_rejects_property_defined_on_created_grandchild::row0", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "before = parents(root);"}}
+{"case": "builtins/descendant_property_conflict.yaml::{operation}_rejects_property_defined_on_created_grandchild::row1", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "chparents(root, {other})"}}

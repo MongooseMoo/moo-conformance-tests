@@ -88,5 +88,29 @@
       "float_literals_read_back"
     ],
     "evidence": "Expects the read-back float text that toliteral()/verb_code() print where the engine has float_literals_read_back (LambdaMOO 1.9.0alpha streams.c stream_unparse_float). Its 15-digit twin, with skip_if: feature.float_literals_read_back, keeps ToastStunt's text (list.cc unparse_value, DBL_DIG)."
+  },
+  "server/signals_default_usr1.yaml::default_usr1_remains_responsive_and_does_not_checkpoint": {
+    "features": [
+      "usr1_user_signal"
+    ],
+    "evidence": "Sends SIGUSR1. ToastStunt and Barn dispatch #0:handle_signal or reopen the log and keep running (ToastStunt server.cc:394, 474); LambdaMOO 1.9.0alpha, its extensions build and waterpoint shut down on SIGUSR1 (server.c:331/333 shutdown_signal), which ended each 2026-12-06 --profile run at this suite (plugin.py stops the session on a managed-server lifecycle failure)."
+  },
+  "server/signals_log_rotation.yaml::usr1_{label}_reopens_rotated_log::template": {
+    "features": [
+      "usr1_user_signal"
+    ],
+    "evidence": "Sends SIGUSR1. ToastStunt and Barn dispatch #0:handle_signal or reopen the log and keep running (ToastStunt server.cc:394, 474); LambdaMOO 1.9.0alpha, its extensions build and waterpoint shut down on SIGUSR1 (server.c:331/333 shutdown_signal), which ended each 2026-12-06 --profile run at this suite (plugin.py stops the session on a managed-server lifecycle failure)."
+  },
+  "server/signals_log_rotation.yaml::usr1_{label}_hook_keeps_rotated_descriptor_open::template": {
+    "features": [
+      "usr1_user_signal"
+    ],
+    "evidence": "Sends SIGUSR1. ToastStunt and Barn dispatch #0:handle_signal or reopen the log and keep running (ToastStunt server.cc:394, 474); LambdaMOO 1.9.0alpha, its extensions build and waterpoint shut down on SIGUSR1 (server.c:331/333 shutdown_signal), which ended each 2026-12-06 --profile run at this suite (plugin.py stops the session on a managed-server lifecycle failure)."
+  },
+  "server/signals_user_hooks.yaml::hook_{signal}_{label}_suppresses_default::axis0.row0": {
+    "features": [
+      "usr1_user_signal"
+    ],
+    "evidence": "Sends SIGUSR1. ToastStunt and Barn dispatch #0:handle_signal or reopen the log and keep running (ToastStunt server.cc:394, 474); LambdaMOO 1.9.0alpha, its extensions build and waterpoint shut down on SIGUSR1 (server.c:331/333 shutdown_signal), which ended each 2026-12-06 --profile run at this suite (plugin.py stops the session on a managed-server lifecycle failure)."
   }
 }

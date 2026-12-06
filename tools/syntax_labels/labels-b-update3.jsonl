@@ -1,0 +1,16 @@
+{"case": "builtins/queued_tasks_row_verb.yaml::suspended_eval_row_is_input_to_eval", "needs": [], "evidence": {}}
+{"case": "builtins/queued_tasks_row_verb.yaml::suspended_verb_row_names_stored_verb_names", "needs": [], "evidence": {}}
+{"case": "builtins/queued_tasks_row_verb.yaml::pending_fork_row_names_forking_verb_stored_names", "needs": [], "evidence": {}}
+{"case": "builtins/task_variables_builtins.yaml::suspended_frames_map_has_unnamed_builtins", "needs": [], "evidence": {}}
+{"case": "builtins/task_variables_builtins.yaml::suspended_eval_frame_map_has_unnamed_builtins", "needs": [], "evidence": {}}
+{"case": "builtins/task_variables_builtins.yaml::builtin_named_in_other_case_keeps_builtin_spelling", "needs": [], "evidence": {}}
+{"case": "builtins/task_variables_builtins.yaml::unnamed_caller_keeps_waif_and_anonymous_values", "needs": [], "evidence": {}}
+{"case": "builtins/task_variables_builtins.yaml::variable_read_for_the_last_time_is_left_out", "needs": [], "evidence": {}}
+{"case": "language/toliteral_newline_string.yaml::toliteral_keeps_newline_raw", "needs": [], "evidence": {}}
+{"case": "language/toliteral_newline_string.yaml::toliteral_newline_string_does_not_read_back", "needs": [], "evidence": {}}
+{"case": "language/toliteral_newline_string.yaml::toliteral_newline_inside_list_does_not_read_back", "needs": [], "evidence": {}}
+{"case": "language/toliteral_newline_string.yaml::toliteral_escapes_quote_and_backslash_and_reads_back", "needs": [], "evidence": {}}
+{"case": "server/task_variables_builtins_checkpoint_restart.yaml::restored_suspended_frame_map_has_unnamed_builtins", "needs": [], "evidence": {}}
+{"case": "server/task_variables_builtins_checkpoint_restart.yaml::restored_pending_fork_map_has_unnamed_builtins", "needs": [], "evidence": {}}
+{"case": "server/task_variables_builtins_checkpoint_restart.yaml::restored_frame_keeps_waif_caller", "needs": [], "evidence": {}}
+{"case": "server/task_variables_builtins_checkpoint_restart.yaml::restored_pending_fork_row_names_stored_verb_names", "needs": [], "evidence": {}}

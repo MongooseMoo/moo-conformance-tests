@@ -1,0 +1,2 @@
+{"case": "language/waif.yaml::waif_held_by_rooted_anonymous_object_is_not_recycled", "needs": [], "evidence": {}}
+{"case": "language/waif.yaml::waif_held_by_anonymous_object_under_rooted_waif_is_not_recycled", "needs": [], "evidence": {}}

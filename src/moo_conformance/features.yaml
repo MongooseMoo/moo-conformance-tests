@@ -79,6 +79,13 @@ float_literals_read_back:
     1.9.0alpha's stream_unparse_float does; ToastStunt prints 15 significant
     digits there (list.cc unparse_value), the same as tostr(). Probed at run
     time: tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0
+usr1_user_signal:
+  annotate: false  # set from tools/corrections.json on the tests that send SIGUSR1
+  description: >-
+    SIGUSR1 calls #0:handle_signal, or reopens the log when no hook handles it,
+    and the server keeps running (ToastStunt server.cc handle_user_defined_signal).
+    LambdaMOO shuts down on SIGUSR1 (server.c shutdown_signal), which ends a
+    managed session. Not probed: sending the signal stops a server without it
 primitive_prototypes:
   description: >-
     calling verbs on non-object values through the primitive prototype objects

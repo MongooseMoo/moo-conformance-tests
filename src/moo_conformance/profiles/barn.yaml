@@ -1,5 +1,8 @@
 # Barn origin/master 36eba5f2 (2026-11-22), go build ./cmd/barn, serve with
 # profiles/barn/outbound-on.conf on the bundled Test.db.
+# Re-probed 2026-12-06 on Barn origin/master 6b564cc1 built as Barn CI builds it
+# (CGO_ENABLED=1 go build -tags aspell): every probed value unchanged, plus the new
+# builtins coverage_start, coverage_stop and file_writelines.
 # Probed with tools/probe_profile.py:
 #   server_version option OUTBOUND_NETWORK: 'ON'
 #   server_version option ONLY_32_BITS: '#-1'
@@ -28,6 +31,7 @@
 # 2026-11-28 probe misplaced_anchor_errors: return {`match("ab", "a$b") ! E_INVARG => 1', `match("abc", "a^b") ! E_INVARG => 1'} == {1, 1}; -> 1
 # 2026-11-28 probe, started with --config=profiles/barn/outbound-on.conf: open_network_connection("127.0.0.1", 1) == E_PERM -> 0, so OUTBOUND_NETWORK is on as run
 # 2026-11-28 probe float_literals_read_back: return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0; -> 0
+# 2026-12-06 usr1_user_signal (set by hand, not probed): SIGUSR1 dispatches the user signal hook or reopens the log (server/signals_unix.go:38, server/signals.go:26).
 name: barn
 description: Barn master, outbound network on, bundled Test.db
 features:
@@ -45,6 +49,7 @@ features:
   toast_errors: true
   misplaced_anchor_errors: true
   float_literals_read_back: false
+  usr1_user_signal: true
   primitive_prototypes: true
   unicode: true
   64bit: true
@@ -101,6 +106,8 @@ builtins:
   connection_options: [1, 2]
   cos: [1, 1]
   cosh: [1, 1]
+  coverage_start: [0, 0]
+  coverage_stop: [0, 0]
   create: [1, 4]
   crypt: [1, 2]
   ctime: [0, 1]
@@ -152,6 +159,7 @@ builtins:
   file_type: [1, 1]
   file_write: [2, 2]
   file_writeline: [2, 2]
+  file_writelines: [2, 2]
   finished_tasks: [0, 0]
   floatstr: [2, 3]
   floor: [1, 1]

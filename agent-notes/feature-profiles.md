@@ -322,8 +322,8 @@ Done 2026-11-28:
   14739 collected, duplicate lint, ruff pass. mypy's one error (plugin.py:500
   os.geteuid) is main's line from 2026-10-26 and only appears on Windows.
   Without --profile the suite runs as before, so Barn CI is unaffected.
-- Order: #321, #325, #328, #315 (data, Barn fixed) -> #306 -> #316 -> data branch
-  rebuilt from new main as its own PR -> #330 once barn#1944 merges.
+- Order: #306 -> #321, #325, #328, #315 (data, Barn fixed) -> #316 -> annotation
+  inputs PR -> annotation data PR -> #330 once barn#1944 merges.
 - Branch protection requires PRs up to date with main: one PR at a time
   (update, CI, merge). #306 pushed with auto-merge on.
 - Data rebuild in scratch worktree C:/Users/Q/code/.worktrees/mct-annot-rebuild
@@ -337,10 +337,108 @@ Done 2026-11-28:
   into labels-{a,b}-update2.jsonl.
 - These inputs and the tool fix are controller paths: they land as their own PR
   before the data PR.
+- Readers A and B: 37/37 each, 0 disputes (multiple_inheritance on the 3
+  descendant_property_conflict table items and 2 mi tests; no syntax features).
+- Rebuilt: generator --annotate-features, apply_features. 415 suites main did not
+  change are byte-identical to the old data worktree's edits. Loading every changed
+  suite before/after with requires removed: only the 4 float-twin files differ.
+  738 unit tests, 14743 collected, duplicate lint, profile contract guard, ruff pass.
+- Branches (both from #306 head, rebased onto main once #306 merges):
+  data/annotation-inputs-dec06 (tools/, this note; worktree .worktrees/mct-annot-inputs)
+  and data/feature-annotations-main (YAML + Portable.db; worktree
+  .worktrees/mct-annot-rebuild). The old data/feature-annotations worktree
+  (.worktrees/mct-annotations) holds the superseded uncommitted edits.
+- Surprise: app mongoosemoo-barn-repair-worker merges barn-fix/* test PRs itself
+  once their Barn fix lands (#328 19:18Z, #325 19:33Z). Each merge left #306
+  BEHIND after its green CI; #306 re-merged main and pushed twice. Leave
+  barn-fix/* PRs (#321) to the bot unless it does not take them.
+- #306 merged 20:04Z (third green run). Both annotation branches rebased onto
+  main cleanly. update_batches.py had been rewritten with CRLF by Path.write_text
+  on Windows; restored to LF. #315 updated from main, auto-merge on.
+- #315 merged 20:23Z. #316 updated from main, auto-merge on.
+
+## Data PR ready to merge (Q, 2026-12-06: "can we take charge of this now? Getting
+## the data pr updated and ready to merge?")
+
+Done = inputs PR and data PR open, current, CI green, and full runs of all five
+profiles on the data branch show the annotations hold; annotation gaps fixed.
+Merging not included.
+
+- WSL /tmp was wiped (all Nov 28 engine builds gone). Rebuilt under /root/fp-engines
+  (scratchpad build_engines.sh): alpha and extensions from wrog/lambdamoo dc11b0f,
+  waterpoint from xythian/wp-lambdamoo f05ba23 with Codex's lambda_profiles flags,
+  Barn origin/master 6b564cc1.
+- Probes (scratchpad probe_all.sh -> /root/fp-probe): toaststunt, alpha, extensions,
+  waterpoint match their profiles in every probed value. Barn: probe has
+  coverage_start/stop and file_writelines the profile lacks, and lacks spellcheck,
+  which Barn registers only with `go build -tags aspell` (Barn CI does). Rebuilding
+  Barn with the tag, then updating profiles/barn.yaml in the inputs PR.
+- Barn rebuilt with -tags aspell: spellcheck back; profiles/barn.yaml gained the
+  three new builtins (committed on the inputs branch).
+- Full runs: scratchpad run_all.sh, all five in parallel in WSL on a copy of the
+  data branch (/root/fp-combined) -> /root/fp-runs5/<profile>.{log,json}. First
+  attempt copied nothing: the worktree's .git file names a Windows path WSL git
+  cannot open; now Windows git makes scratchpad combined.tar and WSL extracts it.
+- Runs (/root/fp-runs5): toaststunt 14686 passed, 2 skipped. barn 1 failed
+  (suspended_payload_lifetime resume_value_keeps_nested_anonymous_and_waif_references_live,
+  [0, 0, 1] for [1, 1, 1]; unchanged test, Barn behaviour). alpha 222 failed / 4563
+  passed, extensions 264 / 4544, waterpoint 203 / 4559.
+- Annotation gap: toliteral_newline_string (chr) and the other tests #315, #325,
+  #328 brought were rebased in unannotated (they merged after the first rebuild).
+  changed_cases vs edd436f: 18 tests; Jev scored ($0.0014); syntax batch update3
+  (16 items), readers agree, no features. Data branch to be re-annotated.
+- Surprise: each LambdaMOO-family run stopped early (plugin.py:121 ends the session
+  at the first managed-server lifecycle failure; since 2026-08-05): ~146 selected
+  tests never ran. alpha/extensions: signals_default_usr1 sends SIGUSR1, which
+  LambdaMOO handles as shutdown (server.c:331 shutdown_signal; waterpoint
+  server.c:333 too); ToastStunt dispatches #0:handle_signal or reopens the log
+  (server.cc:394, 474). Waterpoint: the known "port still bound 30s" after
+  dump_database_hook_order checkpoint_started_observes_completed_dump_caller.
+- signals_checkpoint failures on LambdaMOO assert Test.db.new, but those runs use
+  Portable.db (writes Portable.db.new): a fixture-name mismatch, not behaviour.
+- #330 merged 21:01Z (by ctoth, after barn#1944 at 20:09Z): two new waif.yaml tests
+  with no inputs made apply_features stop midway ("no Jev result"). Jev scored them;
+  batches update4 (mi 2, syntax 2), readers update4-reader-a/-b labelling.
+  update_batches.py now writes no file for an empty batch (it wrote two).
+- Every test merged to main after the data branch is annotated arrives
+  unannotated; main keeps moving (repair worker, Q's merges), so the data PR is
+  re-annotated against main right before it merges.
+- update4 readers: 4/4 agree, no features.
+- Q chose (question tool, 2026-12-06) "New vocab feature" for SIGUSR1: added
+  usr1_user_signal (features.yaml), true for toaststunt and barn (barn
+  server/signals_unix.go:38, signals.go:26), false for the three LambdaMOO builds,
+  set via tools/corrections.json on signals_default_usr1, both signals_log_rotation
+  templates and signals_user_hooks axis0.row0 (SIGUSR1).
+- Found on main (from #316): on Windows 16 unit tests fail; server.py:532 stop()
+  reads self._process.pid for taskkill and the test fakes (_FakeProcess,
+  _ShutdownDumpProcess) have no pid; same 16 fail without this branch's changes.
+  CI (Linux) does not see it. Fixed in #332 (fix/windows-stop-real-popen,
+  worktree .worktrees/mct-stop-popen): taskkill only for an instance of the real
+  Popen class kept at import; Windows unit tests 738 passed.
+- Data branch re-annotated on main 2cb409f (after #330) with all inputs: 453 files,
+  only requires changes beyond the 4 float twins. It needs #331's features.yaml
+  (usr1_user_signal) to load, so #331 merges first. Second full runs on the data
+  tree plus #331's vocabulary and profiles: /root/fp-runs6 (scratchpad
+  combined.tar). Waterpoint socket watcher: scratchpad wp_watch.sh ->
+  /root/fp-runs6/wp-sockets.log.
+- Runs6: toaststunt 14701 passed, 2 skipped; barn the same 1 failure
+  (suspended_payload_lifetime resume_value...; also fails on Barn master 8d6dbeb2).
+  Barn CI never ran it: Barn pins the suite (.github/conformance-suite.sha =
+  bf5bed3, our #326) and tested-tree (action.yml:38) keys a pass on the source
+  tree hash + pin. Q chose "Fix + move pin"; agent barn-resume-gc-fixer works in
+  C:/Users/Q/code/.worktrees/barn-resume-gc (branch fix/resume-value-gc-root).
+  My earlier statement that Barn CI runs suite main was wrong (read from an old
+  Barn worktree).
+- Waterpoint abort found: at dump_database_hook_order
+  checkpoint_started_observes_completed_dump_caller two "(MOO checkpointer)"
+  children (forked 15:39:58) never finish: gdb shows write_task_queue ->
+  write_suspended_task (tasks.c:1418) -> write_activ -> write_rt_env
+  (execute.c:3145) -> dbio_write_var list headers, writing ~31 MB/s without end
+  (4 GB each into the deleted dump). They keep the listening socket, so the port
+  stays bound and plugin.py ends the session. Killed both. Which suspended task's
+  value loops is not known yet.
 
 ## Next step
 
-Rebuild data/feature-annotations from main: content_fixes.py, generator
---annotate-features, apply_features; Jev-score the two new twin names first. Commit
-and PR it after #306 merges (its pre-commit duplicate lint is #306's). Read the
-LambdaMOO +O reruns (/tmp/fp-runs4) and correct the matrix page.
+Full --profile runs of all five engines on data/feature-annotations-main; fix
+annotation gaps; open the inputs PR, then the data PR.

@@ -1,0 +1,53 @@
+name: nonfinite_float_checkpoint_restart
+description: Signed infinities in a property and on a suspended task's stack survive a checkpoint restart.
+requires:
+  builtins: [create, recycle, add_property, simplex_noise, toliteral, suspend, resume, kill_task, dump_database]
+  config: [managed_server]
+tests:
+  - name: nonfinite_float_survives_checkpoint_restart
+    permission: wizard
+    steps:
+      - run: |
+          obj = create(#1);
+          add_property(obj, "values", {simplex_noise({3e+300}), simplex_noise({-3e+300})}, {player, ""});
+          add_property(obj, "waiting", 0, {player, ""});
+          add_property(obj, "result", {}, {player, ""});
+          return obj;
+        capture: checkpoint_obj
+      - run: |
+          obj = {checkpoint_obj};
+          fork id (0)
+            obj.waiting = 1;
+            obj.result = {obj.values[1], obj.values[2], suspend()};
+          endfork
+          return id;
+        capture: checkpoint_task
+      - run: |
+          obj = {checkpoint_obj};
+          return {obj.waiting, toliteral(obj.values[1]), toliteral(obj.values[2]), obj.result};
+        expect:
+          value: [1, "inf.0", "-inf.0", []]
+        poll_ms: 5000
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          obj = {checkpoint_obj};
+          return {toliteral(obj.values[1]), toliteral(obj.values[2]), obj.result};
+        expect:
+          value: ["inf.0", "-inf.0", []]
+      - run: "resume({checkpoint_task}, 73); return 0;"
+        expect:
+          value: 0
+      - run: |
+          result = {checkpoint_obj}.result;
+          return length(result) == 3 ? {toliteral(result[1]), toliteral(result[2]), result[3]} | {};
+        expect:
+          value: ["inf.0", "-inf.0", 73]
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          `kill_task({checkpoint_task}) ! E_INVARG';
+          return recycle({checkpoint_obj});

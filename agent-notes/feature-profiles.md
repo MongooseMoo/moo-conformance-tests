@@ -421,6 +421,22 @@ Merging not included.
   tree plus #331's vocabulary and profiles: /root/fp-runs6 (scratchpad
   combined.tar). Waterpoint socket watcher: scratchpad wp_watch.sh ->
   /root/fp-runs6/wp-sockets.log.
+- Runs6: toaststunt 14701 passed, 2 skipped; barn the same 1 failure
+  (suspended_payload_lifetime resume_value...; also fails on Barn master 8d6dbeb2).
+  Barn CI never ran it: Barn pins the suite (.github/conformance-suite.sha =
+  bf5bed3, our #326) and tested-tree (action.yml:38) keys a pass on the source
+  tree hash + pin. Q chose "Fix + move pin"; agent barn-resume-gc-fixer works in
+  C:/Users/Q/code/.worktrees/barn-resume-gc (branch fix/resume-value-gc-root).
+  My earlier statement that Barn CI runs suite main was wrong (read from an old
+  Barn worktree).
+- Waterpoint abort found: at dump_database_hook_order
+  checkpoint_started_observes_completed_dump_caller two "(MOO checkpointer)"
+  children (forked 15:39:58) never finish: gdb shows write_task_queue ->
+  write_suspended_task (tasks.c:1418) -> write_activ -> write_rt_env
+  (execute.c:3145) -> dbio_write_var list headers, writing ~31 MB/s without end
+  (4 GB each into the deleted dump). They keep the listening socket, so the port
+  stays bound and plugin.py ends the session. Killed both. Which suspended task's
+  value loops is not known yet.
 
 ## Next step
 

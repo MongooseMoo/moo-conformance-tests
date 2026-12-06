@@ -28,5 +28,23 @@ def test_generator_builds_the_complete_deterministic_matrix_set() -> None:
     )
 
 
+def test_feature_annotations_are_opt_in() -> None:
+    ordinary, ordinary_counts = build_outputs()
+    annotated, annotated_counts = build_outputs(annotate_features=True)
+    assert ordinary_counts == annotated_counts
+    assert ordinary.keys() == annotated.keys()
+
+    for path, content in ordinary.items():
+        if path.name == "toast_string_search_offset_matrix.yaml":
+            declarations = ("- index/4", "- rindex/4")
+        elif path.name == "toast_membership_matrix.yaml":
+            declarations = ("- is_member/3", "requires: {features: [maps]}")
+        else:
+            declarations = ("requires: {features: [maps]}",)
+        for declaration in declarations:
+            assert declaration not in content
+            assert declaration in annotated[path]
+
+
 def _relative(path: Path) -> str:
     return path.relative_to(REPO_ROOT).as_posix()

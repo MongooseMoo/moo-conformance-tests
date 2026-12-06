@@ -1,0 +1,75 @@
+{"case": "builtins/objects.yaml::descendants_basic", "needs": true, "evidence": "chparents(a, {b, c});"}
+{"case": "builtins/objects.yaml::chparent_property_reset", "needs": false, "evidence": "chparent(c, a); ... chparent(c, b);"}
+{"case": "builtins/objects.yaml::chparent_property_conflict_error", "needs": false, "evidence": "return chparent(m, n);"}
+{"case": "builtins/objects.yaml::chparents_property_conflict_error", "needs": true, "evidence": "return chparents(m, {n});"}
+{"case": "builtins/objects.yaml::chparents_duplicate_property_error", "needs": true, "evidence": "return chparents(f, {d, e});"}
+{"case": "builtins/objects.yaml::parent_maps_parents_single", "needs": true, "evidence": "b = create({x});"}
+{"case": "builtins/objects.yaml::parent_maps_parents_empty", "needs": true, "evidence": "c = create({});"}
+{"case": "builtins/objects.yaml::recycle_parent_merges_remaining_multiple", "needs": true, "evidence": "m = create({a, b, c});"}
+{"case": "builtins/objects.yaml::recycle_parent_merges_correctly_complex", "needs": true, "evidence": "x = create({a, b, c, m});"}
+{"case": "builtins/objects.yaml::verb_inheritance_after_chparent", "needs": false, "evidence": "chparent(c, b); chparent(a, b);"}
+{"case": "builtins/objects.yaml::verb_inheritance_multiple_parents", "needs": true, "evidence": "m = create({e, a});"}
+{"case": "builtins/objects.yaml::property_inheritance_after_chparent_objects", "needs": false, "evidence": "m = create(e); ... chparent(e, b);"}
+{"case": "builtins/objects.yaml::property_inheritance_multiple_parents", "needs": true, "evidence": "chparents(e, {b, c});"}
+{"case": "builtins/objects.yaml::property_delete_from_parent", "needs": false, "evidence": "chparent(e, c);"}
+{"case": "builtins/objects.yaml::property_add_delete_multiple_inheritance", "needs": true, "evidence": "d = create({a, c});"}
+{"case": "builtins/objects.yaml::ancestors_dag_serialization", "needs": true, "evidence": "m = create({a, b});"}
+{"case": "builtins/objects.yaml::descendants_dag_serialization", "needs": true, "evidence": "m = create({a, b});"}
+{"case": "builtins/objects.yaml::ancestors_include_self", "needs": true, "evidence": "z = create({m, n});"}
+{"case": "builtins/objects.yaml::descendants_include_self", "needs": true, "evidence": "z = create({m, n});"}
+{"case": "builtins/objects.yaml::ancestors_exclude_self_explicit", "needs": true, "evidence": "z = create({a});"}
+{"case": "builtins/objects.yaml::descendants_exclude_self_explicit", "needs": true, "evidence": "z = create({a});"}
+{"case": "builtins/objects.yaml::chparent_property_conflict_variations", "needs": false, "evidence": "return {chparent(a, b), chparent(a, c), chparent(a, z)};"}
+{"case": "builtins/objects.yaml::chparents_property_conflict_variations", "needs": true, "evidence": "return {chparents(z, {a}), chparents(z, {m, n})};"}
+{"case": "builtins/objects.yaml::create_empty_list_vs_nothing", "needs": true, "evidence": "a = create({}); ... parents(a), parents(b)"}
+{"case": "builtins/objects.yaml::create_nothing_in_list_error", "needs": true, "evidence": "create({$nothing}) expects E_INVARG (single-parent create gives E_TYPE for a list)"}
+{"case": "builtins/objects.yaml::create_invalid_object_in_list_error", "needs": true, "evidence": "return create({x}); expects E_INVARG (single-parent create gives E_TYPE for a list)"}
+{"case": "builtins/objects.yaml::recycle_multiple_inheritance_reparents", "needs": true, "evidence": "b = create({x, y});"}
+{"case": "builtins/objects.yaml::recycle_multiple_inheritance_children", "needs": true, "evidence": "b = create({x, y});"}
+{"case": "builtins/objects.yaml::clear_property_after_chparent", "needs": false, "evidence": "chparent(b, x);"}
+{"case": "builtins/objects.yaml::descendants_after_recycle", "needs": false, "evidence": "b = create(a); ... chparent(a, e);"}
+{"case": "builtins/objects.yaml::children_after_recycle", "needs": false, "evidence": "b = create(a); ... chparent(a, e);"}
+{"case": "builtins/objects.yaml::chparent_property_conflict_in_descendants", "needs": false, "evidence": "result1 = chparent(a, b);"}
+{"case": "builtins/objects.yaml::chparents_no_property_conflict", "needs": true, "evidence": "result2 = chparents(z, {m, n});"}
+{"case": "builtins/objects.yaml::renumber_multiple_inheritance", "needs": true, "evidence": "d = create({a, b});"}
+{"case": "builtins/objects.yaml::parents_returns_list_parent_returns_first", "needs": true, "evidence": "c = create({a, b});"}
+{"case": "builtins/objects.yaml::chparent_permission_wizard_can_change_any", "needs": false, "evidence": "result = chparent(a, b);"}
+{"case": "builtins/objects.yaml::property_inherited_after_delete_and_recreate", "needs": false, "evidence": "chparent(e, c);"}
+{"case": "builtins/objects.yaml::property_multiple_inheritance_first_parent_wins", "needs": true, "evidence": "c = create({a});"}
+{"case": "builtins/objects.yaml::parents_single_element_returns_list", "needs": true, "evidence": "b = create({a}); result = parents(b);"}
+{"case": "builtins/objects.yaml::chparent_same_parent_noop", "needs": false, "evidence": "b = create(a); result = chparent(b, a);"}
+{"case": "builtins/objects.yaml::chparents_same_parents_noop", "needs": true, "evidence": "result = chparents(c, {a, b});"}
+{"case": "builtins/objects.yaml::pass_multiple_inheritance_order_matters", "needs": true, "evidence": "c = create({e, b});"}
+{"case": "builtins/objects.yaml::ancestors_empty_parent_list", "needs": true, "evidence": "a = create({});"}
+{"case": "builtins/objects.yaml::chparent_to_invalid_object", "needs": false, "evidence": "return chparent(a, b);"}
+{"case": "builtins/objects.yaml::chparents_with_invalid_in_list", "needs": true, "evidence": "return chparents(a, {b, c}); expects E_INVARG"}
+{"case": "builtins/objects.yaml::chparent_to_anonymous_object", "needs": false, "evidence": "chparent(a, b) with anonymous b expects E_TYPE, as single-parent chparent would"}
+{"case": "builtins/objects.yaml::chparents_with_anonymous_object_in_list", "needs": true, "evidence": "return chparents(a, {b}); expects E_TYPE from chparents itself"}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_obj", "needs": true, "evidence": "parents(#0)"}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}", "needs": true, "evidence": "parents(1.5) ... expects E_TYPE from parents() itself"}
+{"case": "builtins/pass_call_shapes.yaml::pass_vararg_type_shapes", "needs": false, "evidence": "create({parent}) pastes one object"}
+{"case": "builtins/pass_parent_verb_matching.yaml::pass_to_wildcard_parent_verb", "needs": false, "evidence": "create({parent}) pastes one object"}
+{"case": "builtins/pass_parent_verb_matching.yaml::pass_to_case_differing_parent_verb", "needs": false, "evidence": "create({parent}) pastes one object"}
+{"case": "builtins/properties.yaml::add_property_named_parents_is_not_builtin", "needs": false, "evidence": "add_property({obj}, \"parents\", \"custom\", {player, \"\"})"}
+{"case": "builtins/properties.yaml::add_property_defined_on_ancestor", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::add_property_defined_on_descendant", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::is_clear_property_works", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::is_clear_property_with_read_permission", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::is_clear_property_wizard_bypasses_read", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::clear_property_works", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::clear_property_with_write_permission", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::clear_property_wizard_bypasses_write", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_basic_props", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_override", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_clear_restores_parent", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_chparent_adds_properties", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_chparent_removes_properties", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_multiple_parents_basic", "needs": true, "evidence": "create({{parent_a}, {parent_b}, {parent_c}})"}
+{"case": "builtins/properties.yaml::property_inheritance_chparents_multi", "needs": true, "evidence": "chparents({child}, {{parent_a}, {parent_b}})"}
+{"case": "builtins/properties.yaml::property_inheritance_delete_from_parent", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_add_to_parent", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_cannot_delete_from_child", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_grandparent", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_chparent_loses_override", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_multi_level_clear", "needs": false, "evidence": "create({parent}) pastes one object; single-parent chparent/create only"}
+{"case": "builtins/properties.yaml::property_inheritance_multi_parent_distinct_props", "needs": true, "evidence": "create({{parent_a}, {parent_b}})"}

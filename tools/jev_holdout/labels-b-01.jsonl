@@ -1,0 +1,50 @@
+{"case": "language/index_and_range.yaml::exponentiation_precedence_in_range", "needs": ["index_extensions"], "evidence": {"index_extensions": "[^ .. 2 ^ 2]"}}
+{"case": "language/caret_empty_sequence.yaml::nonempty_list_caret_to_caret_is_first", "needs": ["index_extensions"], "evidence": {"index_extensions": "{1, 2, 3}[^..^]"}}
+{"case": "language/moocode_parsing.yaml::caret_collection_range_unspaced", "needs": ["index_extensions"], "evidence": {"index_extensions": "{1, 2, 3}[^..^ + 1]"}}
+{"case": "language/index_and_range.yaml::int_caret_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "5[^]"}}
+{"case": "builtins/match_char_class_percent.yaml::percent_in_class_is_literal", "needs": [], "evidence": {}}
+{"case": "language/caret_empty_sequence.yaml::empty_string_caret_range_assign", "needs": ["index_extensions"], "evidence": {"index_extensions": "x[^..$] = \"b\";"}}
+{"case": "builtins/match_char_class_percent.yaml::negated_class_excludes_percent", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::caret_collection_range_spaced", "needs": ["index_extensions"], "evidence": {"index_extensions": "{1, 2, 3}[^ .. ^ + 1]"}}
+{"case": "language/index_and_range.yaml::caret_list_first_plus_one", "needs": ["index_extensions"], "evidence": {"index_extensions": "{1, 2, 3, 4, 5, 6, 7}[^ + 1]"}}
+{"case": "language/index_and_range.yaml::caret_list_assign_first", "needs": ["index_extensions"], "evidence": {"index_extensions": "t[^] = \"foobar\";"}}
+{"case": "language/looping.yaml::for_loop_two_vars_break_first_var", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({\"1\", \"2\", \"3\", \"4\", \"5\"})"}}
+{"case": "language/looping.yaml::decompile_for_loop_two_vars_break_first", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({})"}}
+{"case": "vm/tick_accounting.yaml::tick_for_list_loop_with_index", "needs": ["for_key_value"], "evidence": {"for_key_value": "for z, k in ({1, 2, 3})"}}
+{"case": "language/looping.yaml::for_loop_continue_invalid_name_two_vars", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({\"1\", \"2\", \"3\", \"4\", \"5\"})"}}
+{"case": "language/looping.yaml::decompile_for_loop_break_and_continue", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({})"}}
+{"case": "language/looping.yaml::for_loop_two_vars_break_second_var", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in ({\"1\", \"2\", \"3\", \"4\", \"5\"})"}}
+{"case": "language/looping.yaml::for_loop_string_two_vars", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, j in (\"12345\")"}}
+{"case": "language/parser_for_loop_label.yaml::labeled_while_accepted", "needs": [], "evidence": {}}
+{"case": "language/looping.yaml::decompile_for_loop_map", "needs": ["maps", "for_key_value"], "evidence": {"maps": "[\"one\" -> 1, \"two\" -> \"two\", \"three\" -> 3.0]", "for_key_value": "for v, k in ([\"one\" -> 1, ...])"}}
+{"case": "language/looping.yaml::for_loop_duplicate_var_names_break", "needs": ["for_key_value"], "evidence": {"for_key_value": "for i, i in ({\"1\", \"2\", \"3\", \"4\", \"5\"})"}}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_info_inherited_verb_nonowner_is_verbnf_not_perm", "needs": [], "evidence": {}}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::fork_negative_delay_is_invarg", "needs": [], "evidence": {}}
+{"case": "server/stress_objects.yaml::chparents_duplicate_parents_not_allowed", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "return chparents(f, {d, d});"}}
+{"case": "audit/divergence_parenting_task_lifecycle.yaml::chparent_to_descendant_is_recmove", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_args_inherited_verb_nonowner_is_verbnf_not_perm", "needs": [], "evidence": {}}
+{"case": "builtins/recycle_parent_drops_inherited_properties.yaml::child_cannot_read_or_assign_property_of_recycled_parent", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "c.own, parents(c)};"}}
+{"case": "builtins/objects.yaml::descendants_include_self", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "m = create({a, b});"}}
+{"case": "language/anonymous.yaml::anonymous_parents_list", "needs": ["anonymous", "multiple_inheritance"], "evidence": {"anonymous": "create({a, b}, 1)", "multiple_inheritance": "return parents(create({a, b}, 1));"}}
+{"case": "server/stress_objects.yaml::parents_to_parent_multiple", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "a = create({x, y, z});"}}
+{"case": "builtins/properties.yaml::property_inheritance_chparent_adds_properties", "needs": [], "evidence": {}}
+{"case": "builtins/primitives.yaml::callers_includes_primitive_this", "needs": ["primitive_prototypes"], "evidence": {"primitive_prototypes": "c = {1, 2, \"three\", 4.0}:foo();"}}
+{"case": "audit/task_scheduling_toast_oracle.yaml::audit_server_options_max_stack_depth_runtime", "needs": [], "evidence": {}}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_code_inherited_verb_is_verbnf", "needs": [], "evidence": {}}
+{"case": "audit/task_scheduling_toast_oracle.yaml::audit_suspended_vm_remaining_wake_time_survives_restart", "needs": [], "evidence": {}}
+{"case": "server/fork_debug_flag.yaml::fork_from_non_debug_verb_gets_error_value_in_forked_body", "needs": [], "evidence": {}}
+{"case": "builtins/primitives.yaml::error_prototype_no_verb", "needs": ["primitive_prototypes"], "evidence": {"primitive_prototypes": "code: E_NONE:foo()"}}
+{"case": "server/suspended_debug_flag.yaml::suspended_debug_verb_raises_after_checkpoint_restart", "needs": [], "evidence": {}}
+{"case": "audit/task_scheduling_toast_oracle.yaml::audit_suspended_vm_overdue_during_process_down_runs_after_restart", "needs": [], "evidence": {}}
+{"case": "builtins/finished_tasks_records.yaml::resumed_run_describes_suspended_activation", "needs": ["maps"], "evidence": {"maps": "if (r[\"fullverb\"] == \"ft_sl*eeper ft_nap\")"}}
+{"case": "builtins/verb_identity_same_task.yaml::set_verb_code_survives_set_verb_info_rename_in_same_task", "needs": [], "evidence": {}}
+{"case": "builtins/yin_semantics.yaml::yin_loop_without_yin_exhausts_ticks", "needs": [], "evidence": {}}
+{"case": "builtins/connection_name_semantics.yaml::connection_name_bare_name_appears_in_full_format", "needs": [], "evidence": {}}
+{"case": "builtins/connection_name_semantics.yaml::connection_name_other_methods_full_legacy_format", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::parse_json_unicode_concat_mixed", "needs": ["unicode"], "evidence": {"unicode": "~0A~C8~80~0D~F0~90~80~80"}}
+{"case": "builtins/yin_semantics.yaml::yin_min_seconds_at_fg_seconds_invarg", "needs": [], "evidence": {}}
+{"case": "builtins/connection_name_semantics.yaml::connection_name_self_allowed_for_programmer", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::generate_json_escape_tab", "needs": ["maps"], "evidence": {"maps": "generate_json([\"foo\" -> \"bar~09baz\"])"}}
+{"case": "builtins/json.yaml::parse_json_unicode_control", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::parse_json_unicode_3byte", "needs": ["unicode"], "evidence": {"unicode": "~E0~A0~80"}}
+{"case": "builtins/yin_semantics.yaml::yin_no_args_returns_zero", "needs": [], "evidence": {}}

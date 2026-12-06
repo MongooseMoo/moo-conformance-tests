@@ -1,0 +1,92 @@
+{
+  "builtins/property_rename_and_numbered_object_checks.yaml::rename_clash_{kind}::row8": {
+    "features": [
+      "anonymous"
+    ],
+    "evidence": "Renaming a property to \"A\" clashes only with the builtin property a, which is ToastStunt's anonymous flag (db_properties.cc BP_A reads FLAG_ANONYMOUS). Both table readers labelled the row as needing nothing; on LambdaMOO 1.9.0alpha-extensions and waterpoint the rename succeeds and the test fails with E_PROPNF (2026-11-28 runs)."
+  },
+  "builtins/queued_tasks_waiting_variables.yaml::queued_variables_follow_task_from_read_to_suspend": {
+    "features": [
+      "maps"
+    ],
+    "evidence": "row[11][\"marker\"] indexes the task's variables, which queued_tasks(1) returns as a map. Jev scored maps 0.37, under the 0.55 threshold."
+  },
+  "builtins/match_misplaced_dollar.yaml::match_dollar_mid_pattern_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::rmatch_dollar_mid_pattern_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::match_leading_dollar_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::rmatch_leading_dollar_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::match_double_trailing_dollar_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::rmatch_double_trailing_dollar_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::match_dollar_before_escaped_percent_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_misplaced_dollar.yaml::match_dollar_before_escaped_space_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "builtins/match_rmatch.yaml::match_misplaced_caret_is_invalid": {
+    "features": [
+      "misplaced_anchor_errors"
+    ],
+    "evidence": "Expects E_INVARG for a misplaced ^ or $. LambdaMOO's own regexp engine raises it (pattern_ylo.c compiles with RE_CONTEXT_INDEP_OPS; regexpr.c rejects a badly placed special character); the PCRE builds (1.9.0alpha --enable-unicode, waterpoint) accept the pattern and fail to match, which the manual's description of ^ and $ allows."
+  },
+  "language/float_formatting.yaml::toliteral_float_reads_back_exactly": {
+    "features": [
+      "float_literals_read_back"
+    ],
+    "evidence": "Expects the read-back float text that toliteral()/verb_code() print where the engine has float_literals_read_back (LambdaMOO 1.9.0alpha streams.c stream_unparse_float). Its 15-digit twin, with skip_if: feature.float_literals_read_back, keeps ToastStunt's text (list.cc unparse_value, DBL_DIG)."
+  },
+  "builtins/set_verb_code_float_literal_precision.yaml::set_verb_code_float_literal_verb_code_reads_back_exactly": {
+    "features": [
+      "float_literals_read_back"
+    ],
+    "evidence": "Expects the read-back float text that toliteral()/verb_code() print where the engine has float_literals_read_back (LambdaMOO 1.9.0alpha streams.c stream_unparse_float). Its 15-digit twin, with skip_if: feature.float_literals_read_back, keeps ToastStunt's text (list.cc unparse_value, DBL_DIG)."
+  },
+  "language/float_boundary_authority.yaml::finite_subnormal_toliteral_reads_back_exactly": {
+    "features": [
+      "float_literals_read_back"
+    ],
+    "evidence": "Expects the read-back float text that toliteral()/verb_code() print where the engine has float_literals_read_back (LambdaMOO 1.9.0alpha streams.c stream_unparse_float). Its 15-digit twin, with skip_if: feature.float_literals_read_back, keeps ToastStunt's text (list.cc unparse_value, DBL_DIG)."
+  },
+  "server/float_boundary_dump_persistence.yaml::maximum_normal_and_subnormal_values_survive_dump_and_restart_reads_back_exactly": {
+    "features": [
+      "float_literals_read_back"
+    ],
+    "evidence": "Expects the read-back float text that toliteral()/verb_code() print where the engine has float_literals_read_back (LambdaMOO 1.9.0alpha streams.c stream_unparse_float). Its 15-digit twin, with skip_if: feature.float_literals_read_back, keeps ToastStunt's text (list.cc unparse_value, DBL_DIG)."
+  }
+}

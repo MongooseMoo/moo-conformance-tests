@@ -6,6 +6,8 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from .transport import ExecutionResult
+
 ADMISSION_PROBE_INVENTORY = (
     "admission::option.OUTBOUND_NETWORK",
     "admission::feature.connectable_listener_port",
@@ -35,6 +37,36 @@ class CapabilityProbeError(RuntimeError):
 
 class CapabilityProbeFailure(CapabilityProbeError):
     """A capability probe was executed but the server rejected it."""
+
+
+def resolve_outbound_network(
+    reported: object, execute: Callable[[str], ExecutionResult]
+) -> bool:
+    """Resolve the Lambda-family build default against the server's runtime flag."""
+    if reported in ("OBN_OFF", "OBN_ON"):
+        # These builds check the runtime switch before validating arguments.
+        # A zero-argument call therefore cannot reach socket setup.
+        result = execute(
+            "; r = `open_network_connection() ! E_ARGS, E_PERM'; "
+            'if (r == E_ARGS) return "ON"; endif '
+            'if (r == E_PERM) return "OFF"; endif return r;'
+        )
+        if not result.success:
+            detail = result.error_message or result.error or "unsuccessful execution"
+            raise CapabilityProbeFailure(f"Failed to probe option OUTBOUND_NETWORK: {detail}")
+        if result.value not in ("ON", "OFF"):
+            raise CapabilityProbeError(
+                "Failed to probe option OUTBOUND_NETWORK: "
+                f"unexpected runtime result {result.value!r}"
+            )
+        reported = result.value
+    if reported == "ON":
+        return True
+    if reported in ("OFF", "#-1"):
+        return False
+    raise CapabilityProbeError(
+        f"Failed to probe option OUTBOUND_NETWORK: expected ON, OFF, or #-1, got {reported!r}"
+    )
 
 
 def run_capability_admission(

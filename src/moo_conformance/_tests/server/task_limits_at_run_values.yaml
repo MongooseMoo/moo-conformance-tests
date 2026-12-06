@@ -1,0 +1,131 @@
+name: task_limits_at_run_values
+description: >
+  The tick and seconds limits a task takes from $server_options follow
+  server_int_option and setup_task_execution_limits: fewer than 100 ticks
+  run as 100, fewer than 1 second as 1, and a value that is not an INT
+  (FLOAT included) reads as the default.
+requires:
+  builtins:
+    - add_property
+    - delete_property
+    - load_server_options
+    - ticks_left
+    - seconds_left
+    - suspend
+
+tests:
+  - name: bg_ticks_below_100_runs_as_100
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          add_property($server_options, "bg_ticks", 5, {player, "r"});
+          load_server_options();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          fork (0)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          suspend(1);
+          return #0.tlr_ticks > 5 && #0.tlr_ticks <= 100;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: bg_seconds_below_1_runs_as_1
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_seconds" in properties(#0)))
+            add_property(#0, "tlr_seconds", -1, {player, "rw"});
+          endif
+          #0.tlr_seconds = -1;
+          `delete_property($server_options, "bg_seconds") ! ANY';
+          add_property($server_options, "bg_seconds", 0, {player, "r"});
+          load_server_options();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          fork (0)
+            #0.tlr_seconds = seconds_left();
+          endfork
+          suspend(1);
+          return #0.tlr_seconds >= 0 && #0.tlr_seconds <= 1;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_seconds") ! ANY';
+          `delete_property(#0, "tlr_seconds") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: float_bg_seconds_reads_as_default
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_seconds" in properties(#0)))
+            add_property(#0, "tlr_seconds", -1, {player, "rw"});
+          endif
+          #0.tlr_seconds = -1;
+          `delete_property($server_options, "bg_seconds") ! ANY';
+          add_property($server_options, "bg_seconds", 10.0, {player, "r"});
+          load_server_options();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          fork (0)
+            #0.tlr_seconds = seconds_left();
+          endfork
+          suspend(1);
+          return #0.tlr_seconds >= 0 && #0.tlr_seconds <= 3;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_seconds") ! ANY';
+          `delete_property(#0, "tlr_seconds") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: non_int_bg_ticks_reads_as_default
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          add_property($server_options, "bg_ticks", 200000.0, {player, "r"});
+          load_server_options();
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          fork (0)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          suspend(1);
+          return #0.tlr_ticks > 29000 && #0.tlr_ticks <= 30000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;

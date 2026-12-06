@@ -24,7 +24,7 @@ jobs:
 
   report-pr-head-checks:
     name: Report required checks on exact PR head
-    if: always() && github.event_name == 'pull_request_target'
+    if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
     needs:
       - toast-suite
     runs-on: ubuntu-24.04
@@ -34,7 +34,7 @@ jobs:
 
     steps:
       - name: Verify and report exact PR-head required checks
-        if: always() && github.event_name == 'pull_request_target'
+        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

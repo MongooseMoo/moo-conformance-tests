@@ -1,0 +1,100 @@
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row271", "needs": ["maps"], "evidence": {"maps": "[\"alpha\" -> {1}]"}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row328", "needs": ["maps"], "evidence": {"maps": "`{} < [\"alpha\" -> {1}] ! ANY'"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}::axis1.row4", "needs": ["maps"], "evidence": {"maps": "create({parent_expr}, #0, [1 -> 2], {arg4_expr})"}}
+{"case": "builtins/respond_to_call_shapes.yaml::respond_to_non_object_{kind}::row5", "needs": ["maps"], "evidence": {"maps": "respond_to([1 -> 2], \"call_shape_missing\")"}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only::axis0.row1", "needs": ["waifs"], "evidence": {"waifs": "proto = create($waif); ... typeof(this) == WAIF"}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only::axis0.row0", "needs": ["anonymous"], "evidence": {"anonymous": "value = create(child, 1); ... typeof(this) == ANON"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_valid_third_{parent_kind}::row1", "needs": ["multiple_inheritance", "anonymous"], "evidence": {"multiple_inheritance": "create({#999999}, {}, 1)", "anonymous": "create({#999999}, {}, 1)"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}::axis2.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_int_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "server/input_callback_context.yaml::input_{kind}_{outcome}_context_and_fallback::row7", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\"print-messages\" -> 0])"}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row101", "needs": ["booleans"], "evidence": {"booleans": "false == 0.0"}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row110", "needs": ["booleans"], "evidence": {"booleans": "`false < E_NONE ! ANY'"}}
+{"case": "language/toast_membership_matrix.yaml::membership_{case}::row145", "needs": ["booleans"], "evidence": {"booleans": "{-0.0, 0.0, 1.0, 0, 1, false, true}"}}
+{"case": "builtins/bcrypt_prefix_semantics.yaml::salt_bcrypt_{variant}_three_digit_cost_canonicalized::row1", "needs": [], "evidence": {}}
+{"case": "server/error_handler_outcomes.yaml::uncaught_handler_{outcome}_fallback_and_context::row2", "needs": [], "evidence": {}}
+{"case": "builtins/bcrypt_prefix_semantics.yaml::salt_bcrypt_{variant}_one_digit_cost_rejected::template", "needs": [], "evidence": {}}
+{"case": "server/error_handler_outcomes.yaml::uncaught_handler_{outcome}_fallback_and_context::row5", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_int_second_{parent_kind}_{arg3_kind}_{arg4_kind}::axis2.row6", "needs": ["maps"], "evidence": {"maps": "create({parent_expr}, 1, {arg3_expr}, [1 -> 2])"}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_invalid_parent_list_second_bad_third_{parent_kind}_{arg3_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_list_second_{parent_kind}_{arg3_kind}_{arg4_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_bad_second_{parent_kind}_{arg2_kind}_{arg3_kind}_{arg4_kind}::axis2.row2", "needs": [], "evidence": {}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only::template", "needs": [], "evidence": {}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only::axis1.row1", "needs": [], "evidence": {}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_str_default_{default_kind}::row6", "needs": ["maps"], "evidence": {"maps": "slice({[\"x\" -> 7], [\"y\" -> 8]}, \"x\", [1 -> 2])"}}
+{"case": "server/lag_callback_context.yaml::lag_{outcome}_payload_and_root_frame::row1", "needs": [], "evidence": {}}
+{"case": "server/lag_callback_context.yaml::lag_{outcome}_payload_and_root_frame::row2", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_str_default_{default_kind}::row1", "needs": ["maps"], "evidence": {"maps": "slice({[\"x\" -> 7], [\"y\" -> 8]}, \"x\", 1.5)"}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row314", "needs": ["maps"], "evidence": {"maps": "`E_TYPE < [\"ALPHA\" -> {1}] ! ANY'"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_list_second_{parent_kind}_{arg3_kind}_{arg4_kind}::axis2.row0", "needs": [], "evidence": {}}
+{"case": "builtins/verb_flags_descriptors_write_flag.yaml::delete_verb_non_owner_uses_object_write_{obj_kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/call_function_callback_frames.yaml::traceback_of_error_in_{kind}_call_function::template", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row281", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row72", "needs": ["maps"], "evidence": {"maps": "1 == []"}}
+{"case": "server/error_callback_context.yaml::timeout_{resource}_frame_and_payload::template", "needs": [], "evidence": {}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row290", "needs": [], "evidence": {}}
+{"case": "builtins/raise_call_shapes.yaml::raise_two_args_accepts_code_{code_kind}::row1", "needs": [], "evidence": {}}
+{"case": "language/toast_membership_matrix.yaml::membership_{case}::row125", "needs": [], "evidence": {}}
+{"case": "language/toast_membership_matrix.yaml::membership_{case}::row15", "needs": [], "evidence": {}}
+{"case": "builtins/toast_string_search_offset_matrix.yaml::string_search_{case}::row22", "needs": [], "evidence": {}}
+{"case": "builtins/parents_call_shapes.yaml::parents_arg_{kind}::row2", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "parents(E_ARGS)"}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row283", "needs": ["maps"], "evidence": {"maps": "#0 == [\"alpha\" -> {1}]"}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_list_second_{parent_kind}_{arg3_kind}_{arg4_kind}::axis1.row1", "needs": [], "evidence": {}}
+{"case": "builtins/toast_string_search_offset_matrix.yaml::string_search_{case}::row102", "needs": [], "evidence": {}}
+{"case": "builtins/verb_flags_descriptors_write_flag.yaml::integer_descriptor_errors_{call_kind}_{desc_kind}::axis0.row1", "needs": [], "evidence": {}}
+{"case": "builtins/properties_call_shapes.yaml::properties_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/builtin_callback_context.yaml::initialize_{kind}_{outcome}_inherited_frame::template", "needs": ["anonymous"], "evidence": {"anonymous": "typeof(result) == (\"{kind}\" == \"anonymous\" ? ANON | OBJ)"}}
+{"case": "builtins/toast_string_search_offset_matrix.yaml::string_search_{case}::row156", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row53", "needs": [], "evidence": {}}
+{"case": "builtins/value_hmac_call_shapes.yaml::value_hmac_{case}::row32", "needs": [], "evidence": {}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::add_verb_bad_shape_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row29", "needs": ["booleans"], "evidence": {"booleans": "`0 < false ! ANY'"}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}_with_start::row4", "needs": [], "evidence": {}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row30", "needs": ["booleans"], "evidence": {"booleans": "`0 < true ! ANY'"}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row169", "needs": [], "evidence": {}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/protected_callback_context.yaml::protected_valid_{shape}_{continuation}_raw_args_and_frame::axis0.row3", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row105", "needs": ["booleans"], "evidence": {"booleans": "false == \"ALPHA\""}}
+{"case": "server/signals_user_hooks.yaml::hook_{signal}_{label}_suppresses_default::template", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_code_call_shapes.yaml::set_verb_code_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row0", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row15", "needs": [], "evidence": {}}
+{"case": "builtins/connected_players_call_shapes.yaml::connected_players_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_args_call_shapes.yaml::set_verb_args_rejects_non_mutating_shape_{object_kind}_{desc_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/property_rename_and_numbered_object_checks.yaml::anonymous_object_{kind}::row11", "needs": ["anonymous"], "evidence": {"anonymous": "a = create(p, 1);"}}
+{"case": "builtins/verb_code_call_shapes.yaml::verb_code_four_args_rejects_missing_or_invalid_shape_{object_kind}_{desc_kind}_{parens_kind}_{indent_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/unlisten_call_shapes.yaml::unlisten_one_arg_rejects_missing_listener_{desc_kind}::row5", "needs": [], "evidence": {}}
+{"case": "language/toast_membership_matrix.yaml::membership_{case}::row156", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/eval_call_shapes.yaml::eval_second_argument_rejects_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "builtins/delete_verb_call_shapes.yaml::delete_verb_bad_descriptor_{object_kind}_{desc_kind}::axis1.row2", "needs": [], "evidence": {}}
+{"case": "builtins/strtr_call_shapes.yaml::strtr_case_flag_{kind}::row1", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_four_args_invalid_parent_obj_second_bad_third_{parent_kind}_{arg3_kind}_{arg4_kind}::axis2.row6", "needs": ["maps"], "evidence": {"maps": "create({parent_expr}, #0, {arg3_expr}, [1 -> 2])"}}
+{"case": "builtins/create_call_shapes.yaml::create_one_arg_parent_type_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row44", "needs": [], "evidence": {}}
+{"case": "builtins/resume_call_shapes.yaml::resume_two_args_rejects_missing_task_with_value_{value_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/add_property_call_shapes.yaml::add_property_object_and_value_types_{case}::row30", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_three_args_non_parent_{parent_kind}_{arg2_kind}_{arg3_kind}::axis2.row4", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row291", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row3", "needs": [], "evidence": {}}
+{"case": "builtins/children_call_shapes.yaml::children_arg_{kind}::row2", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row128", "needs": ["booleans"], "evidence": {"booleans": "true == #-1"}}
+{"case": "builtins/resume_call_shapes.yaml::resume_two_args_rejects_missing_task_with_value_{value_kind}::row2", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row274", "needs": [], "evidence": {}}
+{"case": "builtins/slice_call_shapes.yaml::slice_valid_start_{start_kind}_default_{default_kind}::row8", "needs": [], "evidence": {}}
+{"case": "builtins/is_clear_property_call_shapes.yaml::is_clear_property_arg_{kind}::row3", "needs": [], "evidence": {}}
+{"case": "language/toast_equality_matrix.yaml::equality_{case}::row314", "needs": ["maps"], "evidence": {"maps": "E_TYPE == [\"ALPHA\" -> {1}]"}}
+{"case": "builtins/read_call_shapes.yaml::read_two_args_accepts_nonblocking_flag_{flag_kind}::row4", "needs": [], "evidence": {}}
+{"case": "server/error_handler_outcomes.yaml::uncaught_handler_{outcome}_fallback_and_context::row0", "needs": [], "evidence": {}}
+{"case": "builtins/connection_name_lookup_call_shapes.yaml::connection_name_lookup_rewrite_{kind}::row0", "needs": [], "evidence": {}}
+{"case": "builtins/toast_string_search_offset_matrix.yaml::string_search_{case}::row19", "needs": [], "evidence": {}}
+{"case": "language/toast_relational_matrix.yaml::relational_{case}::row297", "needs": [], "evidence": {}}
+{"case": "builtins/value_hash_call_shapes.yaml::value_hash_{case}::row47", "needs": [], "evidence": {}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}::axis0.row0", "needs": [], "evidence": {}}
+{"case": "builtins/call_function_callback_frames.yaml::traceback_of_error_in_{kind}_call_function::row1", "needs": [], "evidence": {}}
+{"case": "server/lag_callback_context.yaml::lag_{outcome}_payload_and_root_frame::row0", "needs": [], "evidence": {}}
+{"case": "builtins/set_verb_info_call_shapes.yaml::set_verb_info_rejects_non_mutating_shape_{object_kind}_{desc_kind}::axis1.row4", "needs": [], "evidence": {}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}::template", "needs": [], "evidence": {}}
+{"case": "builtins/descendants_call_shapes.yaml::descendants_two_args_{case}::row6", "needs": ["maps"], "evidence": {"maps": "descendants(1, [1 -> 2])"}}
+{"case": "builtins/binary_hmac_call_shapes.yaml::binary_hmac_binary_flag_{kind}::row2", "needs": [], "evidence": {}}

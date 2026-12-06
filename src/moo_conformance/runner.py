@@ -496,7 +496,7 @@ class YamlTestRunner:
             self.transport.switch_user(test.permission)
 
         # Record log file offset for assert_log steps
-        self._snapshot_log_offset()
+        self._snapshot_log_offset(settle_checkpoints=self._restarts_from_checkpoint(test))
 
         try:
             # Check if this is a multi-step test
@@ -541,18 +541,37 @@ class YamlTestRunner:
                     self._ensure_transport_connected()
                     self.transport.execute(code)
 
-    def _snapshot_log_offset(self) -> None:
+    @staticmethod
+    def _restarts_from_checkpoint(test: MooTestCase) -> bool:
+        """Whether a step restarts the server from a checkpoint this test requests."""
+        return any(
+            step.restart_server is not None
+            and step.restart_server.checkpoint_timeout_ms is not None
+            for step in [*test.steps, *test.cleanup]
+        )
+
+    def _snapshot_log_offset(self, settle_checkpoints: bool = False) -> None:
         """Record the current end-of-file position of the log file.
 
         Called at the start of each test so that assert_log normally checks
         entries written during this test.  After a managed launch, preserve
         that process's pre-launch boundary so startup output remains visible.
+
+        With ``settle_checkpoints``, checkpoints that earlier tests requested
+        from the running server are published before the file boundary is
+        taken, so a checkpoint restart adopts only output this test requested.
         """
         if self._process_log_boundary_pending and self.managed_server is not None:
             self._log_offset = self.managed_server.process_log_offset
             self._file_boundary = self.managed_server.process_file_snapshot
             self._process_log_boundary_pending = False
             return
+        if settle_checkpoints and self.managed_server is not None and not self._server_exited:
+            # The round trip makes every earlier dump_database() request log
+            # its line before the log is read.
+            self._ensure_transport_connected()
+            self.transport.execute("return 0;")
+            self.managed_server.settle_checkpoint_output()
         if self.log_file_path is None:
             self._log_offset = 0
         else:

@@ -59,6 +59,8 @@ moo_conformance = [
     "_tests/**/*.yaml",
     "_db/*.db",
     "_exec_fixtures/*",
+    "features.yaml",
+    "profiles/*.yaml",
 ]
 
 [tool.pytest.ini_options]

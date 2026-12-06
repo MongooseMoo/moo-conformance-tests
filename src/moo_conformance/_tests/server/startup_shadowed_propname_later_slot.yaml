@@ -23,8 +23,8 @@ tests:
       - run: "return dump_database();"
         expect:
           value: 0
-      - wait: 1500
       - restart_server:
+          checkpoint_timeout_ms: 10000
           wait_ms: 300
       - run: |
           return {#4.dup, #4.later, property_info(#4, "later"), properties(#4), #3.dup, #3.later};
@@ -39,8 +39,8 @@ tests:
       - run: "return dump_database();"
         expect:
           value: 0
-      - wait: 1500
       - restart_server:
+          checkpoint_timeout_ms: 10000
           wait_ms: 300
       - run: |
           return {#4.dup, #4.later, property_info(#4, "later"), #3.dup, #3.later};
@@ -49,8 +49,8 @@ tests:
       - run: "return dump_database();"
         expect:
           value: 0
-      - wait: 1500
       - restart_server:
+          checkpoint_timeout_ms: 10000
           wait_ms: 300
       - run: |
           return {#4.dup, #4.later, property_info(#4, "later"), #3.dup, #3.later};

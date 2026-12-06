@@ -16,7 +16,9 @@ import yaml
 
 from .plugin import get_tests_dir
 
-DEFAULT_IGNORED_KEYS = ("name", "description")
+# requires says where a test can run, not what it does, so it never makes two
+# tests different.
+DEFAULT_IGNORED_KEYS = ("name", "description", "requires")
 SEMANTIC_CODE_KEYS = {"code", "statement", "run"}
 SEMANTIC_ENGINE_ERROR: str | None = None
 SEMANTIC_ENGINE: tuple[Any, Any, Any] | None = None
@@ -653,9 +655,9 @@ def main() -> int:
         check_names = False
         check_content = False
 
-    ignored_keys: tuple[str, ...] = ("name",)
-    if not args.include_description:
-        ignored_keys = ("name", "description")
+    ignored_keys: tuple[str, ...] = DEFAULT_IGNORED_KEYS
+    if args.include_description:
+        ignored_keys = tuple(key for key in DEFAULT_IGNORED_KEYS if key != "description")
 
     return run_duplicate_lint(
         args.tests_dir,

@@ -1,0 +1,50 @@
+name: recycled_slot_visibility
+requires:
+  builtins: [create, recycle, recreate, max_object, next_recycled_object, recycled_objects, owned_objects, reset_max_object]
+tests:
+  - name: recycled_slot_is_inclusive_then_disappears_at_the_new_allocation_bound
+    permission: wizard
+    statement: |
+      first = create($nothing);
+      middle = create($nothing);
+      last = create($nothing);
+      recycle(last);
+      recycle(first);
+      try
+        holes = recycled_objects();
+        before = {holes[$-1..$] == {first, last}, next_recycled_object(first) == first,
+                  next_recycled_object(middle) == last};
+        reset_max_object();
+        upper = `next_recycled_object(last) ! ANY';
+        recreate_error = `recreate(last, $nothing) ! ANY';
+        new = create($nothing);
+        return {before, upper, recreate_error, new == last, !!(first in recycled_objects())};
+      finally
+        if (valid(last)) recycle(last); endif
+        recycle(middle);
+      endtry
+    expect:
+      value: [[1, 1, 1], E_INVARG, E_INVARG, 1, 1]
+
+  - name: owned_objects_reinserts_recreated_slot_in_numeric_order
+    permission: wizard
+    statement: |
+      owner = create($nothing);
+      a = create($nothing, owner);
+      b = create($nothing, owner);
+      c = create($nothing, owner);
+      try
+        recycle(b);
+        absent = owned_objects(owner);
+        recreate(b, $nothing, owner);
+        return {absent == {a, c}, owned_objects(owner) == {a, b, c}};
+      finally
+        for o in ({a, b, c, owner}) if (valid(o)) recycle(o); endif endfor
+      endtry
+    expect:
+      value: [1, 1]
+
+  - name: next_recycled_object_distinguishes_an_integer_from_a_negative_object
+    code: "{`next_recycled_object(0) ! ANY', `next_recycled_object(#-1) ! ANY'}"
+    expect:
+      value: [E_TYPE, E_INVARG]

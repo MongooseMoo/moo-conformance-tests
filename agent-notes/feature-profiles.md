@@ -403,6 +403,16 @@ Merging not included.
 - Every test merged to main after the data branch is annotated arrives
   unannotated; main keeps moving (repair worker, Q's merges), so the data PR is
   re-annotated against main right before it merges.
+- update4 readers: 4/4 agree, no features.
+- Q chose (question tool, 2026-12-06) "New vocab feature" for SIGUSR1: added
+  usr1_user_signal (features.yaml), true for toaststunt and barn (barn
+  server/signals_unix.go:38, signals.go:26), false for the three LambdaMOO builds,
+  set via tools/corrections.json on signals_default_usr1, both signals_log_rotation
+  templates and signals_user_hooks axis0.row0 (SIGUSR1).
+- Found on main (from #316): on Windows 16 unit tests fail; server.py:532 stop()
+  reads self._process.pid for taskkill and the test fakes (_FakeProcess,
+  _ShutdownDumpProcess) have no pid; same 16 fail without this branch's changes.
+  CI (Linux) does not see it. Fix in its own PR after the data PR.
 
 ## Next step
 

@@ -1,7 +1,8 @@
 <!-- codex-stop: 01a24a32-d762-7803-8854-aff2eba97c2d -->
 - [x] Audit recent merged Barn PRs against shared conformance coverage. | Evidence: all 34 dispositions appear below.
 - [x] Add and verify missing MOO cases on the Toast oracle. | Evidence: the 31 new YAML cases passed in one managed run with bundled Test.db and anonymous support enabled.
-- [ ] Open a conformance PR and check CI.
+- [x] Open a conformance PR. | Evidence: MongooseMoo/moo-conformance-tests#327.
+- [x] Check that the PR exercises the shared cases in CI. | Evidence: run 47622966538 passed trusted validation and entered the full suite on all three Toast profiles. GitHub reports final results on PR #327.
 
 # Goal
 
@@ -12,6 +13,8 @@ Capture observable behavior missing from the shared suite for the 34 Barn PRs me
 Read changed paths for all 34 merges. Twenty Barn-local YAML files contain language and builtin regression fixtures. The shared suite already covers the WAIF object arguments in #1903 and the two-fork cancellation survivor in #1829 (builtins/task_management.yaml).
 
 Added 31 MOO cases in 14 suites. All ran successfully on managed Toast, alongside capability admission and the harness's two task CPU checks (34 passed).
+
+Tested the same selection against the audited Barn master. The resume case waits for a suspended stack, passes both references in one list, clears the sender's local copy, and runs GC. The receiver checks anonymous validity and parentage, then WAIF class identity. Toast returned [1, 1, 1]. Barn returned [0, 0, 1] and passed the other 30 new cases. The first version called parents() on the invalid anonymous value and reported E_INVARG.
 
 ## Merge inventory
 
@@ -42,4 +45,4 @@ Barn carries regression YAML in its own repository for many of these PRs.
 
 ## Next step
 
-Publish the verified test data and inspect the PR checks.
+Follow the final PR head through all three Toast profiles. Stop at the open PR.

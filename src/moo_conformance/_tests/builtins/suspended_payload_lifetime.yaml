@@ -5,27 +5,47 @@ requires:
 tests:
   - name: resume_value_keeps_nested_anonymous_and_waif_references_live
     permission: wizard
-    statement: |
-      o = create($nothing);
-      try
-        add_property(o, "stage", 0, {player, "rw"});
-        add_property(o, "result", {}, {player, "rw"});
-        add_verb(o, {player, "rxd", "make"}, {"this", "none", "this"});
-        set_verb_code(o, "make", {"return new_waif();"});
-        fork id (0)
-          o.stage = 1;
-          pair = suspend()[1];
-          o.result = {valid(pair[1]), parents(pair[1]) == {o}, pair[2].class == o};
-          o.stage = 2;
-        endfork
-        for attempt in [1..100] if (o.stage) break; endif suspend(0); endfor
-        resume(id, {{create(o, player, 1), o:make()}});
-        run_gc();
-        for attempt in [1..100] if (o.stage == 2) break; endif suspend(0); endfor
-        return o.result;
-      finally
-        if (typeof(`id ! E_VARNF') == INT) `kill_task(id) ! E_INVARG'; endif
-        recycle(o);
-      endtry
-    expect:
-      value: [1, 1, 1]
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(o, "result", {}, {player, "rw"});
+          add_verb(o, {player, "rxd", "make"}, {"this", "none", "this"});
+          set_verb_code(o, "make", {"return new_waif();"});
+          return o;
+        capture: holder
+      - run: |
+          o = {holder};
+          fork id (0)
+            try
+              pair = suspend()[1];
+              live = valid(pair[1]);
+              o.result = {live, live && parents(pair[1]) == {o}, pair[2].class == o};
+            except e (ANY)
+              o.result = e[1..3];
+            endtry
+          endfork
+          return id;
+        capture: receiver
+      - run: |
+          return typeof(`task_stack({receiver}) ! E_INVARG') == LIST;
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          o = {holder};
+          payload = {{create(o, player, 1), o:make()}};
+          resume({receiver}, payload);
+          payload = 0;
+          return run_gc();
+        expect:
+          value: 0
+      - run: "return length({holder}.result) > 0;"
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: "return {holder}.result;"
+        expect:
+          value: [1, 1, 1]
+    cleanup:
+      - run: "`kill_task({receiver}) ! E_INVARG';"
+      - run: "recycle({holder});"

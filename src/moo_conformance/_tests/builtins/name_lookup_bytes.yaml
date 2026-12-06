@@ -1,0 +1,42 @@
+name: name_lookup_bytes
+requires:
+  builtins: [chr, add_property, set_property_info, add_verb, set_verb_code, properties, verbs]
+tests:
+  - name: non_ascii_letters_distinguish_properties_and_verbs_after_inheritance
+    statement: |
+      o = create($nothing);
+      child = create(o);
+      try
+        upper = chr(195, 137);
+        lower = chr(195, 169);
+        for suffix in ({upper, lower})
+          name = "Tag" + suffix;
+          add_property(o, name, encode_binary(suffix), {player, "r"});
+          add_verb(o, {player, "rxd", name}, {"this", "none", "this"});
+          set_verb_code(o, name, {"return this.(verb);"});
+        endfor
+        set_property_info(o, "tag" + upper, {player, "r", "TAG" + upper});
+        return {child:("tag" + upper)(), child:("tag" + lower)(),
+                equal(properties(o), {"TAG" + upper, "Tag" + lower}),
+                equal(verbs(o), {"Tag" + upper, "Tag" + lower})};
+      finally
+        recycle(child);
+        recycle(o);
+      endtry
+    expect:
+      value: ['~C3~89', '~C3~A9', 1, 1]
+
+  - name: dynamic_waif_names_fold_case_after_adding_the_class_property_prefix
+    statement: |
+      class = create($waif);
+      try
+        add_property(class, ":Tag", 4, {player, "rw"});
+        add_property(class, "::Tag", 9, {player, "rw"});
+        w = class:new();
+        w.("tAG") = 12;
+        return {w.tag, w.(":TAG"), w.:tag, class.(":Tag")};
+      finally
+        recycle(class);
+      endtry
+    expect:
+      value: [12, 9, 9, 4]

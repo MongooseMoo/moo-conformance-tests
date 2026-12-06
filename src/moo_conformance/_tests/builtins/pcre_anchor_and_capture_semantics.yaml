@@ -1,0 +1,28 @@
+name: pcre_anchor_and_capture_semantics
+requires:
+  builtins: [pcre_match, chr]
+tests:
+  - name: final_newline_accepts_end_anchor_and_vertical_tab_is_whitespace
+    permission: wizard
+    statement: |
+      subject = "x" + chr(11) + "y" + chr(10);
+      positions = {};
+      for pattern in ({"x\\sy$", "x[\\s]y\\Z", "x\\Sy$", "x\\sy\\z"})
+        m = pcre_match(subject, pattern);
+        positions = {@positions, m ? m[1]["0"]["position"] | {}};
+      endfor
+      return positions;
+    expect:
+      value: [[1, 3], [1, 3], [], []]
+
+  - name: branch_reset_shares_named_capture_and_numbers_the_following_group
+    statement: |
+      pattern = "(?|(?P<letter>a)|(?P<letter>b))(c)(?P=letter)";
+      captures = {};
+      for word in ({"aca", "bcb", "acb"})
+        m = pcre_match(word, pattern);
+        captures = {@captures, m ? {m[1]["letter"]["match"], m[1]["2"]["position"]} | {}};
+      endfor
+      return captures;
+    expect:
+      value: [[a, [2, 2]], [b, [2, 2]], []]

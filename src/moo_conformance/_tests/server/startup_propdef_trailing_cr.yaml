@@ -8,9 +8,7 @@ description: >
   encode_binary and used through properties().
 server_db: propdef_trailing_cr.db
 requires:
-  builtins:
-    - dump_database
-    - encode_binary
+  builtins: [dump_database, encode_binary, boot_player, callers, create, length, max_object, move, properties, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
   config: [managed_server, server_dir, server_db_dir]
 tests:
   - name: name_keeps_trailing_carriage_return_across_checkpoints

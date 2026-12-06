@@ -21,7 +21,7 @@ tests:
         - [float, 'clear_property(1.5, "name")']
         - [str, 'clear_property("x", "name")']
         - [err, 'clear_property(E_ARGS, "name")']
-        - [map, 'clear_property([1 -> 2], "name")']
+        - [map, 'clear_property([1 -> 2], "name")', {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

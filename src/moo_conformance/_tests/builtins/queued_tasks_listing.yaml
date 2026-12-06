@@ -4,10 +4,12 @@ description: >
   another connection has typed are not tasks until they run, so they are never
   listed; every listed row's variables are its activation's bound variables.
 requires:
-  builtins: [queued_tasks, suspend, kill_task, create, add_property, recycle, maphaskey]
+  builtins: [queued_tasks, suspend, kill_task, create, add_property, recycle, maphaskey, queued_tasks/1]
+  features: [maps]
 
 tests:
   - name: other_connection_input_is_never_listed
+    requires: {builtins: [length]}
     permission: wizard
     steps:
       - run: |

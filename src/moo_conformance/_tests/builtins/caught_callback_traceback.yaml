@@ -1,8 +1,9 @@
 name: caught_callback_traceback
 requires:
-  builtins: [eval, create, set_verb_code, move]
+  builtins: [eval, create, set_verb_code, move, add_verb, recycle]
 tests:
   - name: caught_exception_spans_initialize_move_and_accept_callbacks
+    requires: {features: [anonymous, create_initializer_args], builtins: [children, create/3, raise]}
     statement: |
       obj = create($nothing);
       dest = create($nothing);
@@ -27,6 +28,7 @@ tests:
       value: [[accept, 1], [move, 2], [initialize, 1], [create, 2], [capture, 2]]
 
   - name: eval_traceback_ends_at_the_verb_that_catches_the_error
+    requires: {builtins: [eval/4]}
     statement: |
       o = create($nothing);
       try

@@ -11,12 +11,12 @@ tests:
     table:
       columns: [kind, expr]
       rows:
-        - [int, "mapvalues([], 1)"]
-        - [float, "mapvalues([], 1.5)"]
-        - [obj, "mapvalues([], #0)"]
-        - [err, "mapvalues([], E_ARGS)"]
-        - [list, "mapvalues([], {})"]
-        - [map, "mapvalues([], [1 -> 2])"]
+        - [int, "mapvalues([], 1)", {requires: {features: [maps]}}]
+        - [float, "mapvalues([], 1.5)", {requires: {features: [maps]}}]
+        - [obj, "mapvalues([], #0)", {requires: {features: [maps]}}]
+        - [err, "mapvalues([], E_ARGS)", {requires: {features: [maps]}}]
+        - [list, "mapvalues([], {})", {requires: {features: [maps]}}]
+        - [map, "mapvalues([], [1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_RANGE

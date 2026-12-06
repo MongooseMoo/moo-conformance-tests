@@ -3,6 +3,8 @@ description: >
   Bitwise and shift operators require integers. Their E_TYPE message and
   value identify the first non-integer operand.
 
+requires:
+  features: [bitwise_operators]
 tests:
   - name: or_float_in_comparison
     statement: |

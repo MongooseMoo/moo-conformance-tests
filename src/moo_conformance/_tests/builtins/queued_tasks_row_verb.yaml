@@ -18,6 +18,7 @@ requires:
 
 tests:
   - name: suspended_eval_row_is_input_to_eval
+    requires: {builtins: [eval/2]}
     permission: wizard
     steps:
       - run: |

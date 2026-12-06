@@ -16,12 +16,13 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: 'notify(#0, "shape", {flag_expr})'
     expect:
       value: 1
 
   - name: notify_four_args_accepts_flags_{flush_kind}_{newline_kind}
+    requires: {builtins: [notify/4]}
     permission: wizard
     table:
       product:
@@ -33,7 +34,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [newline_kind, newline_expr]
           rows:
             - [int, "1"]
@@ -42,7 +43,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: 'notify(#0, "shape", {flush_expr}, {newline_expr})'
     expect:
       value: 1

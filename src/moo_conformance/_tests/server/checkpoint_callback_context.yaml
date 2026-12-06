@@ -1,7 +1,7 @@
 name: checkpoint_callback_context
 description: Real dump requests preserve server callback frames and ignore hook return values.
 requires:
-  builtins: [dump_database]
+  builtins: [dump_database, add_property, add_verb, caller_perms, callers, create, delete_verb, length, set_verb_code, suspend, task_perms, verb_code]
   config: [managed_server]
 tests:
   - name: checkpoint_{hook}_{outcome}_does_not_prevent_completion
@@ -10,9 +10,9 @@ tests:
       rows:
         - [checkpoint_started, false_return, "return 0;"]
         - [checkpoint_started, true_return, "return 1;"]
-        - [checkpoint_started, error, "raise(E_INVARG);"]
+        - [checkpoint_started, error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
         - [checkpoint_started, suspend, "suspend(0); return 0;"]
-        - [checkpoint_finished, error, "raise(E_INVARG);"]
+        - [checkpoint_finished, error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
         - [checkpoint_finished, suspend, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}

@@ -16,7 +16,7 @@ tests:
         - [str, 'callers("x")']
         - [err, "callers(E_ARGS)"]
         - [list, "callers({1})"]
-        - [map, "callers([1 -> 2])"]
+        - [map, "callers([1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       type: list

@@ -1,10 +1,12 @@
 name: connection_callback_context
 description: Real listener events select the correct callback and preserve every server-frame field.
 requires:
-  builtins: [listen, unlisten, switch_player]
+  builtins: [listen, unlisten, switch_player, add_property, add_verb, caller_perms, callers, create, length, set_player_flag, set_verb_code, suspend, task_perms]
   config: [managed_server]
+  features: [maps]
 tests:
   - name: recreated_user_below_old_max_is_connected_not_created
+    requires: {builtins: [recreate, recycle]}
     steps:
       - restart_server: {reset_db: true}
       - allocate_port: {capture: port}
@@ -305,6 +307,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: boot_logged_in_callback_frame
+    requires: {builtins: [boot_player]}
     steps:
       - restart_server: {reset_db: true}
       - allocate_port: {capture: port}
@@ -512,6 +515,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: prelogin_boot_callback_frame
+    requires: {builtins: [boot_player]}
     steps:
       - restart_server: {reset_db: true}
       - allocate_port: {capture: port}

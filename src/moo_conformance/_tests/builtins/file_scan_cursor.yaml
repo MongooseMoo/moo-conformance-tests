@@ -2,10 +2,11 @@ name: file_scan_cursor
 description: File scans rewind and leave their shared cursor at the consumed input.
 
 requires:
-  builtins: [file_open]
+  builtins: [file_open, file_close, file_remove, file_tell, file_writeline]
 
 tests:
   - name: count_lines_rewinds_and_consumes_file
+    requires: {builtins: [file_count_lines, file_seek]}
     permission: wizard
     setup: &scan_file_setup
       permission: wizard
@@ -27,6 +28,7 @@ tests:
       value: [3, 19]
 
   - name: grep_first_match_leaves_next_line_unread
+    requires: {builtins: [file_grep, file_readline, file_seek]}
     permission: wizard
     setup: *scan_file_setup
     teardown: *scan_file_teardown
@@ -45,6 +47,7 @@ tests:
       value: [[["needle", 2]], 13, "omega"]
 
   - name: grep_all_matches_consumes_file
+    requires: {builtins: [file_grep, file_seek]}
     permission: wizard
     setup: *scan_file_setup
     teardown: *scan_file_teardown
@@ -62,6 +65,7 @@ tests:
       value: [[["alpha", 1], ["omega", 3]], 19]
 
   - name: scans_accept_long_lines
+    requires: {builtins: [file_count_lines, file_grep, file_readline, length]}
     permission: wizard
     statement: |
       payload = "x";

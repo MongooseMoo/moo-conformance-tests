@@ -10,17 +10,7 @@ description: >
   runs with debug on, whatever the verb's flag was at the fork statement and
   whatever it is when the task is loaded.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - create
-    - recycle
-    - add_property
-    - add_verb
-    - set_verb_code
-    - set_verb_info
-    - verb_info
+  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, set_verb_info, verb_info, toliteral]
   config: [managed_server]
 tests:
   - name: fork_from_debug_verb_raises_in_forked_body
@@ -127,6 +117,7 @@ tests:
     cleanup: *fork_debug_cleanup_object
 
   - name: queued_fork_from_debug_verb_raises_after_checkpoint_restart
+    requires: {builtins: [typeof]}
     permission: wizard
     steps:
       - *fork_debug_make_debug_verb
@@ -166,6 +157,7 @@ tests:
           return 0;
 
   - name: queued_fork_from_non_debug_verb_raises_after_checkpoint_restart
+    requires: {builtins: [typeof]}
     permission: wizard
     steps:
       - *fork_debug_make_non_debug_verb
@@ -190,6 +182,7 @@ tests:
     cleanup: *fork_debug_cleanup_task_and_object
 
   - name: queued_fork_from_debug_verb_raises_after_flag_cleared_and_checkpoint_restart
+    requires: {builtins: [typeof]}
     permission: wizard
     steps:
       - *fork_debug_make_debug_verb
@@ -217,6 +210,7 @@ tests:
     cleanup: *fork_debug_cleanup_task_and_object
 
   - name: queued_fork_from_non_debug_verb_raises_after_flag_set_and_checkpoint_restart
+    requires: {builtins: [typeof]}
     permission: wizard
     steps:
       - *fork_debug_make_non_debug_verb

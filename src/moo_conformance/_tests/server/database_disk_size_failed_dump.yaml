@@ -2,7 +2,7 @@ name: database_disk_size_failed_dump
 description: An ordinary dump attempt enables the existing output even if writing fails.
 server_db: disk_size_failed_dump.db
 requires:
-  builtins: [db_disk_size, dump_database]
+  builtins: [db_disk_size, dump_database, boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
   config: [managed_server, server_dir, server_db_dir, unprivileged_posix]
 # The managed server command must use {db}.new as its output database.
 tests:

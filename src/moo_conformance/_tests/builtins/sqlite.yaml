@@ -35,6 +35,7 @@ tests:
       value: 1
 
   - name: sqlite_open_close_tracks_handles_and_info
+    requires: {features: [maps]}
     permission: wizard
     assumes: [sqlite]
     steps:
@@ -96,6 +97,7 @@ tests:
         as: wizard
 
   - name: sqlite_open_same_file_twice_raises_with_existing_handle
+    requires: {builtins: [length, tostr]}
     description: >
       Opening a file that is already open raises E_INVARG with the message
       "Database already open with handle: N" and the existing handle as the
@@ -142,6 +144,7 @@ tests:
         as: wizard
 
   - name: sqlite_execute_insert_updates_last_insert_row_id
+    requires: {builtins: [length, typeof]}
     permission: wizard
     assumes: [sqlite]
     steps:
@@ -171,6 +174,7 @@ tests:
         as: wizard
 
   - name: sqlite_execute_select_returns_rows
+    requires: {builtins: [length, typeof]}
     permission: wizard
     assumes: [sqlite]
     steps:
@@ -309,6 +313,7 @@ tests:
       error: E_INVARG
 
   - name: sqlite_interrupt_aborts_long_running_query
+    requires: {builtins: [suspend]}
     permission: wizard
     assumes: [sqlite]
     steps:

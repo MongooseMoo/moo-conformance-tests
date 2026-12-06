@@ -27,6 +27,7 @@ tests:
   expect:
     value: 1
 - name: anonymous_from_empty_list_are_valid
+  requires: {features: [multiple_inheritance]}
   code: valid(create({}, 1))
   expect:
     value: 1
@@ -34,6 +35,7 @@ tests:
 # cannot be modified. ToastStunt raises E_TYPE when add_verb or add_property is
 # called on an anonymous object (querying with verbs()/properties() still works).
 - name: add_verb_on_anonymous_raises_e_type
+  requires: {features: [primitive_prototypes]}
   code: 'add_verb(create($nothing, 1), {player, "rxd", "foobar"}, {"this", "none", "this"})'
   expect:
     error: E_TYPE
@@ -42,6 +44,7 @@ tests:
   expect:
     error: E_TYPE
 - name: anonymous_have_parents
+  requires: {features: [multiple_inheritance]}
   statement: 'x = create($nothing);
 
     a = create(x);
@@ -56,6 +59,7 @@ tests:
   expect:
     value: 1
 - name: anonymous_parents_list
+  requires: {features: [multiple_inheritance]}
   statement: 'x = create($nothing);
 
     a = create(x);
@@ -214,6 +218,7 @@ tests:
     value:
     - 1
 - name: anonymous_local_properties_are_listed_but_inherited_properties_are_not
+  requires: {builtins: [properties]}
   permission: programmer
   description: upstream Toast master rejects local property definitions on anonymous objects
   statement: |
@@ -233,6 +238,7 @@ tests:
   expect:
     error: E_TYPE
 - name: verb_calls_work
+  requires: {features: [maps], builtins: [set_verb_code]}
   permission: programmer
   description: Anonymous objects can call verbs inherited from each ancestor
   statement: |
@@ -255,6 +261,7 @@ tests:
   expect:
     value: [123, abc, 1]
 - name: anonymous_nested_this_call_preserves_caller_identity
+  requires: {builtins: [set_verb_code, typeof]}
   permission: programmer
   description: A nested this-call on an anonymous receiver preserves that receiver as caller
   steps:
@@ -330,6 +337,7 @@ tests:
   expect:
     value: 1
 - name: chparents_invalidates_anonymous
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   description: Changing parent hierarchy does not invalidate an existing anonymous child on upstream Toast master
   statement: 'p1 = create($nothing);
@@ -390,6 +398,7 @@ tests:
   expect:
     value: 1
 - name: replace_parent_does_not_corrupt_anonymous
+  requires: {builtins: [typeof]}
   permission: wizard
   description: Anonymous objects have type ANON, not OBJ
   statement: 'p = create($nothing);
@@ -452,6 +461,7 @@ tests:
   expect:
     value: 1
 - name: callers_returns_valid_anonymous_for_wizards
+  requires: {builtins: [set_verb_code]}
   permission: wizard
   description: Wizard sees valid anonymous objects in callers()
   statement: |
@@ -484,12 +494,14 @@ tests:
     - [b, 1, 1]
     - [c, 1, 1]
 - name: callers_returns_invalid_anonymous_for_others
+  requires: {builtins: [typeof]}
   permission: programmer
   description: Non-owners see invalid anonymous objects in callers()
   code: typeof(callers()) == LIST
   expect:
     value: 1
 - name: task_stack_returns_valid_anonymous_for_wizards
+  requires: {builtins: [kill_task, set_verb_code, suspend]}
   permission: wizard
   description: Wizard sees valid anonymous objects in task_stack()
   statement: |
@@ -538,6 +550,7 @@ tests:
     - [b, 1, 1]
     - [c, 1, 1]
 - name: task_stack_rejects_non_owner_anonymous_viewer
+  requires: {builtins: [kill_task, set_verb_code, suspend, task_id]}
   permission: programmer
   description: Non-owners cannot inspect a suspended anonymous object's task stack
   steps:
@@ -618,6 +631,7 @@ tests:
       endtry
     as: wizard
 - name: queued_tasks_returns_valid_anonymous_for_wizards
+  requires: {builtins: [kill_task, length, set_verb_code, suspend]}
   permission: wizard
   description: Wizard sees valid anonymous objects in queued_tasks()
   statement: |
@@ -675,12 +689,14 @@ tests:
     - [c, 1, 1]
     - [a, 1, 1]
 - name: queued_tasks_returns_invalid_anonymous_for_others
+  requires: {builtins: [typeof]}
   permission: programmer
   description: Non-owners see invalid anonymous objects in queued_tasks()
   code: typeof(queued_tasks()) == LIST
   expect:
     value: 1
 - name: error_stack_contains_invalid_anonymous_for_everyone
+  requires: {features: [primitive_prototypes]}
   permission: wizard
   description: Error stack traces contain invalid anonymous objects for all users
     - requires complex verb setup
@@ -688,6 +704,7 @@ tests:
   expect:
     value: 1
 - name: chparents_invalidates_descendants_indirect
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   description: Changing parent order invalidates anonymous descendants but not direct
     anonymous children
@@ -713,6 +730,7 @@ tests:
     - 1
     - 1
 - name: add_property_to_grandparent_invalidates_anonymous
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   description: Adding property to grandparent invalidates anonymous descendants but
     not anonymous children
@@ -734,6 +752,7 @@ tests:
     - 1
     - 1
 - name: delete_property_from_grandparent_invalidates_anonymous
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   description: Deleting property from grandparent invalidates anonymous descendants
     but not anonymous children
@@ -799,6 +818,7 @@ tests:
   expect:
     error: E_PROPNF
 - name: anonymous_lost_reference_calls_recycle
+  requires: {builtins: [raise, set_verb_code, tostr, typeof]}
   permission: programmer
   steps:
   - run: |
@@ -826,6 +846,7 @@ tests:
   - run: "recycle({anon_class});"
 
 - name: anonymous_recycle_hook_runs_once_even_if_it_stashes_self
+  requires: {builtins: [raise, set_verb_code, tostr, typeof]}
   permission: programmer
   steps:
   - run: |

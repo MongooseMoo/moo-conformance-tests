@@ -8,11 +8,13 @@ requires:
 
 tests:
   - name: pcre_comment_groups_without_capture
+    requires: {features: [maps], builtins: [mapkeys]}
     code: 'mapkeys(pcre_match("ab", "(?#(x(y)b")[1])'
     expect:
       value: ["0"]
 
   - name: pcre_comment_groups_before_capture
+    requires: {features: [maps], builtins: [mapkeys]}
     statement: |
       m = pcre_match("ab", "(?#(x(y)(b)")[1];
       return {mapkeys(m), m["1"]["match"]};

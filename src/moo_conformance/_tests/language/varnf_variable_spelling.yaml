@@ -86,6 +86,7 @@ tests:
       value: "Variable not found: x"
 
   - name: varnf_spelling_for_index_after_body
+    requires: {features: [for_key_value]}
     description: A for-list index variable is recorded after the loop body.
     statement: |
       try

@@ -8,6 +8,7 @@ requires:
   builtins: [chparent, chparents, create, parents, recycle, valid]
 tests:
   - name: chparents_self_after_duplicate_is_recmove
+    requires: {features: [multiple_inheritance]}
     description: A self-parent later in the list wins over an earlier duplicate.
     permission: wizard
     statement: |
@@ -25,6 +26,7 @@ tests:
       value: [E_RECMOVE, 1]
 
   - name: chparents_descendant_after_duplicate_is_recmove
+    requires: {features: [multiple_inheritance]}
     description: A descendant parent wins over a duplicate of that parent.
     permission: wizard
     statement: |
@@ -42,6 +44,7 @@ tests:
       value: [E_RECMOVE, 1]
 
   - name: chparents_invalid_parent_after_self_is_invarg
+    requires: {features: [multiple_inheritance]}
     description: An invalid parent later in the list wins over an earlier self-parent.
     permission: wizard
     statement: |
@@ -59,6 +62,7 @@ tests:
       value: [E_INVARG, 1]
 
   - name: chparents_invalid_target_is_invarg
+    requires: {features: [multiple_inheritance]}
     description: A recycled target object raises E_INVARG, not E_INVIND.
     permission: wizard
     statement: |
@@ -69,6 +73,7 @@ tests:
       value: E_INVARG
 
   - name: chparents_permission_before_recursion
+    requires: {features: [multiple_inheritance]}
     description: A programmer who does not control the target gets E_PERM even for a self-parent.
     permission: programmer
     code: "`chparents(#0, {#0}) ! ANY'"

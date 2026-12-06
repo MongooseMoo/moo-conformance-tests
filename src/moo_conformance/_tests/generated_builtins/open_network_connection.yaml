@@ -36,6 +36,7 @@ tests:
   expect:
     error: E_ARGS
 - name: open_network_connection_too_many_args
+  requires: {features: [maps]}
   permission: wizard
   code: open_network_connection("x", 1, [1 -> 2], 1)
   expect:

@@ -4,14 +4,9 @@ description: >
   queued_tasks(1) as before the restart: its bound variables, without a local
   that was never assigned.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - add_property
-    - delete_property
-    - maphaskey
+  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, maphaskey, properties, queued_tasks/1, suspend]
   config: [managed_server]
+  features: [maps]
 tests:
   - name: restored_suspended_task_omits_unassigned_local
     permission: wizard

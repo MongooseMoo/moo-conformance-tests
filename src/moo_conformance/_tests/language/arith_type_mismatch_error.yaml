@@ -109,6 +109,7 @@ tests:
       value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
 
   - name: sub_map_integer
+    requires: {features: [maps]}
     statement: |
       try
         return [] - 1;

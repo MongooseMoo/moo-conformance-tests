@@ -55,6 +55,7 @@ teardown:
 
 tests:
   - name: default_limit_argument_lists_at_and_past_limit_when_catchable
+    requires: {features: [64bit], builtins: [length]}
     description: >
       At the default max_list_value_bytes, {s, t} takes exactly 64537861
       bytes and is allowed; {t, t} takes one byte more and raises E_QUOTA for
@@ -187,6 +188,7 @@ tests:
         as: wizard
 
   - name: pass_later_arguments_are_not_evaluated_after_the_list_passes_the_limit
+    requires: {builtins: [delete_verb, length, pass]}
     description: The same order for pass() in a verb with the d flag.
     steps:
       - run: |
@@ -222,6 +224,7 @@ tests:
         as: wizard
 
   - name: argument_list_past_limit_in_verb_without_debug_flag
+    requires: {builtins: [delete_verb, length, pass]}
     description: >
       In a verb without the d flag the refused list becomes the value E_QUOTA,
       the remaining arguments are still evaluated, and the call itself is then
@@ -263,6 +266,7 @@ tests:
         as: wizard
 
   - name: lone_spliced_list_past_limit_is_not_checked
+    requires: {builtins: [delete_verb, length, pass]}
     description: >
       A call whose only argument is one splice is given the spliced list
       without a size check (OP_CHECK_LIST_FOR_SPLICE), even when that list is
@@ -304,6 +308,7 @@ tests:
         as: wizard
 
   - name: one_element_list_past_limit_is_not_checked
+    requires: {builtins: [length]}
     description: >
       The first element of a list literal or argument list becomes a singleton
       list (OP_MAKE_SINGLETON_LIST) without a size check, so a one-element list

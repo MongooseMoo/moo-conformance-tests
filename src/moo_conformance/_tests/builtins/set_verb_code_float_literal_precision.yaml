@@ -5,9 +5,7 @@ description: >
   literal with only 15 significant digits. (From MongooseMoo/barn#840.)
 
 requires:
-  builtins:
-    - set_verb_code
-    - verb_code
+  builtins: [set_verb_code, verb_code, add_verb, create, recycle]
 
 tests:
   - name: set_verb_code_float_literal_keeps_full_value_when_called
@@ -24,6 +22,7 @@ tests:
           value: [1, 0, 1, 0]
 
   - name: set_verb_code_float_literal_verb_code_shows_15_digits
+    skip_if: "feature.float_literals_read_back"
     steps:
       - run: |
           o = create($nothing);
@@ -35,3 +34,19 @@ tests:
         as: wizard
         expect:
           value: ["return {18.4674407370955, 1.0};"]
+
+  - name: set_verb_code_float_literal_verb_code_reads_back_exactly
+    requires: {features: [float_literals_read_back]}
+    description: >-
+      verb_code() shows a float literal with enough digits to read back the value the verb runs with.
+    steps:
+      - run: |
+          o = create($nothing);
+          add_verb(o, {player, "xd", "fv"}, {"this", "none", "this"});
+          set_verb_code(o, "fv", {"return {18.46744073709553614, 1.0000000000000002};"});
+          r = verb_code(o, "fv");
+          recycle(o);
+          return r;
+        as: wizard
+        expect:
+          value: ["return {18.467440737095536, 1.0000000000000002};"]

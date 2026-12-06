@@ -32,6 +32,7 @@ tests:
           value: "Property not found: #1.nonexistent"
 
   - name: msg_args_error_names_expected_and_got
+    requires: {builtins: [valid]}
     steps:
       - run: |
           try
@@ -45,6 +46,7 @@ tests:
           value: "Incorrect number of arguments (expected 1; got 0)"
 
   - name: msg_e_file_text
+    requires: {features: [toast_errors], builtins: [raise]}
     steps:
       - run: |
           try
@@ -58,6 +60,7 @@ tests:
           value: "File error"
 
   - name: msg_e_intrpt_text
+    requires: {features: [toast_errors], builtins: [raise]}
     steps:
       - run: |
           try
@@ -71,6 +74,7 @@ tests:
           value: "Interrupted"
 
   - name: unknown_error_identifier_is_runtime_varnf
+    requires: {builtins: [eval, raise, toliteral]}
     description: >
       E_ASSERT is not a Toast error constant; it compiles as an ordinary
       unbound variable and raises E_VARNF at runtime, not a compile error.
@@ -82,6 +86,7 @@ tests:
         - ["E_VARNF", "Variable not found: E_ASSERT"]
 
   - name: decompile_parenthesize_flag_adds_precedence_parens
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -97,6 +102,7 @@ tests:
             - ["return 1 + (2 * 3);"]
 
   - name: decompile_parenthesize_logical_chain
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -110,6 +116,7 @@ tests:
           value: ["return ((1 == 2) && 3) || 4;"]
 
   - name: decompile_parenthesize_unary_not
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -123,6 +130,7 @@ tests:
           value: ["return (!1) + 2;"]
 
   - name: decompile_float_literal_expands_exponent
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -136,6 +144,7 @@ tests:
           value: ["return 15000000000.0;"]
 
   - name: verb_name_star_wildcard_matching
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, toliteral]}
     description: A verb named "foo*bar" answers foo, foob, foobar; not fo or fooxbar.
     steps:
       - run: |
@@ -151,6 +160,7 @@ tests:
           value: ["\"foo\"", "\"foob\"", "\"foobar\"", "E_VERBNF", "E_VERBNF"]
 
   - name: verb_name_lone_star_matches_anything
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     steps:
       - run: |
           o = create($nothing);
@@ -164,6 +174,7 @@ tests:
           value: ["anything", "x"]
 
   - name: duplicate_verb_names_first_defined_wins
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     steps:
       - run: |
           o = create($nothing);

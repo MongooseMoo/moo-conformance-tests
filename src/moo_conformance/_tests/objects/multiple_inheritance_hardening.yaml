@@ -9,23 +9,8 @@ description: >
   bounded traversal behavior across validation, renumbering, recreation, and
   reparenting operations.
 requires:
-  builtins:
-    - add_property
-    - ancestors
-    - children
-    - chparent
-    - chparents
-    - create
-    - delete_property
-    - ftime
-    - isa
-    - length
-    - max
-    - parents
-    - recreate
-    - recycle
-    - renumber
-    - valid
+  builtins: [add_property, ancestors, children, chparent, chparents, create, delete_property, ftime, isa, length, max, parents, recreate, recycle, renumber, valid]
+  features: [multiple_inheritance]
 tests:
   - name: duplicate_parents_are_rejected_at_every_position
     description: Duplicate entries are invalid anywhere in a multiple-parent list.

@@ -235,6 +235,7 @@ tests:
       value: [0, 1]
 
   - name: stat_of_missing_path_names_strerror_and_path
+    requires: {builtins: [call_function]}
     permission: wizard
     statement: |
       r = {};
@@ -603,6 +604,7 @@ tests:
       value: [0, 0, 0, "one", 0, E_FILE, 1, 0, "one", 0, 0, "one", 1]
 
   - name: mode_type_and_stat_strings
+    requires: {builtins: [length, typeof]}
     permission: wizard
     statement: |
       file_mkdir("__fev_st");
@@ -622,6 +624,7 @@ tests:
       value: ["640", "reg", "640", "reg", "750", "dir", [1, "reg", "640", "", ""], 0, 0, 0, 8, [["f.txt", "reg", "640", 1]]]
 
   - name: open_beyond_file_io_max_files_raises_quota
+    requires: {builtins: [add_property, delete_property, length]}
     permission: wizard
     statement: |
       h = file_open("__fev_quota.txt", "w-tn");

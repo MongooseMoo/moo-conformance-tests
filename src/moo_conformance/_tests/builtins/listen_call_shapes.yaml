@@ -30,12 +30,13 @@ tests:
         - [str, '"listener"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "listen(#0, {desc_expr})"
     expect:
       error: E_TYPE
 
   - name: listen_three_args_rejects_non_integer_description_{desc_kind}
+    requires: {features: [maps]}
     permission: wizard
     table:
       columns: [desc_kind, desc_expr]

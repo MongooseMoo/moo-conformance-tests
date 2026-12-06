@@ -16,12 +16,14 @@ tests:
   # ===========================================================================
 
   - name: parse_ansi_red
+    requires: {builtins: [index]}
     description: "Verify [red] tag is replaced with escape code prefix before text"
     code: 'index(parse_ansi("[red]hello"), "hello")'
     expect:
       type: int
 
   - name: parse_ansi_normal
+    requires: {builtins: [index]}
     statement: |
       s = parse_ansi("[red]hello[normal]");
       return index(s, "hello") > 0;
@@ -55,6 +57,7 @@ tests:
       value: 1
 
   - name: parse_ansi_multiple_tags
+    requires: {builtins: [index]}
     statement: |
       s = parse_ansi("[bold][red]hello[normal]");
       return index(s, "hello") > 0;

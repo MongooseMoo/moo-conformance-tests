@@ -8,15 +8,7 @@ description: >
   first instruction saves only the except line and the restored task cannot
   be compiled.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - add_property
-    - delete_property
-    - add_verb
-    - set_verb_code
-    - recycle
+  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, add_verb, set_verb_code, recycle, create, length, properties, valid]
   config: [managed_server]
 tests:
   - name: try_computed_codes_forks_run_after_checkpoint_restart

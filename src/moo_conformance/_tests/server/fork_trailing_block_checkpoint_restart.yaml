@@ -7,15 +7,7 @@ description: >
   keyword of the trailing block emits no code, so a server that saves only
   the lines that emit code drops it and the restored task cannot be compiled.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - add_property
-    - delete_property
-    - add_verb
-    - set_verb_code
-    - recycle
+  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, add_verb, set_verb_code, recycle, create, length, properties, valid]
   config: [managed_server]
 tests:
   - name: trailing_block_forks_run_after_checkpoint_restart

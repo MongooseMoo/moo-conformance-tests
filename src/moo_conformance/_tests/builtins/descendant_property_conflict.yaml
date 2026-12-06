@@ -1,6 +1,7 @@
 name: descendant_property_conflict
 requires:
-  builtins: [create, chparent, chparents, parents, add_property]
+  builtins: [create, chparent, chparents, parents, add_property, recycle]
+  features: [multiple_inheritance]
 tests:
   - name: '{operation}_rejects_property_defined_on_created_grandchild'
     table:

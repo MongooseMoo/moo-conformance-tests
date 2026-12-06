@@ -231,6 +231,7 @@ tests:
         as: wizard
 
   - name: audit_suspend_zero_yields_to_ready_task
+    requires: {builtins: [listappend]}
     description: suspend(0) gives a ready forked task a turn before the original task resumes.
     steps:
       - run: |
@@ -305,6 +306,7 @@ tests:
         as: wizard
 
   - name: audit_forked_try_except_rebases_handler_ip
+    requires: {builtins: [raise]}
     description: A forked try/except handles its exception within the extracted fork body.
     steps:
       - run: |
@@ -332,6 +334,7 @@ tests:
         as: wizard
 
   - name: audit_input_admitted_between_ready_background_tasks
+    requires: {builtins: [listappend]}
     description: A fresh input task is not starved by continuously ready background tasks.
     timeout_ms: 15000
     steps:
@@ -417,6 +420,7 @@ tests:
         as: wizard
 
   - name: audit_queued_task_reported_budget_shape
+    requires: {builtins: [time, typeof]}
     description: queued_tasks() reports Toast task ids, start times, and frame lists for delayed tasks.
     steps:
       - run: |
@@ -445,6 +449,7 @@ tests:
         as: wizard
 
   - name: audit_queued_tasks_wizard_include_variables_exposes_other_programmer
+    requires: {builtins: [length, queued_tasks/1]}
     description: >
       Wizard authority exposes another programmer's delayed task, while truthy
       argument 1 independently appends the extended runtime-environment field.
@@ -531,6 +536,7 @@ tests:
         as: wizard
 
   - name: audit_handle_task_timeout_invoked
+    requires: {builtins: [index, length, typeof]}
     description: Toast invokes #0:handle_task_timeout with resource, stack, and traceback after task timeout.
     steps:
       - run: |
@@ -705,6 +711,7 @@ tests:
         as: wizard
 
   - name: audit_delayed_fork_preserves_identity_locals_and_schedule_across_restart
+    requires: {builtins: [queued_tasks/1, time]}
     description: >
       A delayed fork preserves its scheduled time, task id, programmer, verb
       location, stored verb, receiver, ordered locals, and runtime activation
@@ -834,6 +841,7 @@ tests:
         as: wizard
 
   - name: audit_suspended_vm_preserves_frames_locals_continuations_and_resume_value
+    requires: {features: [maps], builtins: [length, task_stack/3]}
     description: >
       A ready suspended VM preserves its complete activation stack, ordered
       locals, task-local value, operand continuation, active exception handler,
@@ -971,6 +979,7 @@ tests:
         as: wizard
 
   - name: audit_suspended_vm_remaining_wake_time_survives_restart
+    requires: {builtins: [time]}
     description: >
       A timed suspended VM whose wake remains in the future stays pending after
       a genuine process-down restart, retains its rounded schedule and task id,
@@ -1056,6 +1065,7 @@ tests:
         as: wizard
 
   - name: audit_suspended_vm_overdue_during_process_down_runs_after_restart
+    requires: {builtins: [time]}
     description: >
       A timed suspended VM whose deadline passes while the process is down is
       immediately eligible after restart and preserves its task id.
@@ -1116,6 +1126,7 @@ tests:
         as: wizard
 
   - name: audit_anonymous_values_in_suspended_vm_survive_restart
+    requires: {features: [anonymous], builtins: [task_stack/3, typeof]}
     description: >
       A valid anonymous object held in a suspended local, task-local value, and
       resume value preserves its type, validity, identity, and property data
@@ -1211,6 +1222,7 @@ tests:
         as: wizard
 
   - name: audit_waif_values_in_suspended_vm_survive_restart
+    requires: {features: [waifs], builtins: [task_stack/3, typeof]}
     description: >
       A WAIF held in a suspended local, task-local value, and resume value
       preserves its class, property data, and shared alias identity across a
@@ -1304,6 +1316,7 @@ tests:
         as: wizard
 
   - name: audit_blocked_read_resumes_with_interrupted_after_restart
+    requires: {builtins: [length, raise, task_stack/3]}
     description: >
       A task blocked in read() on a live connection is persisted as interrupted
       VM state and resumes with E_INTRPT after a checkpoint and managed restart.
@@ -1389,6 +1402,7 @@ tests:
         as: wizard
 
   - name: audit_blocked_read_http_resumes_with_interrupted_after_restart
+    requires: {builtins: [length, raise, read_http, task_stack/3]}
     description: >
       A task blocked in read_http() on a live connection is persisted as
       interrupted VM state and resumes with E_INTRPT after a checkpoint and
@@ -1479,6 +1493,7 @@ tests:
         as: wizard
 
   - name: audit_waiting_exec_resumes_with_interrupted_after_restart
+    requires: {builtins: [exec, length, task_stack/3]}
     description: >
       A task waiting for the packaged sleeping executable is persisted as
       interrupted VM state and resumes with E_INTRPT after a checkpoint and
@@ -1568,6 +1583,7 @@ tests:
         as: wizard
 
   - name: audit_force_input_live_login_connection
+    requires: {builtins: [raise]}
     description: force_input() to a live negative connection runs the login input path and can log it in.
     steps:
       - run: |
@@ -1679,6 +1695,7 @@ tests:
         as: wizard
 
   - name: audit_yin_yields_when_thresholds_crossed
+    requires: {builtins: [listappend]}
     description: yin() yields to a ready task when remaining ticks fall below the requested threshold.
     steps:
       - run: |

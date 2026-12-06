@@ -3,6 +3,7 @@ description: Behavioral coverage for Toast background/thread runtime builtins.
 
 tests:
   - name: set_thread_mode_round_trips_current_activation
+    requires: {builtins: [set_thread_mode]}
     description: set_thread_mode() reports the current activation mode and one-arg calls update it.
     skip_if: "missing builtin.set_thread_mode"
     permission: wizard
@@ -20,6 +21,7 @@ tests:
         - 1
 
   - name: set_thread_mode_uses_moo_truthiness
+    requires: {builtins: [set_thread_mode]}
     description: Non-zero integer arguments enable threaded mode; zero disables it.
     skip_if: "missing builtin.set_thread_mode"
     permission: wizard
@@ -37,6 +39,7 @@ tests:
         - 0
 
   - name: set_thread_mode_does_not_leak_to_next_task
+    requires: {builtins: [set_thread_mode]}
     description: A mode change in one eval activation does not change the default mode of a later eval.
     skip_if: "missing builtin.set_thread_mode"
     steps:
@@ -55,6 +58,7 @@ tests:
           value: 1
 
   - name: thread_pool_programmer_denied
+    requires: {builtins: [thread_pool]}
     description: thread_pool() is wizard-only even for a valid MAIN/INIT request.
     skip_if: "missing builtin.thread_pool"
     permission: programmer
@@ -63,6 +67,7 @@ tests:
       error: E_PERM
 
   - name: thread_pool_rejects_unknown_pool_without_mutation
+    requires: {builtins: [thread_pool]}
     description: The only Toast pool name accepted by thread_pool() is MAIN.
     skip_if: "missing builtin.thread_pool"
     permission: wizard
@@ -71,6 +76,7 @@ tests:
       error: E_INVARG
 
   - name: thread_pool_rejects_unknown_function_without_mutation
+    requires: {builtins: [thread_pool]}
     description: Toast accepts INIT as the database-visible thread_pool() operation.
     skip_if: "missing builtin.thread_pool"
     permission: wizard
@@ -79,6 +85,7 @@ tests:
       error: E_INVARG
 
   - name: thread_pool_rejects_negative_size
+    requires: {builtins: [thread_pool]}
     description: MAIN pool initialization rejects negative thread counts.
     skip_if: "missing builtin.thread_pool"
     permission: wizard
@@ -87,6 +94,7 @@ tests:
       error: E_INVARG
 
   - name: thread_pool_can_disable_and_restore_main_pool
+    requires: {builtins: [thread_pool]}
     description: INIT MAIN accepts zero to destroy the pool and a positive count to recreate it.
     skip_if: "missing builtin.thread_pool"
     permission: wizard
@@ -100,6 +108,7 @@ tests:
         - 1
 
   - name: threads_programmer_denied
+    requires: {builtins: [threads]}
     description: threads() exposes background handles only to wizards.
     skip_if: "missing builtin.threads"
     permission: programmer
@@ -108,6 +117,7 @@ tests:
       error: E_PERM
 
   - name: threads_reports_active_background_test_handle
+    requires: {builtins: [add_property, delete_property, kill_task, length, suspend, thread_pool, threads, typeof]}
     description: A threaded background_test() call appears in threads() while it is suspended.
     skip_if: "missing builtin.background_test"
     timeout_ms: 8000
@@ -161,6 +171,7 @@ tests:
       value: threaded echo
 
   - name: background_test_unthreaded_mode_runs_callback_synchronously
+    requires: {builtins: [set_thread_mode]}
     description: With thread mode disabled, background_test() still runs the callback and returns its value.
     skip_if: "missing builtin.background_test"
     permission: wizard

@@ -123,6 +123,7 @@ tests:
       - run: recycle({obj})
 
   - name: write_flag_non_owner_{call_kind}_{flag_kind}
+    requires: {builtins: [typeof]}
     description: >-
       The wizard owns a verb on an object the programmer may not write. The
       programmer (proved in the same step to be a programmer, not a wizard and
@@ -204,6 +205,7 @@ tests:
       - run: recycle({obj}); recycle({np});
 
   - name: delete_verb_non_owner_uses_object_write_{obj_kind}
+    requires: {builtins: [typeof]}
     description: >-
       delete_verb() checks write permission on the object, not the verb's
       flags or owner.
@@ -226,6 +228,7 @@ tests:
         as: wizard
 
   - name: anonymous_owner_{call_kind}
+    requires: {features: [anonymous]}
     permission: wizard
     table:
       columns: [call_kind, call_expr]

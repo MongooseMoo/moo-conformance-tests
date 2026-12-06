@@ -2,11 +2,8 @@ name: startup_repair_anon6
 description: Removes invalid pending-finalization values from ToastStunt's Anon6 canned DB.
 server_db: Anon6.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [toast_db_format]
 tests:
   - name: invalid_pending_values_are_removed
     steps:

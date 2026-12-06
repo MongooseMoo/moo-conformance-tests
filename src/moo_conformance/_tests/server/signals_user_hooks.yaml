@@ -2,18 +2,19 @@ name: signals_user_hooks
 description: User-defined signals pass named arguments to #0 and honor hook completion and truth.
 requires:
   config: [managed_server, posix_signals, server_dir, log_file, named_log_file]
+  builtins: [add_property, add_verb, caller_perms, callers, delete_verb, length, server_log, set_verb_code, suspend, task_perms, tostr]
 tests:
   - name: hook_{signal}_{label}_suppresses_default
     table:
       product:
-        - rows: [[SIGUSR1], [SIGUSR2]]
+        - rows: [[SIGUSR1, {requires: {features: [usr1_user_signal]}}], [SIGUSR2]]
           columns: [signal]
         - columns: [label, body]
           rows:
             - [true_integer, "return 1;"]
             - [true_string, 'return \"handled\";']
             - [true_list, "return {1};"]
-            - [aborted, "raise(E_PERM);"]
+            - [aborted, "raise(E_PERM);", {requires: {builtins: [raise]}}]
             - [suspended, "suspend(10); return 0;"]
             - [resumed_false, "suspend(0.05); return 0;"]
     steps:

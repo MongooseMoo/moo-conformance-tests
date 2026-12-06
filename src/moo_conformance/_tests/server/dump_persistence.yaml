@@ -38,6 +38,7 @@ tests:
           return 0;
 
   - name: adjacent_floats_survive_dump_and_restart
+    requires: {features: [maps], builtins: [length, mapkeys]}
     permission: wizard
     steps:
       - run: |

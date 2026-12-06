@@ -6,15 +6,8 @@ description: >
   while the values pushed before the catch expression remain.
 
 requires:
-  builtins:
-    - add_property
-    - add_verb
-    - set_verb_code
-    - create
-    - dump_database
-    - suspend
-    - resume
-    - queued_tasks
+  builtins: [add_property, add_verb, set_verb_code, create, dump_database, suspend, resume, queued_tasks]
+  features: [maps]
 
 tests:
   - name: suspend_in_catch_handler_resumes_after_checkpoint_restart

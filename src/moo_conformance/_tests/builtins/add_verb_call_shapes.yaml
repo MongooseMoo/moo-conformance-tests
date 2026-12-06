@@ -15,7 +15,7 @@ tests:
         - [float, "1.5"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: 'add_verb({expr}, {player, "x", "shape"}, {"this", "none", "this"})'
     expect:
       error: E_TYPE

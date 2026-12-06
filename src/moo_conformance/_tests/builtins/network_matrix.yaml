@@ -16,6 +16,7 @@ requires:
 
 tests:
   - name: listener_ipv4_options_are_visible_and_unlisten_uses_ipv6_flag
+    requires: {features: [maps], builtins: [length, listeners/1, typeof, unlisten/2]}
     description: listen() records stable option-map fields and unlisten(desc, ipv6) uses the IPv6 discriminator.
     permission: wizard
     steps:
@@ -68,6 +69,7 @@ tests:
         as: wizard
 
   - name: open_network_connection_loopback_records_outbound_state_and_boots_cleanly
+    requires: {features: [maps], builtins: [length, mapkeys, notify/4, typeof, unlisten/2]}
     description: A local outbound connection exposes connection_info fields, queues output, and leaves connected_players(1) after boot.
     skip_if: "not option.OUTBOUND_NETWORK"
     permission: wizard
@@ -150,6 +152,7 @@ tests:
         as: wizard
 
   - name: boot_player_makes_connection_gone_within_the_booting_task
+    requires: {features: [maps], builtins: [call_function, set_connection_option, typeof, unlisten/2]}
     description: boot_player marks the connection disconnected at the call (server.cc boot_player sets disconnect_me), so the same task's connection builtins treat it as gone with no wait.
     skip_if: "not option.OUTBOUND_NETWORK"
     permission: wizard
@@ -192,6 +195,7 @@ tests:
         as: wizard
 
   - name: open_network_connection_ipv6_option_rejects_ipv4_numeric_host
+    requires: {features: [maps]}
     description: The ipv6 option switches address-family lookup instead of silently falling back to IPv4.
     skip_if: "not option.OUTBOUND_NETWORK"
     permission: wizard
@@ -208,6 +212,7 @@ tests:
       error: E_PERM
 
   - name: open_network_connection_disabled_options_map_returns_perm
+    requires: {features: [maps]}
     description: Disabled outbound-network profiles still accept the options-map shape before returning E_PERM.
     skip_if: "option.OUTBOUND_NETWORK"
     permission: wizard

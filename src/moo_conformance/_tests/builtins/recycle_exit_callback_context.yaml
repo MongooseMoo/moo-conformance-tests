@@ -1,7 +1,7 @@
 name: recycle_exit_callback_context
 description: Recycling a located object or a container calls exitfunc after moving its contents to nothing.
 requires:
-  builtins: [recycle, move]
+  builtins: [recycle, move, add_property, add_verb, caller_perms, callers, create, delete_property, delete_verb, set_verb_code, task_perms, valid]
 tests:
   - name: recycle_{target}_{continuation}_exitfunc_frame
     permission: wizard
@@ -10,7 +10,7 @@ tests:
         - columns: [target, operation]
           rows: [[located_object, "recycle(what);"], [container, "recycle(old);"]]
         - columns: [continuation, pause]
-          rows: [[immediate, ""], [resumed, "suspend(0);"]]
+          rows: [[immediate, ""], [resumed, "suspend(0);", {requires: {builtins: [suspend]}}]]
     setup:
       code: |
         rec = create($nothing);

@@ -2,8 +2,8 @@ name: setremove_call_shapes
 description: Table-driven TYPE_ANY coverage for setremove().
 
 requires:
-  builtins:
-    - setremove
+  builtins: [setremove]
+  features: [maps]
 
 tests:
   - name: setremove_value_{kind}

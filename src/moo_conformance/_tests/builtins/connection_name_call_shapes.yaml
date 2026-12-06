@@ -2,8 +2,7 @@ name: connection_name_call_shapes
 description: Arity coverage for connection_name().
 
 requires:
-  builtins:
-    - connection_name
+  builtins: [connection_name, connection_name/2]
 
 tests:
   - name: connection_name_ip_mode_invalid_connection

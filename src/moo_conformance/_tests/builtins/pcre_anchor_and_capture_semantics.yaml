@@ -1,6 +1,7 @@
 name: pcre_anchor_and_capture_semantics
 requires:
   builtins: [pcre_match, chr]
+  features: [maps]
 tests:
   - name: final_newline_accepts_end_anchor_and_vertical_tab_is_whitespace
     permission: wizard

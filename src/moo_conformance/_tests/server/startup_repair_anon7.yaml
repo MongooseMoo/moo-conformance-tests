@@ -5,11 +5,8 @@ description: >
   as pending finalization.
 server_db: Anon7.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [anonymous, toast_db_format]
 tests:
   - name: cross_vm_cycle_remains_owned_by_two_suspended_tasks
     steps:

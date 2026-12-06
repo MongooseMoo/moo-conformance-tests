@@ -14,6 +14,7 @@ tests:
       value: [1, 0, 1, 0.0]
 
   - name: parse_json_embedded_boolean
+    requires: {features: [booleans]}
     statement: |
       yes = parse_json("\"true|bool\"", "embedded-types");
       no = parse_json("\"false|bool\"", "embedded-types");

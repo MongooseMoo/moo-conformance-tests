@@ -8,16 +8,19 @@ description: >
 
 tests:
   - name: empty_string_caret_to_dollar_range_error
+    requires: {features: [index_extensions]}
     code: '""[^..$]'
     expect:
       error: E_RANGE
 
   - name: empty_list_caret_to_dollar_range_error
+    requires: {features: [index_extensions]}
     code: '{}[^..$]'
     expect:
       error: E_RANGE
 
   - name: empty_string_variable_caret_to_dollar_range_error
+    requires: {features: [index_extensions]}
     statement: |
       x = "";
       return x[^..$];
@@ -25,16 +28,19 @@ tests:
       error: E_RANGE
 
   - name: empty_string_caret_to_zero_range_error
+    requires: {features: [index_extensions]}
     code: '""[^..0]'
     expect:
       error: E_RANGE
 
   - name: empty_string_dollar_to_caret_range_error
+    requires: {features: [index_extensions]}
     code: '""[$..^]'
     expect:
       error: E_RANGE
 
   - name: empty_list_caret_value_is_zero
+    requires: {features: [index_extensions]}
     code: '{}[^ + 1..$]'
     expect:
       value: []
@@ -55,16 +61,19 @@ tests:
       value: []
 
   - name: nonempty_string_caret_to_dollar_is_whole
+    requires: {features: [index_extensions]}
     code: '"abc"[^..$]'
     expect:
       value: "abc"
 
   - name: nonempty_list_caret_to_caret_is_first
+    requires: {features: [index_extensions]}
     code: '{1, 2, 3}[^..^]'
     expect:
       value: [1]
 
   - name: empty_string_caret_range_assign
+    requires: {features: [index_extensions]}
     statement: |
       x = "";
       x[^..$] = "b";
@@ -73,6 +82,7 @@ tests:
       value: "b"
 
   - name: empty_list_caret_range_assign
+    requires: {features: [index_extensions]}
     statement: |
       x = {};
       x[^..$] = {1};

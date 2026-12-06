@@ -1,6 +1,6 @@
 name: location_base_zero
 requires:
-  builtins: [locations, move]
+  builtins: [locations, move, create, recycle]
 tests:
   - name: zero_base_follows_the_same_chain_as_an_omitted_base
     permission: wizard

@@ -17,7 +17,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "1"]
@@ -26,7 +26,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "disassemble({object_expr}, {desc_expr})"
     expect:
       error: E_TYPE
@@ -40,7 +40,7 @@ tests:
         - [obj, "#0"]
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "disassemble(#999999, {desc_expr})"
     expect:
       error: E_TYPE

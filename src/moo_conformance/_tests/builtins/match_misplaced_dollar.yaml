@@ -17,41 +17,49 @@ tests:
   # ===========================================================================
 
   - name: match_dollar_mid_pattern_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("ab", "a$b")'
     expect:
       error: E_INVARG
 
   - name: rmatch_dollar_mid_pattern_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'rmatch("ab", "a$b")'
     expect:
       error: E_INVARG
 
   - name: match_leading_dollar_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("x", "$b")'
     expect:
       error: E_INVARG
 
   - name: rmatch_leading_dollar_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'rmatch("x", "$b")'
     expect:
       error: E_INVARG
 
   - name: match_double_trailing_dollar_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("a", "a$$")'
     expect:
       error: E_INVARG
 
   - name: rmatch_double_trailing_dollar_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'rmatch("a", "a$$")'
     expect:
       error: E_INVARG
 
   - name: match_dollar_before_escaped_percent_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("a", "a$%%")'
     expect:
       error: E_INVARG
 
   - name: match_dollar_before_escaped_space_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("$$ b", "e\t% $b")'
     expect:
       error: E_INVARG
@@ -71,6 +79,7 @@ tests:
       value: [1, 1, [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1]], "a"]
 
   - name: match_lone_dollar_is_valid
+    requires: {builtins: [typeof]}
     code: 'typeof(match("a", "$"))'
     expect:
       value: 4

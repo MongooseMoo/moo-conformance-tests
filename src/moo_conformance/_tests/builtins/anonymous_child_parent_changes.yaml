@@ -1,7 +1,7 @@
 name: anonymous_child_parent_changes
 requires:
-  features: [anonymous]
-  builtins: [create, parents, children, recycle, chparents]
+  features: [anonymous, multiple_inheritance]
+  builtins: [create, parents, children, recycle, chparents, add_property, create/3, valid]
 tests:
   - name: recycling_parent_preserves_anonymous_siblings_overrides_and_parent_order
     permission: wizard

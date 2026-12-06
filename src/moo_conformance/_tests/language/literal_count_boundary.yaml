@@ -1,8 +1,11 @@
 name: literal_count_boundary
 description: A program with more than 256 distinct string and float literals compiles and each literal keeps its own value
 
+requires:
+  builtins: [length, tofloat, tostr]
 tests:
   - name: program_with_256_distinct_literals
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -27,6 +30,7 @@ tests:
       value: [[], 256, 1]
 
   - name: program_with_257_distinct_literals
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -51,6 +55,7 @@ tests:
       value: [[], 257, 1]
 
   - name: program_with_600_distinct_literals
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -75,6 +80,7 @@ tests:
       value: [[], 600, 1]
 
   - name: eval_program_with_600_distinct_literals
+    requires: {builtins: [eval]}
     permission: wizard
     statement: |
       source = "r = {};";

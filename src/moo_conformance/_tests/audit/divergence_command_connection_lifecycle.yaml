@@ -18,11 +18,13 @@ requires:
 
 tests:
   - name: cmd_tofloat_hex_string_parses
+    requires: {builtins: [tofloat]}
     code: "tofloat(\"0x10\")"
     expect:
       value: 16.0
 
   - name: cmd_out_of_band_prefix_dispatches_pre_login
+    requires: {features: [maps], builtins: [add_property, delete_property]}
     description: Input starting with #$# goes to #0:do_out_of_band_command, not do_login_command.
     steps:
       - allocate_port:
@@ -87,6 +89,7 @@ tests:
         as: wizard
 
   - name: cmd_out_of_band_quote_prefix_unquotes_to_inband
+    requires: {features: [maps], builtins: [add_property, delete_property]}
     description: Input starting with '#$"' is stripped of the quote prefix and processed in-band.
     steps:
       - allocate_port:
@@ -146,6 +149,7 @@ tests:
         as: wizard
 
   - name: cmd_prefix_suffix_frame_command_output
+    requires: {features: [maps], builtins: [add_property, delete_property, length, notify]}
     steps:
       - allocate_port:
           capture: pf_port
@@ -230,6 +234,7 @@ tests:
         as: wizard
 
   - name: cmd_hold_input_defers_commands_until_released
+    requires: {features: [maps], builtins: [add_property, delete_property]}
     steps:
       - allocate_port:
           capture: hi_port
@@ -309,6 +314,7 @@ tests:
         as: wizard
 
   - name: cmd_multiple_commands_one_packet_preserve_order
+    requires: {features: [maps], builtins: [add_property, delete_property]}
     steps:
       - allocate_port:
           capture: mc_port
@@ -362,6 +368,7 @@ tests:
         as: wizard
 
   - name: cmd_say_and_emote_shortcuts_expand
+    requires: {features: [maps], builtins: [add_property, delete_property]}
     steps:
       - allocate_port:
           capture: sh_port
@@ -435,6 +442,7 @@ tests:
         as: wizard
 
   - name: cmd_program_intrinsic_sets_verb_code
+    requires: {features: [maps], builtins: [add_property, delete_property, verb_code]}
     description: The .program intrinsic command reads lines until "." and programs the named verb.
     steps:
       - allocate_port:

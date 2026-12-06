@@ -15,9 +15,8 @@ name: generated_builtin_signature_parents
 description: Generated conformance tests for parents() builtin signature, derived
   from Toast source.
 requires:
-  builtins:
-  - function_info
-  - parents
+  builtins: [function_info, parents]
+  features: [multiple_inheritance]
 tests:
 - name: parents_function_info_signature_matches_source
   permission: wizard
@@ -39,6 +38,7 @@ tests:
   expect:
     error: E_ARGS
 - name: parents_runtime_outcome_matches_inferred_types
+  requires: {features: [booleans], builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = parents(1);\n  return typeof(result) == LIST;\nexcept\
     \ e (E_INVARG, E_TYPE)\n  return 1;\nendtry\n"

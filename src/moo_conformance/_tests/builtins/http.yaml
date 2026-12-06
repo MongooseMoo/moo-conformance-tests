@@ -58,6 +58,7 @@ tests:
       value: 0
 
   - name: read_http_bad_request_invalid_method
+    requires: {features: [maps]}
     description: Malformed request lines report INVALID_METHOD
     permission: wizard
     statement: |
@@ -90,6 +91,7 @@ tests:
       value: "INVALID_PATH"
 
   - name: read_http_bad_request_invalid_header_token
+    requires: {features: [maps]}
     description: Invalid request headers report INVALID_HEADER_TOKEN
     permission: wizard
     statement: |
@@ -107,6 +109,7 @@ tests:
       value: "INVALID_HEADER_TOKEN"
 
   - name: read_http_bad_response_invalid_constant
+    requires: {features: [maps]}
     description: Malformed response constants report INVALID_CONSTANT
     permission: wizard
     statement: |
@@ -139,6 +142,7 @@ tests:
       value: "INVALID_STATUS"
 
   - name: read_http_bad_response_invalid_header_token
+    requires: {features: [maps, unicode]}
     description: Invalid response headers report INVALID_HEADER_TOKEN
     permission: wizard
     statement: |
@@ -156,6 +160,7 @@ tests:
       value: "INVALID_HEADER_TOKEN"
 
   - name: read_http_chopped_up_requests_work
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Chopped-up requests parse correctly
     permission: wizard
     statement: |
@@ -185,6 +190,7 @@ tests:
         - "#-1"
 
   - name: read_http_chopped_up_responses_work
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Chopped-up responses parse correctly
     permission: wizard
     statement: |
@@ -213,6 +219,7 @@ tests:
         - "#-1"
 
   - name: read_http_no_headers_no_body_request_works
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Simple requests without headers or body parse correctly
     permission: wizard
     statement: |
@@ -238,6 +245,7 @@ tests:
         - "#-1"
 
   - name: read_http_one_header_no_body_request_works
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Requests with a single header and no body parse correctly
     permission: wizard
     statement: |
@@ -338,6 +346,7 @@ tests:
         - "line2~09"
 
   - name: read_http_no_headers_no_body_response_works
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Simple responses without headers or body parse correctly
     permission: wizard
     statement: |
@@ -361,6 +370,7 @@ tests:
         - "#-1"
 
   - name: read_http_no_reason_phrase_response_works
+    requires: {features: [maps], builtins: [mapkeys]}
     description: Responses without a reason phrase still parse
     permission: wizard
     statement: |
@@ -414,6 +424,7 @@ tests:
         - "This is the data in the first chunk~0D~0Aand this is the second one~0D~0A"
 
   - name: read_http_read_conflicts_with_read_on_same_connection
+    requires: {builtins: [add_property, delete_property, suspend, task_stack, typeof]}
     description: read() fails when the same connection is already blocked in read_http()
     permission: wizard
     steps:
@@ -461,6 +472,7 @@ tests:
         as: wizard
 
   - name: read_http_killed_task_allows_fresh_reads
+    requires: {builtins: [add_property, delete_property, suspend, task_stack, typeof]}
     description: Killing a suspended read_http task leaves the connection usable
     permission: wizard
     steps:
@@ -537,6 +549,7 @@ tests:
         as: wizard
 
   - name: kill_task_of_read_http_task_follows_connection_player
+    requires: {builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code, suspend, task_stack, typeof]}
     description: |
       A task waiting in read_http() is its connection's reading task, so
       kill_task() checks the caller against the connection's player
@@ -592,6 +605,7 @@ tests:
         as: wizard
 
   - name: kill_task_of_read_http_task_refuses_reading_verb_programmer
+    requires: {builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code, suspend, task_stack, typeof]}
     description: |
       The converse: the verb that called read_http() runs as non-wizard p,
       which may read the Programmer connection because p owns that player.
@@ -652,6 +666,7 @@ tests:
         as: wizard
 
   - name: read_http_abrupt_close_while_pending
+    requires: {builtins: [add_property, delete_property, suspend, task_stack, typeof]}
     description: Closing a connection while read_http() is pending does not hang
     permission: wizard
     steps:

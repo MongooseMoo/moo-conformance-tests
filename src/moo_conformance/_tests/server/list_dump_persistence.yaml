@@ -1,13 +1,9 @@
 name: list_dump_persistence
 description: Verifies nested heterogeneous LIST values and copy-on-write isolation across a managed v17 restart.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - dump_database
-    - toliteral
-    - typeof
+  builtins: [add_property, delete_property, dump_database, toliteral, typeof]
   config: [managed_server]
+  features: [maps, booleans, toast_errors]
 tests:
   - name: nested_heterogeneous_lists_survive_dump_and_restart
     permission: wizard

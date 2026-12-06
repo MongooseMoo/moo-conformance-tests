@@ -1,6 +1,6 @@
 name: task_timeout_traceback_lines
 requires:
-  builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code, suspend, verb_code]
+  builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code, suspend, verb_code, strsub, tostr]
 tests:
   - name: forked_tick_abort_reports_ticks_and_current_lines
     permission: wizard

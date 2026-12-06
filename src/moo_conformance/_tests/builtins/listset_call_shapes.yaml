@@ -15,7 +15,7 @@ tests:
         - [obj, "#0"]
         - [str, '"x"']
         - [err, "E_ARGS"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "listset({0}, {expr}, 1)"
     expect:
       type: list

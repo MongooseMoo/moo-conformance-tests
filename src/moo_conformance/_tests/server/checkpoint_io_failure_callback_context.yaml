@@ -1,7 +1,7 @@
 name: checkpoint_io_failure_callback_context
 description: Write and publication failures report zero with complete server frames, then recover.
 requires:
-  builtins: [dump_database, exec]
+  builtins: [dump_database, exec, add_property, add_verb, caller_perms, callers, create, delete_verb, length, set_verb_code, suspend, task_perms]
   config: [managed_server, posix_signals, server_dir]
 tests:
   - name: checkpoint_failed_{fault}_calls_finished_zero_then_recovers

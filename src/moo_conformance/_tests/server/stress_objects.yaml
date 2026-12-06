@@ -148,6 +148,7 @@ tests:
     - 1
     - 1
 - name: chparents_multiple_inheritance_setup
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -176,6 +177,7 @@ tests:
     - 1
     - 1
 - name: chparents_ancestors_descendants
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -200,6 +202,7 @@ tests:
   expect:
     value: 1
 - name: chparents_complex_reparenting
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -260,6 +263,7 @@ tests:
     - 1
     - 1
 - name: chparents_property_reset_multi
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -340,6 +344,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_property_conflict_single
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -414,11 +419,13 @@ tests:
   expect:
     error: E_RECMOVE
 - name: chparents_self_reference
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: chparents($object, {$object})
   expect:
     error: E_RECMOVE
 - name: parent_maps_multiple_parents
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'x = create($nothing);
 
@@ -434,6 +441,7 @@ tests:
   expect:
     value: 1
 - name: parent_maps_empty_parents
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'c = create({});
 
@@ -443,6 +451,7 @@ tests:
   expect:
     value: 1
 - name: recycle_parent_merges_grandparents
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create($object);
 
@@ -466,6 +475,7 @@ tests:
   expect:
     value: 1
 - name: object_bytes_permission_denied
+  requires: {builtins: [object_bytes]}
   permission: programmer
   description: object_bytes() requires wizard permissions
   statement: 'return object_bytes($object) > 0;
@@ -474,6 +484,7 @@ tests:
   expect:
     error: E_PERM
 - name: object_bytes_wizard_allowed
+  requires: {builtins: [object_bytes]}
   permission: wizard
   statement: 'return object_bytes($object) > 0;
 
@@ -481,21 +492,25 @@ tests:
   expect:
     value: 1
 - name: object_bytes_type_int
+  requires: {builtins: [object_bytes]}
   permission: wizard
   code: object_bytes(1)
   expect:
     error: E_TYPE
 - name: object_bytes_type_float
+  requires: {builtins: [object_bytes]}
   permission: wizard
   code: object_bytes(1.1)
   expect:
     error: E_TYPE
 - name: object_bytes_type_string
+  requires: {builtins: [object_bytes]}
   permission: wizard
   code: object_bytes("1")
   expect:
     error: E_TYPE
 - name: object_bytes_recycled_object
+  requires: {builtins: [object_bytes]}
   permission: wizard
   statement: 'o = create($object);
 
@@ -507,6 +522,7 @@ tests:
   expect:
     error: E_INVIND
 - name: object_bytes_created_objects
+  requires: {builtins: [object_bytes]}
   permission: wizard
   statement: 'o = create($object);
 
@@ -537,6 +553,7 @@ tests:
   expect:
     error: E_RECMOVE
 - name: chparents_circular_prevention
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -564,11 +581,13 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_invalid_child_nothing
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: chparents($object, {$nothing})
   expect:
     error: E_INVARG
 - name: chparents_duplicate_properties_conflict
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'd = create($nothing);
 
@@ -586,6 +605,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_duplicate_parents_not_allowed
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'd = create($nothing);
 
@@ -608,6 +628,7 @@ tests:
   expect:
     error: E_INVARG
 - name: chparents_invalid_parent_object
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'o = create($nothing);
 
@@ -628,6 +649,7 @@ tests:
   expect:
     error: E_ARGS
 - name: parents_to_parent_multiple
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'x = create($nothing);
 
@@ -650,6 +672,7 @@ tests:
     - 1
     - 1
 - name: chparents_clear_all_parents
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -689,16 +712,19 @@ tests:
   expect:
     error: E_ARGS
 - name: chparents_type_errors
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: chparents(1, 2)
   expect:
     error: E_TYPE
 - name: chparents_second_arg_not_list
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: chparents($object, 123)
   expect:
     error: E_TYPE
 - name: chparent_complex_hierarchy_clear
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -769,6 +795,7 @@ tests:
     - 1
     - 1
 - name: chparent_nothing_vs_chparents_empty
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'a = create($object);
 
@@ -789,6 +816,7 @@ tests:
     - 1
     - 1
 - name: chparent_with_multiple_children
+  requires: {builtins: [length]}
   permission: wizard
   statement: 'root = create($nothing);
 
@@ -854,6 +882,7 @@ tests:
     - 1
     - 1
 - name: children_list_maintains_order
+  requires: {builtins: [length]}
   permission: wizard
   statement: 'root = create($nothing);
 
@@ -875,6 +904,7 @@ tests:
     - 1
     - 1
 - name: chparents_list_with_nothing_fails
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   statement: 'o = create($object);
 
@@ -884,6 +914,7 @@ tests:
   expect:
     error: E_INVARG
 - name: recycle_one_parent_in_multi_parent
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'a = create({});
 
@@ -905,6 +936,7 @@ tests:
   expect:
     value: 1
 - name: ancestors_descendants_multi_parent
+  requires: {features: [multiple_inheritance], builtins: [length]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -933,6 +965,7 @@ tests:
     - 1
     - 1
 - name: recycle_parent_updates_children_list
+  requires: {builtins: [length]}
   permission: programmer
   statement: 'a = create($nothing);
 
@@ -954,11 +987,13 @@ tests:
     - 1
     - 1
 - name: chparents_args_validation
+  requires: {features: [multiple_inheritance]}
   permission: wizard
   code: chparents($object)
   expect:
     error: E_ARGS
 - name: parent_object_with_no_parents
+  requires: {features: [multiple_inheritance]}
   permission: programmer
   statement: 'o = create({});
 
@@ -968,6 +1003,7 @@ tests:
   expect:
     value: 1
 - name: descendants_include_self_multi_level
+  requires: {builtins: [length]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -987,6 +1023,7 @@ tests:
     - 1
     - 1
 - name: ancestors_include_self_multi_level
+  requires: {builtins: [length]}
   permission: wizard
   statement: 'a = create($nothing);
 
@@ -1006,6 +1043,7 @@ tests:
     - 1
     - 1
 - name: object_bytes_valid_objects
+  requires: {builtins: [object_bytes]}
   permission: wizard
   statement: 'o1 = create($object);
 

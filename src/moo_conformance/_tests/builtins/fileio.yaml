@@ -219,6 +219,7 @@ tests:
 
   # Binary file operations
   - name: binary_file_write_read
+    requires: {features: [unicode]}
     permission: wizard
     statement: |
       fh = file_open("__test_binwr.tmp", "w-bn");
@@ -235,6 +236,7 @@ tests:
 
   # Reading binary data in text mode filters non-text bytes
   - name: binary_in_text_mode_with_newline
+    requires: {features: [unicode]}
     permission: wizard
     statement: |
       fh = file_open("__test_b2t_nl.tmp", "w-bn");
@@ -249,6 +251,7 @@ tests:
       value: "abc123"
 
   - name: binary_in_text_mode_without_newline
+    requires: {features: [unicode]}
     permission: wizard
     statement: |
       fh = file_open("__test_b2t_nonl.tmp", "w-bn");
@@ -264,6 +267,7 @@ tests:
 
   # file_readlines tests - error cases use try/except for cleanup
   - name: readlines_invalid_start_line
+    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_rl_inv1.tmp", "w-tn");
@@ -280,6 +284,7 @@ tests:
       error: E_INVARG
 
   - name: readlines_invalid_end_before_start
+    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_rl_inv2.tmp", "w-tn");
@@ -395,6 +400,7 @@ tests:
 
   # Writing invalid binary strings - Toast rejects ~ZZ as invalid hex
   - name: invalid_binary_string_writeline
+    requires: {features: [unicode], builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_invbin1.tmp", "w-bn");
@@ -406,6 +412,7 @@ tests:
       error: E_INVARG
 
   - name: invalid_binary_string_write
+    requires: {features: [unicode], builtins: [raise]}
     permission: wizard
     statement: |
       fh = file_open("__test_invbin2.tmp", "w-bn");
@@ -418,6 +425,7 @@ tests:
 
   # Large file tests - use loop to build long strings (MOO has no string * operator)
   - name: long_file_text_mode
+    requires: {builtins: [length]}
     permission: wizard
     statement: |
       fh = file_open("__test_long_t.tmp", "w-tn");
@@ -438,6 +446,7 @@ tests:
       value: [10, 1000]
 
   - name: long_file_binary_mode
+    requires: {builtins: [length]}
     permission: wizard
     statement: |
       fh = file_open("__test_long_b.tmp", "w-bn");

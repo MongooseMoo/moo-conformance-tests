@@ -32,6 +32,7 @@ tests:
         recycle(dest);
 
   - name: move_exitfunc_suspend_then_records_property
+    requires: {features: [maps]}
     permission: wizard
     setup:
       code: |
@@ -61,6 +62,7 @@ tests:
         recycle(dest);
 
   - name: move_player_enterfunc_suspend_completes
+    requires: {features: [maps]}
     permission: wizard
     setup:
       code: |
@@ -84,6 +86,7 @@ tests:
         recycle(dest);
 
   - name: move_enterfunc_nested_verb_suspends_in_contents_loop
+    requires: {builtins: [length]}
     description: >
       Mongoose room shape: enterfunc delegates to a helper that walks
       this.contents, calls each occupant under an error-catching expression,
@@ -120,6 +123,7 @@ tests:
         recycle(dest);
 
   - name: do_command_dispatch_completes_after_enterfunc_suspend
+    requires: {builtins: [delete_property, delete_verb]}
     description: >
       Mongoose command shape: #0:do_command dispatches the command itself
       (tasks.cc do_command_task runs the hook as a task; a blocked outcome

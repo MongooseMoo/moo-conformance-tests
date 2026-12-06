@@ -21,6 +21,7 @@ requires:
   config: [managed_server]
 tests:
   - name: restored_suspended_frame_map_has_unnamed_builtins
+    requires: {features: [maps, waifs, anonymous, booleans], builtins: [queued_tasks/1, suspend, typeof]}
     permission: wizard
     steps:
       - run: |
@@ -68,6 +69,7 @@ tests:
           return 0;
 
   - name: restored_pending_fork_map_has_unnamed_builtins
+    requires: {features: [maps, waifs, anonymous, booleans], builtins: [queued_tasks/1, typeof]}
     permission: wizard
     steps:
       - run: |
@@ -121,6 +123,7 @@ tests:
           return 0;
 
   - name: restored_frame_keeps_waif_caller
+    requires: {features: [waifs], builtins: [queued_tasks/1, suspend, typeof]}
     permission: wizard
     steps:
       - run: |

@@ -8,17 +8,7 @@ description: >
   server resumes with debug on in every frame, whatever the d flag of each
   frame's verb.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - suspend
-    - create
-    - recycle
-    - add_property
-    - add_verb
-    - set_verb_code
-    - verb_info
+  builtins: [dump_database, queued_tasks, kill_task, suspend, create, recycle, add_property, add_verb, set_verb_code, verb_info, toliteral]
   config: [managed_server]
 tests:
   - name: suspended_debug_verb_raises_after_resume

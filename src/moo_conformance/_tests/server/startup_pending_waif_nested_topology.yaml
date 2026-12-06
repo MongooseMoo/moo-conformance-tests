@@ -2,11 +2,8 @@ name: startup_pending_waif_nested_topology
 description: Verifies a nested WAIF remains inside its one direct pending-finalization root.
 server_db: PendingWaifNestedTopology.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [waifs, toast_db_format]
 tests:
   - name: nested_waif_is_not_promoted_to_a_second_top_level_pending_root
     steps:

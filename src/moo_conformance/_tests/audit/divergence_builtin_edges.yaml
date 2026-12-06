@@ -5,84 +5,98 @@ description: >
 
 tests:
   - name: create_ambiguous_match_parent_is_invarg
+    requires: {builtins: [create]}
     permission: wizard
     code: "create(#-2)"
     expect:
       error: E_INVARG
 
   - name: create_failed_match_parent_is_invarg
+    requires: {builtins: [create]}
     permission: wizard
     code: "create(#-3)"
     expect:
       error: E_INVARG
 
   - name: chparent_invalid_object_is_invarg
+    requires: {builtins: [chparent]}
     permission: wizard
     code: "chparent(#999999, #1)"
     expect:
       error: E_INVARG
 
   - name: parents_invalid_object_is_invarg
+    requires: {features: [multiple_inheritance], builtins: [parents]}
     permission: wizard
     code: "parents(#999999)"
     expect:
       error: E_INVARG
 
   - name: delete_property_invalid_object_is_invarg
+    requires: {builtins: [delete_property]}
     permission: wizard
     code: "delete_property(#999999, \"x\")"
     expect:
       error: E_INVARG
 
   - name: is_clear_property_invalid_object_is_invarg
+    requires: {builtins: [is_clear_property]}
     permission: wizard
     code: "is_clear_property(#999999, \"name\")"
     expect:
       error: E_INVARG
 
   - name: verbs_invalid_object_is_invarg
+    requires: {builtins: [verbs]}
     permission: wizard
     code: "verbs(#999999)"
     expect:
       error: E_INVARG
 
   - name: verbs_nothing_is_invarg
+    requires: {builtins: [verbs]}
     permission: wizard
     code: "verbs(#-1)"
     expect:
       error: E_INVARG
 
   - name: properties_invalid_object_is_invarg
+    requires: {builtins: [properties]}
     permission: wizard
     code: "properties(#999999)"
     expect:
       error: E_INVARG
 
   - name: properties_nothing_is_invarg
+    requires: {builtins: [properties]}
     permission: wizard
     code: "properties(#-1)"
     expect:
       error: E_INVARG
 
   - name: object_bytes_invalid_object_is_invind
+    requires: {builtins: [object_bytes]}
     permission: wizard
     code: "object_bytes(#999999)"
     expect:
       error: E_INVIND
 
   - name: recreate_invalid_target_is_invarg
+    requires: {builtins: [recreate]}
     permission: wizard
     code: "recreate(#999999, $nothing)"
     expect:
       error: E_INVARG
 
   - name: reset_max_object_returns_zero
+    requires: {builtins: [reset_max_object]}
     permission: wizard
     code: "reset_max_object()"
     expect:
       value: 0
 
   - name: add_property_empty_name_allowed
+    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -96,6 +110,7 @@ tests:
           value: [0, 5]
 
   - name: add_property_name_with_space_allowed
+    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -109,6 +124,7 @@ tests:
           value: [0, 6]
 
   - name: add_property_bad_perms_string_is_invarg
+    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -123,6 +139,7 @@ tests:
           error: E_INVARG
 
   - name: add_property_rwc_perms_allowed
+    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -135,6 +152,7 @@ tests:
           value: 0
 
   - name: add_property_owner_invalid_is_invarg
+    requires: {builtins: [add_property, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -149,6 +167,7 @@ tests:
           error: E_INVARG
 
   - name: clear_property_on_definer_is_invarg
+    requires: {builtins: [add_property, clear_property, create, recycle]}
     description: clear_property on the object that defines the property raises E_INVARG.
     permission: wizard
     steps:
@@ -165,6 +184,7 @@ tests:
           error: E_INVARG
 
   - name: add_verb_empty_names_is_invarg
+    requires: {builtins: [add_verb, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -179,6 +199,7 @@ tests:
           error: E_INVARG
 
   - name: add_verb_bad_perm_letters_is_invarg
+    requires: {builtins: [add_verb, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -193,6 +214,7 @@ tests:
           error: E_INVARG
 
   - name: add_verb_bad_dobj_spec_is_invarg
+    requires: {builtins: [add_verb, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -207,6 +229,7 @@ tests:
           error: E_INVARG
 
   - name: add_verb_returns_one_based_index
+    requires: {builtins: [add_verb, create, recycle]}
     permission: wizard
     steps:
       - run: |
@@ -220,6 +243,7 @@ tests:
           value: [1, 2]
 
   - name: verb_info_index_zero_is_invarg
+    requires: {builtins: [add_verb, create, recycle, verb_info]}
     permission: wizard
     steps:
       - run: |
@@ -235,6 +259,7 @@ tests:
           error: E_INVARG
 
   - name: verb_info_negative_index_is_invarg
+    requires: {builtins: [add_verb, create, recycle, verb_info]}
     permission: wizard
     steps:
       - run: |
@@ -250,6 +275,7 @@ tests:
           error: E_INVARG
 
   - name: respond_to_programmer_gets_location_and_name
+    requires: {builtins: [add_verb, create, recycle, respond_to]}
     description: respond_to for a readable object returns {location, verbname} to callers who can read it.
     permission: wizard
     steps:
@@ -265,6 +291,7 @@ tests:
           value: 1
 
   - name: set_verb_info_bad_perm_string_is_invarg
+    requires: {builtins: [add_verb, create, recycle, set_verb_info]}
     permission: wizard
     steps:
       - run: |
@@ -282,48 +309,57 @@ tests:
   # ToastStunt 2.8 parse_json() fails when two members of one JSON object map
   # to the same MOO key, rather than keeping one of them.
   - name: parse_json_duplicate_keys_first_wins
+    requires: {builtins: [parse_json]}
     code: "parse_json(\"{\\\"a\\\":1,\\\"a\\\":2}\")"
     expect:
       error: E_INVARG
 
   - name: parse_json_nested_duplicate_keys_rejected
+    requires: {builtins: [parse_json]}
     code: 'parse_json("[1,{\"x\":{\"a\":1,\"b\":2,\"a\":3}}]")'
     expect:
       error: E_INVARG
 
   - name: parse_json_case_only_duplicate_keys_rejected
+    requires: {builtins: [parse_json]}
     code: 'parse_json("{\"a\":1,\"A\":2}")'
     expect:
       error: E_INVARG
 
   - name: parse_json_escaped_slash_duplicate_keys_rejected
+    requires: {builtins: [parse_json]}
     description: The \/ escape decodes to "/".
     code: 'parse_json("{\"/\":1,\"\\/\":2}")'
     expect:
       error: E_INVARG
 
   - name: parse_json_embedded_str_duplicate_keys_rejected
+    requires: {builtins: [parse_json]}
     code: 'parse_json("{\"a\":1,\"a|str\":2}", "embedded-types")'
     expect:
       error: E_INVARG
 
   - name: parse_json_embedded_obj_duplicate_keys_rejected
+    requires: {builtins: [parse_json]}
     code: 'parse_json("{\"#5|obj\":1,\"5|obj\":2}", "embedded-types")'
     expect:
       error: E_INVARG
 
   - name: parse_json_embedded_distinct_type_keys_accepted
+    requires: {features: [maps], builtins: [parse_json]}
     code: 'parse_json("{\"1|int\":1,\"1\":2}", "embedded-types") == [1 -> 1, "1" -> 2]'
     expect:
       value: 1
 
   - name: parse_json_maxint_stays_integer
+    requires: {builtins: [parse_json]}
     skip_if: "not feature.64bit"
     code: "parse_json(\"9223372036854775807\") == 9223372036854775807"
     expect:
       value: 1
 
   - name: crypt_one_char_salt_randomizes_salt
+    requires: {builtins: [crypt, length, setadd]}
     description: >
       A salt shorter than two characters is replaced with a fresh random salt
       on every call, so repeated calls disagree. The salt is two characters
@@ -340,17 +376,20 @@ tests:
       value: 1
 
   - name: crypt_sha512_empty_salt_body_is_invarg
+    requires: {builtins: [crypt]}
     permission: wizard
     code: "crypt(\"foo\", \"$6$salt$\")"
     expect:
       error: E_INVARG
 
   - name: string_hmac_md5_is_invarg
+    requires: {builtins: [string_hmac]}
     code: "string_hmac(\"abc\", \"key\", \"md5\")"
     expect:
       error: E_INVARG
 
   - name: ctime_maxint_clamps_to_toast_year
+    requires: {builtins: [ctime, index]}
     permission: wizard
     skip_if: "not feature.64bit"
     code: "index(ctime(9223372036854775807), \"2146059811\") != 0"
@@ -358,6 +397,7 @@ tests:
       value: 1
 
   - name: ctime_negative_maxint_is_invarg
+    requires: {builtins: [ctime]}
     permission: wizard
     skip_if: "not feature.64bit"
     code: "ctime(-9223372036854775807)"
@@ -365,83 +405,97 @@ tests:
       error: E_INVARG
 
   - name: ftime_with_arg_returns_monotonic_not_echo
+    requires: {builtins: [ftime, ftime/1]}
     description: ftime(N) for N >= 1 returns the monotonic clock, never the argument.
     code: "ftime(2) != 2.0 && ftime(2) > 0.0"
     expect:
       value: 1
 
   - name: ftime_negative_arg_returns_monotonic
+    requires: {builtins: [ftime, ftime/1]}
     code: "ftime(-1) >= 0.0"
     expect:
       value: 1
 
   - name: queue_info_invalid_player_returns_zero
+    requires: {builtins: [queue_info]}
     permission: wizard
     code: "queue_info(#999999)"
     expect:
       value: 0
 
   - name: task_local_roundtrip
+    requires: {builtins: [set_task_local, task_local]}
     permission: wizard
     code: "{set_task_local(\"x\"), task_local()}"
     expect:
       value: [0, "x"]
 
   - name: notify_unconnected_player_returns_one
+    requires: {builtins: [notify]}
     permission: wizard
     code: "notify(#4, \"divergence-probe\")"
     expect:
       value: 1
 
   - name: notify_invalid_object_returns_one
+    requires: {builtins: [notify]}
     permission: wizard
     code: "notify(#999999, \"divergence-probe\")"
     expect:
       value: 1
 
   - name: boot_player_invalid_object_returns_zero
+    requires: {builtins: [boot_player]}
     permission: wizard
     code: "boot_player(#999999)"
     expect:
       value: 0
 
   - name: boot_player_unconnected_returns_zero
+    requires: {builtins: [boot_player]}
     permission: wizard
     code: "boot_player(#4)"
     expect:
       value: 0
 
   - name: buffered_output_length_no_arg_returns_limit
+    requires: {builtins: [buffered_output_length]}
     permission: wizard
     code: "buffered_output_length()"
     expect:
       value: 65536
 
   - name: force_input_invalid_connection_returns_zero
+    requires: {builtins: [force_input]}
     permission: wizard
     code: "force_input(#999999, \"x\")"
     expect:
       value: 0
 
   - name: flush_input_invalid_connection_returns_zero
+    requires: {builtins: [flush_input]}
     permission: wizard
     code: "flush_input(#999999)"
     expect:
       value: 0
 
   - name: server_log_returns_zero_for_wizard
+    requires: {builtins: [server_log]}
     permission: wizard
     code: "server_log(\"divergence-hunt-conformance-probe\")"
     expect:
       value: 0
 
   - name: create_second_arg_two_makes_anonymous
+    requires: {features: [anonymous], builtins: [create, typeof]}
     permission: wizard
     code: "typeof(create($nothing, 2)) == ANON"
     expect:
       value: 1
 
   - name: create_second_arg_negative_makes_anonymous
+    requires: {features: [anonymous], builtins: [create, typeof]}
     permission: wizard
     code: "typeof(create($nothing, -1)) == ANON"
     expect:

@@ -4,14 +4,7 @@ description: >
   or resumes running, not when it was created. A fork created before the
   options change runs with the options in force when it first runs.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - load_server_options
-    - ticks_left
-    - seconds_left
-    - suspend
-    - dump_database
+  builtins: [add_property, delete_property, load_server_options, ticks_left, seconds_left, suspend, dump_database, properties]
 
 tests:
   - name: fork_takes_bg_ticks_reloaded_earlier_in_same_task

@@ -52,6 +52,7 @@ tests:
   expect:
     error: E_TYPE
 - name: index_arg_4_rejects_wrong_type
+  requires: {builtins: [index/4]}
   permission: wizard
   code: index("x", "x", 1, "x")
   expect:

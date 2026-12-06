@@ -61,6 +61,7 @@ tests:
       - run: recycle({obj})
 
   - name: last_move_is_a_builtin_property
+    requires: {features: [maps]}
     description: last_move IS a built-in property; on a fresh object it is an empty map.
     permission: wizard
     steps:
@@ -73,6 +74,7 @@ tests:
       - run: recycle({obj})
 
   - name: last_move_builtin_property_is_read_only
+    requires: {features: [maps]}
     description: last_move is server-maintained; writing to it raises E_PERM (the property exists but is protected).
     permission: wizard
     steps:

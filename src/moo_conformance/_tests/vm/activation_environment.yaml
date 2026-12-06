@@ -4,10 +4,12 @@ requires:
   builtins: [add_verb, delete_verb, add_property, create, recycle, set_verb_code, suspend, resume]
 tests:
   - name: implicit_type_constants_in_eval
+    requires: {features: [maps, waifs, anonymous]}
     code: '{NUM, INT, OBJ, STR, ERR, LIST, FLOAT, MAP, ANON, WAIF, BOOL}'
     expect:
       value: [0, 0, 1, 2, 3, 4, 9, 10, 12, 13, 14]
   - name: implicit_type_constants_in_nested_verb
+    requires: {features: [maps, waifs, anonymous, booleans]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -19,12 +21,14 @@ tests:
     expect:
       value: [0, 0, 1, 2, 3, 4, 9, 10, 12, 13, 14]
   - name: implicit_type_constants_after_suspend
+    requires: {features: [maps, waifs, anonymous, booleans]}
     statement: |
       suspend(0);
       return {NUM, INT, OBJ, STR, ERR, LIST, FLOAT, MAP, ANON, WAIF, BOOL};
     expect:
       value: [0, 0, 1, 2, 3, 4, 9, 10, 12, 13, 14]
   - name: implicit_type_constants_in_nested_fork_after_resume
+    requires: {features: [maps, waifs, anonymous], builtins: [task_id]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -47,6 +51,7 @@ tests:
     expect:
       value: [0, 0, 1, 2, 3, 4, 9, 10, 12, 13, 14]
   - name: implicit_type_constant_assignment_is_inherited_by_fork
+    requires: {builtins: [task_id]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -66,6 +71,7 @@ tests:
     expect:
       value: [77, 88]
   - name: caught_error_trace_starts_at_current_receiver_after_previous_error
+    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       driver = create($nothing);
@@ -91,6 +97,7 @@ tests:
     expect:
       value: ["helper failure", 1, "fail", 1, 1]
   - name: caught_trace_ends_at_nearest_handler_independent_of_outer_path
+    requires: {builtins: [equal, length, raise]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -108,6 +115,7 @@ tests:
     expect:
       value: [1, 2, "capture"]
   - name: finally_preserves_error_origin_after_unwinding_helper
+    requires: {builtins: [length, raise]}
     permission: wizard
     statement: |
       driver = create($nothing);
@@ -128,6 +136,7 @@ tests:
     expect:
       value: ["helper failure", 1, "fail", 1, 1]
   - name: implicit_type_constants_initialized_before_conditional_assignment
+    requires: {features: [maps, waifs, anonymous]}
     statement: |
       if (0)
         NUM = INT = OBJ = STR = ERR = LIST = FLOAT = MAP = ANON = WAIF = BOOL = 99;
@@ -166,6 +175,7 @@ tests:
     expect:
       value: [1, "fail", 1, 1]
   - name: finally_new_error_replaces_pending_error_origin
+    requires: {builtins: [raise]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -183,6 +193,7 @@ tests:
     expect:
       value: ["replacement", 1, "run"]
   - name: implicit_type_constants_in_nested_verb_before_conditional_assignment
+    requires: {features: [maps, waifs, anonymous, booleans]}
     permission: wizard
     statement: |
       receiver = create($nothing);
@@ -197,6 +208,7 @@ tests:
     expect:
       value: [0, 0, 1, 2, 3, 4, 9, 10, 12, 13, 14]
   - name: uncaught_finally_error_reports_original_verb
+    requires: {builtins: [length]}
     permission: wizard
     steps:
       - run: |

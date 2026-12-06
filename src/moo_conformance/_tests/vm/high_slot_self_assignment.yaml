@@ -20,6 +20,7 @@ requires:
 
 tests:
   - name: high_slot_self_assignments_run_and_decompile
+    requires: {features: [maps]}
     statement: |
       code = {"a1 = a2 = a3 = a4 = a5 = a6 = a7 = a8 = a9 = 0;", "x = {1, 2, 3};", "x[2] = 20;", "x = {@x, 4};", "s = \"ab\";", "s[1] = \"z\";", "m = [];", "for i in [1..5]", "  m[i] = i * i;", "endfor", "x = {@x, length(m)};", "return {x, s, toliteral(m)};"};
       o = create($nothing);

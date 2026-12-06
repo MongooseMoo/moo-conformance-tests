@@ -24,6 +24,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: exec_and_checkpoint_children_complete_independently
+    requires: {builtins: [add_property, add_verb, delete_verb, server_log, set_verb_code, tostr]}
     steps:
       - restart_server: {reset_db: true}
       - run: |

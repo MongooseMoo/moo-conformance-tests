@@ -56,6 +56,7 @@ tests:
       value: [[[1, 2], [1, 1]], []]
 
   - name: match_misplaced_caret_is_invalid
+    requires: {features: [misplaced_anchor_errors]}
     code: 'match("abc", "a^b")'
     expect:
       error: E_INVARG

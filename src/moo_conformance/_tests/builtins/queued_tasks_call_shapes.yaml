@@ -2,9 +2,7 @@ name: queued_tasks_call_shapes
 description: Integer argument call-shape coverage for queued_tasks().
 
 requires:
-  builtins:
-    - queued_tasks
-    - typeof
+  builtins: [queued_tasks, typeof, queued_tasks/1]
 
 tests:
   - name: queued_tasks_one_arg_accepts_integer

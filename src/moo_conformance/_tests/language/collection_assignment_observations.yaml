@@ -13,6 +13,7 @@ tests:
       value: [E_TYPE, 17, 0]
 
   - name: self_append_and_ordinary_splice_charge_the_same_ticks_before_the_suffix
+    requires: {builtins: [ticks_left]}
     statement: |
       values = {4};
       original = values;
@@ -26,6 +27,7 @@ tests:
       value: [1, [4]]
 
   - name: appending_different_suffixes_keeps_each_list_and_its_size
+    requires: {builtins: [value_bytes]}
     statement: |
       seed = {10, 20};
       left = {@seed, 30};

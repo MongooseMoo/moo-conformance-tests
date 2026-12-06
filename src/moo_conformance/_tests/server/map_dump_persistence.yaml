@@ -1,19 +1,9 @@
 name: map_dump_persistence
 description: Verifies MAP ordering and non-total key topology transformation across a managed v17 restart.
 requires:
-  builtins:
-    - add_property
-    - chr
-    - create
-    - delete_property
-    - dump_database
-    - encode_binary
-    - equal
-    - mapkeys
-    - new_waif
-    - recycle
-    - toliteral
+  builtins: [add_property, chr, create, delete_property, dump_database, encode_binary, equal, mapkeys, new_waif, recycle, toliteral]
   config: [managed_server]
+  features: [maps, waifs, anonymous, booleans, unicode]
 tests:
   - name: ordering_spelling_bytes_and_non_total_topology_round_trip
     permission: wizard

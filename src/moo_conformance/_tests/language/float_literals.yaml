@@ -1,6 +1,8 @@
 name: float_literals
 description: Float literal forms and values
 
+requires:
+  builtins: [typeof]
 tests:
   - name: float_literal_forms
     statement: |

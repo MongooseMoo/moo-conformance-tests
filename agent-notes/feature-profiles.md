@@ -352,6 +352,9 @@ Done 2026-11-28:
   once their Barn fix lands (#328 19:18Z, #325 19:33Z). Each merge left #306
   BEHIND after its green CI; #306 re-merged main and pushed twice. Leave
   barn-fix/* PRs (#321) to the bot unless it does not take them.
+- #306 merged 20:04Z (third green run). Both annotation branches rebased onto
+  main cleanly. update_batches.py had been rewritten with CRLF by Path.write_text
+  on Windows; restored to LF. #315 updated from main, auto-merge on.
 
 ## Next step
 

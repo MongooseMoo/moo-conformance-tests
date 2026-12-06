@@ -379,6 +379,23 @@ Merging not included.
   data branch (/root/fp-combined) -> /root/fp-runs5/<profile>.{log,json}. First
   attempt copied nothing: the worktree's .git file names a Windows path WSL git
   cannot open; now Windows git makes scratchpad combined.tar and WSL extracts it.
+- Runs (/root/fp-runs5): toaststunt 14686 passed, 2 skipped. barn 1 failed
+  (suspended_payload_lifetime resume_value_keeps_nested_anonymous_and_waif_references_live,
+  [0, 0, 1] for [1, 1, 1]; unchanged test, Barn behaviour). alpha 222 failed / 4563
+  passed, extensions 264 / 4544, waterpoint 203 / 4559.
+- Annotation gap: toliteral_newline_string (chr) and the other tests #315, #325,
+  #328 brought were rebased in unannotated (they merged after the first rebuild).
+  changed_cases vs edd436f: 18 tests; Jev scored ($0.0014); syntax batch update3
+  (16 items), readers agree, no features. Data branch to be re-annotated.
+- Surprise: each LambdaMOO-family run stopped early (plugin.py:121 ends the session
+  at the first managed-server lifecycle failure; since 2026-08-05): ~146 selected
+  tests never ran. alpha/extensions: signals_default_usr1 sends SIGUSR1, which
+  LambdaMOO handles as shutdown (server.c:331 shutdown_signal; waterpoint
+  server.c:333 too); ToastStunt dispatches #0:handle_signal or reopens the log
+  (server.cc:394, 474). Waterpoint: the known "port still bound 30s" after
+  dump_database_hook_order checkpoint_started_observes_completed_dump_caller.
+- signals_checkpoint failures on LambdaMOO assert Test.db.new, but those runs use
+  Portable.db (writes Portable.db.new): a fixture-name mismatch, not behaviour.
 
 ## Next step
 

@@ -1,0 +1,3 @@
+{"case": "builtins/anonymous_child_parent_changes.yaml::recycling_parent_preserves_anonymous_siblings_overrides_and_parent_order", "needs": true, "evidence": "parent = create({right, left});"}
+{"case": "builtins/suspended_payload_lifetime.yaml::resume_value_keeps_nested_anonymous_and_waif_references_live", "needs": true, "evidence": "live && parents(pair[1]) == {o}"}
+{"case": "language/waif.yaml::waif_chparent_is_invarg", "needs": false, "evidence": "chparent($waif:new(), $waif)"}

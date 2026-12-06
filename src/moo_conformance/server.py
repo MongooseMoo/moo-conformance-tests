@@ -7,6 +7,7 @@ externally managed server (the existing behavior).
 
 import os
 import random
+import re
 import shlex
 import shutil
 import signal
@@ -24,6 +25,49 @@ FileSnapshotSignature = tuple[int, int, int, int, int]
 
 # Pause between connection attempts while a started server opens its port.
 PORT_POLL_INTERVAL = 0.05
+
+# Checkpoint lifecycle lines in the server log. Barn logs each dump_database()
+# request, and "checkpoint started" / "checkpoint complete" (or "checkpoint
+# failed") around each checkpoint. ToastStunt logs "CHECKPOINTING on <temp> ..."
+# when a checkpoint starts and "CHECKPOINTING on <temp> finished" (then renames
+# <temp>) or "Abandoning checkpoint attempt" when it ends; it logs a signal
+# request, and logs the start of a dump_database() request in the main-loop pass
+# that ran the requesting task.
+CHECKPOINT_REQUEST_RE = re.compile(
+    r"CHECKPOINTING: dump_database\(\) requested|CHECKPOINTING due to remote request signal"
+)
+CHECKPOINT_START_RE = re.compile(r'msg="checkpoint started"|CHECKPOINTING on (?P<temp>\S+) \.\.\.$')
+CHECKPOINT_END_RE = re.compile(
+    r'msg="checkpoint (?:complete|failed)"|CHECKPOINTING on (?P<temp>\S+) finished$'
+    r"|Abandoning checkpoint attempt"
+)
+CHECKPOINT_SETTLE_POLL_S = 0.05
+CHECKPOINT_SETTLE_TIMEOUT_MS = 30000
+
+
+def checkpoint_log_pending(text: str, cwd: Path) -> str | None:
+    """Describe the checkpoint the log shows unfinished, or None when settled."""
+    started = ended = 0
+    requested_after_start = False
+    renamed_temp: Path | None = None
+    for line in text.splitlines():
+        line = line.rstrip()
+        if CHECKPOINT_REQUEST_RE.search(line):
+            requested_after_start = True
+        elif CHECKPOINT_START_RE.search(line):
+            started += 1
+            requested_after_start = False
+        elif match := CHECKPOINT_END_RE.search(line):
+            ended += 1
+            temp = match.group("temp")
+            renamed_temp = cwd / temp if temp else None
+    if started > ended:
+        return f"{started - ended} checkpoint(s) started and not finished"
+    if requested_after_start:
+        return "a checkpoint request has not started"
+    if renamed_temp is not None and renamed_temp.exists():
+        return f"{renamed_temp.name} is not yet renamed"
+    return None
 
 # Where Linux publishes the port range it assigns to bind(0) and connect().
 EPHEMERAL_PORT_RANGE_PATH = "/proc/sys/net/ipv4/ip_local_port_range"
@@ -697,6 +741,33 @@ class ManagedServer:
                     "managed server was not stopped"
                 )
             time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+
+    def settle_checkpoint_output(self, timeout_ms: int = CHECKPOINT_SETTLE_TIMEOUT_MS) -> None:
+        """Wait until every checkpoint this process has logged is published.
+
+        A test's checkpoint freshness boundary must not count a checkpoint an
+        earlier test requested: that file holds the earlier state, and a
+        restart adopting it loses this test's writes. The caller first
+        completes a command round trip, so every earlier request has written
+        its log line. Output is settled when every logged checkpoint start has
+        its completion, no request follows the last start, and ToastStunt has
+        renamed its finished temporary file.
+        """
+        if self._log_path is None or self._process_log_offset is None:
+            return
+        deadline = time.monotonic() + timeout_ms / 1000
+        while True:
+            with open(self._log_path, encoding="utf-8", errors="replace") as log:
+                log.seek(self._process_log_offset)
+                pending = checkpoint_log_pending(log.read(), Path(self._temp_dir or "."))
+            if pending is None:
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError(
+                    f"Checkpoint requested before this test did not finish within "
+                    f"{timeout_ms} ms: {pending}"
+                )
+            time.sleep(CHECKPOINT_SETTLE_POLL_S)
 
     def _checkpoint_output_candidates(self, db_copy_path: Path | None = None) -> list[Path]:
         src = db_copy_path if db_copy_path is not None else self._db_copy_path

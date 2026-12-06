@@ -1,0 +1,129 @@
+# Every name a test may list under requires.features, and every feature an engine
+# profile (profiles/*.yaml) must declare true or false.
+#
+# description: what having the feature means. It is phrased so it completes the
+#   question "Does this test need <description>?".
+# annotate: false marks harness and fixture features that are declared by hand.
+#   Every other feature is also annotated from test content.
+
+maps:
+  description: >-
+    the MAP value type: map literals such as [1 -> "a"] or the empty map [],
+    the MAP type constant, map indexing or assignment, iterating over a map,
+    parse_json() returning objects as maps, or builtins that take or return maps
+    (mapkeys, mapvalues, mapdelete, maphaskey, and option maps passed to
+    builtins such as listen())
+waifs:
+  description: >-
+    WAIF values: new_waif(), reading or writing waif properties with the .:
+    syntax, calling verbs on waifs, the WAIF type constant, or typeof()
+    returning WAIF
+anonymous:
+  description: >-
+    anonymous objects: creating an object with the anonymous flag (create(...,
+    1) or a create() argument list that makes an anonymous object), the ANON
+    type constant, or operations on anonymous object references
+create_initializer_args:
+  annotate: false  # set by tools/apply_features.py from create() argument types
+  description: >-
+    create() given a LIST of initializer arguments in argument position 2, 3 or
+    4 (ToastStunt's create(parent [, owner] [, anonymous] [, args]))
+booleans:
+  description: >-
+    the BOOL value type: the true or false literals, the BOOL type constant,
+    typeof() returning BOOL, or a result that is expected to be a boolean value
+    rather than the integers 0 or 1
+bitwise_operators:
+  description: >-
+    the bitwise operators &. |. ^. ~ << or >>
+index_extensions:
+  description: >-
+    the ^ index marker meaning the first element inside an index or range
+    expression, such as x[^] or x[^..$]
+for_key_value:
+  description: >-
+    two-variable for loops such as for value, key in (collection), which bind
+    both the element and its index or key
+multiple_inheritance:
+  description: >-
+    objects whose parent is given as a list: create() with a list of parents
+    (including a one-element or empty list), chparents(), the parents()
+    builtin, or inheritance order across several parents
+list_addition:
+  annotate: false  # set by tools/apply_features.py from tools/syntax_labels reader labels
+  description: >-
+    the + operator with a LIST operand: concatenating lists ({1} + {2}) or
+    appending a value ({1, 2} + 3)
+string_collections:
+  annotate: false  # set by tools/apply_features.py from tools/syntax_labels reader labels
+  description: >-
+    a STRING used as a collection: in with a STRING on its right ("b" in "abc"),
+    or a for loop over a STRING (for c in ("abc"))
+toast_errors:
+  annotate: false  # set by tools/apply_features.py where the code names one of them
+  description: >-
+    the error values E_FILE, E_EXEC and E_INTRPT, which ToastStunt adds after
+    E_FLOAT
+misplaced_anchor_errors:
+  annotate: false  # set by tools/apply_features.py from tools/corrections.json
+  description: >-
+    match() and rmatch() raise E_INVARG for a ^ not at the start of the pattern
+    or a $ not at its end (LambdaMOO's own regexp engine, compiled with
+    RE_CONTEXT_INDEP_OPS); a PCRE build accepts the pattern and fails to match,
+    as the manual's description of ^ and $ allows
+float_literals_read_back:
+  annotate: false  # set from tools/corrections.json; the 15-digit twins use skip_if
+  description: >-
+    toliteral(), value output and decompiled verb code print a float with as
+    many digits as it takes to read back the same double, as LambdaMOO
+    1.9.0alpha's stream_unparse_float does; ToastStunt prints 15 significant
+    digits there (list.cc unparse_value), the same as tostr(). Probed at run
+    time: tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0
+primitive_prototypes:
+  description: >-
+    calling verbs on non-object values through the primitive prototype objects
+    ($str_proto, $list_proto, $int_proto, $float_proto, $map_proto and similar),
+    such as "abc":length(), {}:foo() or 5:bar()
+unicode:
+  description: >-
+    strings containing non-ASCII characters (UTF-8 text in literals, results,
+    or connection input and output)
+64bit:
+  description: >-
+    64-bit integers: values or results outside the range -2147483648 to
+    2147483647, or behaviour that depends on integers being 64 bits wide
+toast_db_format:
+  annotate: false  # set by tools/apply_features.py from the server_db header
+  description: >-
+    ToastStunt's database file format: the suite loads a canned database
+    (server_db) whose header says Format Version 5 or higher. Version 4 is
+    LambdaMOO's own format and does not need this feature
+
+# Harness and fixture features, declared by hand.
+fork:
+  annotate: false
+  description: the fork statement
+forking:
+  annotate: false
+  description: the fork statement (older name kept for existing suites)
+tasks:
+  annotate: false
+  description: suspended and queued tasks
+exec_support:
+  annotate: false
+  description: the exec() builtin running host programs from the server's executables directory
+command_dispatch:
+  annotate: false
+  description: the server's command parser dispatching typed commands to verbs
+server_options:
+  annotate: false
+  description: $server_options properties changing server behaviour
+toastcore_fixture:
+  annotate: false
+  description: the pinned ToastCore database fixture
+connectable_listener_port:
+  annotate: false
+  description: a listener port that open_network_connection() can connect back to, described by Toast's map-shaped listeners() entries
+ephemeral_listen:
+  annotate: false
+  description: listen() on port 0 choosing a free port

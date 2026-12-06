@@ -1,0 +1,26 @@
+name: descendant_property_conflict
+requires:
+  builtins: [create, chparent, chparents, parents, add_property]
+tests:
+  - name: '{operation}_rejects_property_defined_on_created_grandchild'
+    table:
+      columns: [operation, change]
+      rows:
+        - [chparent, 'chparent(root, other)']
+        - [chparents, 'chparents(root, {other})']
+    statement: |
+      root = create($nothing);
+      branch = create(root);
+      leaf = create(branch);
+      other = create($nothing);
+      try
+        add_property(leaf, "mark", 23, {player, "r"});
+        add_property(other, "MARK", 42, {player, "r"});
+        before = parents(root);
+        outcome = `{change} ! ANY';
+        return {outcome, parents(root) == before, leaf.mark, `branch.mark ! ANY'};
+      finally
+        for o in ({leaf, branch, root, other}) recycle(o); endfor
+      endtry
+    expect:
+      value: [E_INVARG, 1, 23, E_PROPNF]

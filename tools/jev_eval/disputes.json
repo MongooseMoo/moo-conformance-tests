@@ -1,0 +1,50 @@
+[
+  {
+    "case": "audit/task_scheduling_toast_oracle.yaml::audit_anonymous_values_in_suspended_vm_survive_restart",
+    "feature": "maps",
+    "reader_a": false,
+    "reader_b": true,
+    "evidence": "local_anon = frame[7][\"local_anon\"];",
+    "jev": 0.24
+  },
+  {
+    "case": "server/startup_repair_anon7.yaml::cross_vm_cycle_remains_owned_by_two_suspended_tasks",
+    "feature": "waifs",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "cross-vm recycle called on A (Anon7.db holds new_waif() values)",
+    "jev": 0.1
+  },
+  {
+    "case": "server/startup_repair_anon7.yaml::cross_vm_cycle_remains_owned_by_two_suspended_tasks",
+    "feature": "anonymous",
+    "reader_a": false,
+    "reader_b": true,
+    "evidence": "contains: cross-vm recycle called on A",
+    "jev": 0.55
+  },
+  {
+    "case": "builtins/create.yaml::anonymous_object_in_parent_list_is_not_a_parent",
+    "feature": "multiple_inheritance",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "return create({a}, 1);",
+    "jev": 0.82
+  },
+  {
+    "case": "builtins/objects.yaml::create_nothing_in_list_error",
+    "feature": "multiple_inheritance",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "create({$nothing})",
+    "jev": 0.12
+  },
+  {
+    "case": "server/startup_reserved_propname.yaml::only_ascii_letters_fold_in_builtin_names",
+    "feature": "toast_db_format",
+    "reader_a": true,
+    "reader_b": false,
+    "evidence": "suite_server_db: reserved_propname.db",
+    "jev": 0.39
+  }
+]

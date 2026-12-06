@@ -19,6 +19,7 @@ Usage from command line:
 """
 
 import importlib.resources
+import json
 import os
 import sys
 from dataclasses import dataclass
@@ -40,6 +41,7 @@ from .conditions import (
     declared_runtime_skip_reasons,
     keeps_database_across_restart,
 )
+from .features import Profile, load_profile, required_features, unmet_requirements
 from .path_confinement import (
     CandidatePathError,
     iter_confined_files,
@@ -259,6 +261,19 @@ def pytest_addoption(parser):
         help="Read successful context-bound admission evidence for a packaged-only run.",
     )
     parser.addoption(
+        "--profile",
+        default=None,
+        help=(
+            "Engine profile (packaged name such as toaststunt, or a path). Runs only the "
+            "tests whose declared features, builtins and skip_if conditions it meets."
+        ),
+    )
+    parser.addoption(
+        "--profile-report",
+        default=None,
+        help="With --profile, write per-feature results as JSON to this path.",
+    )
+    parser.addoption(
         "--admission-evidence-context",
         default=None,
         help="Exact candidate/profile context bound to admission evidence.",
@@ -411,6 +426,13 @@ def profile_metadata_gate(request, managed_server) -> dict[str, object]:
 
     features = load_manifest(target_manifest).get("features")
     return features if isinstance(features, dict) else {}
+
+
+@pytest.fixture(scope="session")
+def case_profile_features(request, profile_metadata_gate) -> dict[str, object]:
+    """Supply declared capabilities to YAML case requirements."""
+    profile = _selected_profile(request.config)
+    return profile.manifest_features() if profile is not None else profile_metadata_gate
 
 
 @pytest.fixture(scope="session")
@@ -695,6 +717,10 @@ def yaml_test_case():
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(session, config, items):
     """Run admission first, then capability providers before their consumers."""
+    profile = _selected_profile(config)
+    if profile is not None:
+        _deselect_unmet(config, profile, items)
+
     admission = []
     providers = []
     consumers = []
@@ -759,6 +785,91 @@ def pytest_collection_modifyitems(session, config, items):
     items[:] = admission + providers + normal + consumers
 
 
+def _selected_profile(config) -> Profile | None:
+    return getattr(config, "_moo_profile", None)
+
+
+def _yaml_case(item) -> tuple[MooTestSuite, MooTestCase] | None:
+    if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
+        return item.callspec.params["yaml_test_case"]
+    return None
+
+
+def _deselect_unmet(config, profile: Profile, items) -> None:
+    """Keep exactly the YAML tests whose declared needs the profile meets."""
+    kept, deselected = [], []
+    excluded: dict[str, list[str]] = {}
+    for item in items:
+        case = _yaml_case(item)
+        unmet = unmet_requirements(profile, *case) if case is not None else []
+        if unmet:
+            deselected.append(item)
+            for reason in unmet:
+                excluded.setdefault(reason, []).append(item.nodeid)
+        else:
+            kept.append(item)
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+    items[:] = kept
+    config._moo_profile_excluded = excluded
+    config._moo_profile_outcomes = {}
+
+
+def _record_profile_outcome(item, report) -> None:
+    outcomes = getattr(item.config, "_moo_profile_outcomes", None)
+    case = _yaml_case(item)
+    if outcomes is None or case is None:
+        return
+    if (
+        report.when == "call"
+        or (report.when == "setup" and not report.passed)
+        or (report.when == "teardown" and report.failed)
+    ):
+        outcomes[item.nodeid] = (required_features(*case), report.outcome)
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    profile = _selected_profile(config)
+    outcomes = getattr(config, "_moo_profile_outcomes", None)
+    if profile is None or outcomes is None:
+        return
+    by_feature: dict[str, dict[str, int]] = {}
+    for features, outcome in outcomes.values():
+        for name in features or ["(no feature)"]:
+            counts = by_feature.setdefault(name, {"passed": 0, "failed": 0, "skipped": 0})
+            counts[outcome] += 1
+    excluded = {k: len(v) for k, v in getattr(config, "_moo_profile_excluded", {}).items()}
+
+    write = terminalreporter.write_line
+    terminalreporter.section(f"profile {profile.name}: results by required feature")
+    for name in sorted(by_feature):
+        c = by_feature[name]
+        write(f"{name:28} passed {c['passed']:5}  failed {c['failed']:5}  skipped {c['skipped']:5}")
+    if excluded:
+        write("")
+        write("not run (profile lacks the requirement):")
+        for reason in sorted(excluded, key=lambda r: (-excluded[r], r)):
+            write(f"  {reason:40} {excluded[reason]:5} tests")
+
+    path = config.getoption("--profile-report")
+    if path is not None:
+        Path(path).write_text(
+            json.dumps(
+                {
+                    "profile": profile.name,
+                    "features": profile.features,
+                    "options": profile.options,
+                    "results_by_feature": by_feature,
+                    "excluded": getattr(config, "_moo_profile_excluded", {}),
+                    "outcomes": {k: v[1] for k, v in outcomes.items()},
+                },
+                indent=2,
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_setup(item):
     """Skip test if assumed capabilities aren't verified."""
@@ -805,6 +916,8 @@ def pytest_runtest_makereport(item, call):
 
     if item.config.getoption("--fail-on-unexpected-skip"):
         _reject_unexpected_runtime_skip(item, report)
+
+    _record_profile_outcome(item, report)
 
     if call.when == "call":
         if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
@@ -869,6 +982,16 @@ def pytest_configure(config):
         and config.getoption("--server-command") is None
     ):
         raise pytest.UsageError("--restart-server-command requires --server-command")
+    profile_name = config.getoption("--profile")
+    if profile_name is not None:
+        if config.getoption("--oracle-profile-manifest") is not None:
+            raise pytest.UsageError("--profile replaces --oracle-profile-manifest; pass one")
+        try:
+            config._moo_profile = load_profile(profile_name)
+        except ValueError as exc:
+            raise pytest.UsageError(str(exc)) from exc
+    elif config.getoption("--profile-report") is not None:
+        raise pytest.UsageError("--profile-report requires --profile")
     candidate_root = config.getoption("--candidate-root")
     configured_suite = config.getoption("--moo-suite-root")
     if configured_suite is not None and candidate_root is None:

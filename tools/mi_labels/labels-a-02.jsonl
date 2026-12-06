@@ -1,0 +1,52 @@
+{"case": "builtins/properties.yaml::property_inheritance_duplicate_property_error", "needs": true, "evidence": "create({{parent_a}, {parent_b}}) expect E_INVARG"}
+{"case": "builtins/properties.yaml::chown_flag_chparent_slot_owned_by_moved_object_owner", "needs": false, "evidence": "chparent(x, p)"}
+{"case": "builtins/properties.yaml::chparent_keeps_written_value_of_common_ancestor_property", "needs": false, "evidence": "chparent({c}, {d})"}
+{"case": "builtins/properties.yaml::chparent_keeps_common_ancestor_slot_written_in_same_task", "needs": false, "evidence": "chparent(c, d)"}
+{"case": "builtins/properties.yaml::chparent_same_name_from_other_definer_is_clear", "needs": false, "evidence": "chparent(c, e)"}
+{"case": "builtins/properties.yaml::chparent_descendant_keeps_written_value_of_common_ancestor_property", "needs": false, "evidence": "chparent({x}, {d})"}
+{"case": "builtins/properties.yaml::chown_flag_chparent_descendant_slot_owned_by_descendant_owner", "needs": false, "evidence": "chparent(x, p)"}
+{"case": "builtins/recycle.yaml::recycling_object_calls_recycle_verb", "needs": false, "evidence": "recycle(create({a}, 0))"}
+{"case": "builtins/recycle.yaml::recycle_hook_error_propagates_after_recycling_permanent_object", "needs": false, "evidence": "create({parent})"}
+{"case": "builtins/recycle.yaml::recycling_anonymous_calls_recycle_verb", "needs": false, "evidence": "recycle(create({a}, 1))"}
+{"case": "builtins/recycle.yaml::calling_recycle_in_recycle_verb_on_anonymous_fails", "needs": false, "evidence": "recycle(create({a}, 1))"}
+{"case": "builtins/recycle.yaml::recycled_object_saved_in_verb_becomes_invalid", "needs": false, "evidence": "recycle(create({a}, 0))"}
+{"case": "builtins/recycle.yaml::recycled_anonymous_saved_in_verb_becomes_invalid", "needs": false, "evidence": "recycle(create({a}, 1))"}
+{"case": "builtins/recycle.yaml::recycling_object_recycles_property_values_on_object", "needs": false, "evidence": "x = create({a}, 0)"}
+{"case": "builtins/recycle.yaml::recycling_object_recycles_property_values_on_parent", "needs": false, "evidence": "x = create({a}, 0)"}
+{"case": "builtins/recycle.yaml::recycling_anonymous_recycles_property_values_on_object", "needs": false, "evidence": "x = create({a}, 1)"}
+{"case": "builtins/recycle.yaml::recycling_anonymous_recycles_property_values_on_parent", "needs": false, "evidence": "x = create({a}, 1)"}
+{"case": "builtins/recycle.yaml::recycling_created_child_leaves_parents_anonymous_value", "needs": false, "evidence": "c = create({parent})"}
+{"case": "builtins/recycle_parent_drops_inherited_properties.yaml::child_cannot_read_or_assign_property_of_recycled_parent", "needs": true, "evidence": "parents(c) expected []"}
+{"case": "builtins/recycle_parent_drops_inherited_properties.yaml::grandchild_override_of_recycled_middle_property_is_dropped", "needs": true, "evidence": "parents(k) == {g}"}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::disassemble_inherited_verb_is_verbnf", "needs": false, "evidence": "create({parent})"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_code_inherited_verb_is_verbnf", "needs": false, "evidence": "set_verb_code({child}, \"inh\", ...)"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_info_inherited_verb_is_verbnf", "needs": false, "evidence": "set_verb_info({child}, \"inh\", ...)"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_args_inherited_verb_is_verbnf", "needs": false, "evidence": "set_verb_args({child}, \"inh\", ...)"}
+{"case": "builtins/verb_setters_inherited.yaml::delete_verb_inherited_verb_is_verbnf", "needs": false, "evidence": "delete_verb({child}, \"inh\")"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_code_inherited_verb_nonowner_is_verbnf_not_perm", "needs": false, "evidence": "set_verb_code({child}, \"inh\", ...)"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_info_inherited_verb_nonowner_is_verbnf_not_perm", "needs": false, "evidence": "set_verb_info({child}, \"inh\", ...)"}
+{"case": "builtins/verb_setters_inherited.yaml::set_verb_args_inherited_verb_nonowner_is_verbnf_not_perm", "needs": false, "evidence": "set_verb_args({child}, \"inh\", ...)"}
+{"case": "generated_builtins/parents.yaml::parents_function_info_signature_matches_source", "needs": true, "evidence": "function_info(\"parents\")"}
+{"case": "generated_builtins/parents.yaml::parents_too_few_args", "needs": true, "evidence": "parents() expect E_ARGS"}
+{"case": "generated_builtins/parents.yaml::parents_too_many_args", "needs": true, "evidence": "parents(1, 1) expect E_ARGS"}
+{"case": "generated_builtins/parents.yaml::parents_runtime_outcome_matches_inferred_types", "needs": true, "evidence": "result = parents(1)"}
+{"case": "language/anonymous.yaml::anonymous_from_empty_list_are_valid", "needs": true, "evidence": "valid(create({}, 1))"}
+{"case": "language/anonymous.yaml::anonymous_have_parents", "needs": true, "evidence": "create({a, b}, 1)"}
+{"case": "language/anonymous.yaml::anonymous_parents_list", "needs": true, "evidence": "return parents(create({a, b}, 1))"}
+{"case": "language/anonymous.yaml::anonymous_nested_this_call_preserves_caller_identity", "needs": false, "evidence": "anon = create({anon_class}, 1)"}
+{"case": "language/anonymous.yaml::chparents_invalidates_anonymous", "needs": true, "evidence": "chparents(p1, {p2})"}
+{"case": "language/anonymous.yaml::chparents_invalidates_descendants_indirect", "needs": true, "evidence": "c = create({a, b}); chparents(c, {b, a})"}
+{"case": "language/anonymous.yaml::add_property_to_grandparent_invalidates_anonymous", "needs": true, "evidence": "o = create({}); p = create({o})"}
+{"case": "language/anonymous.yaml::delete_property_from_grandparent_invalidates_anonymous", "needs": true, "evidence": "o = create({}); p = create({o})"}
+{"case": "language/anonymous.yaml::anonymous_lost_reference_calls_recycle", "needs": false, "evidence": "a = create({anon_class}, 1)"}
+{"case": "language/anonymous.yaml::anonymous_recycle_hook_runs_once_even_if_it_stashes_self", "needs": false, "evidence": "a = create({anon_class}, 1)"}
+{"case": "language/waif.yaml::waifs_have_no_parents", "needs": true, "evidence": "parents($waif:new()) expect E_INVARG"}
+{"case": "objects/multiple_inheritance_hardening.yaml::duplicate_parents_are_rejected_at_every_position", "needs": true, "evidence": "chparents(x, {a, b, c})"}
+{"case": "objects/multiple_inheritance_hardening.yaml::renumbering_a_parent_preserves_the_multiple_parent_graph", "needs": true, "evidence": "chparents(x, {q, p})"}
+{"case": "objects/multiple_inheritance_hardening.yaml::recreating_with_an_invalid_parent_preserves_object_graph_integrity", "needs": true, "evidence": "parents(target) == {parent_object}"}
+{"case": "objects/multiple_inheritance_hardening.yaml::reparenting_above_a_diamond_preserves_topology_and_new_inheritance", "needs": true, "evidence": "d = create({b, c})"}
+{"case": "objects/multiple_inheritance_hardening.yaml::diamond_descendant_properties_survive_ancestor_reparenting", "needs": true, "evidence": "c = create({a, b})"}
+{"case": "objects/multiple_inheritance_hardening.yaml::hierarchy_walks_remain_bounded_on_stacked_diamonds", "needs": true, "evidence": "shallow_root = create({left, right})"}
+{"case": "objects/multiple_inheritance_hardening.yaml::isa_remains_bounded_on_stacked_diamonds", "needs": true, "evidence": "shallow_root = create({left, right})"}
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_child_reparent_with_shared_definition", "needs": false, "evidence": "chparent(c,q)"}
+{"case": "objects/semantic_renamed_property_slots.yaml::clear_child_detach_after_rename", "needs": false, "evidence": "chparent(c,$nothing)"}

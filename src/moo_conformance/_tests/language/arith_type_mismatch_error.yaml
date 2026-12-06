@@ -1,0 +1,209 @@
+name: arith_type_mismatch_error
+description: >
+  Subtraction, multiplication, division and modulus whose operands are not
+  two numbers of the same type raise E_TYPE carrying
+  "Type mismatch (expected integer or float; got ...)" and the value
+  {{0, 9}, got type code}. The got type is the left operand's type when the
+  left operand is not a number, otherwise the right operand's type, so a
+  mixed float and integer names the right operand.
+
+tests:
+  - name: mod_float_integer
+    statement: |
+      try
+        return 1.0 % 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got integer)", [[0, 9], 0]]
+
+  - name: mod_integer_float
+    statement: |
+      try
+        return 1 % 2.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got float)", [[0, 9], 9]]
+
+  - name: mod_string_integer
+    statement: |
+      try
+        return "a" % 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: mod_integer_string
+    statement: |
+      try
+        return 1 % "a";
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: mod_object_object
+    statement: |
+      try
+        return #1 % #1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got object)", [[0, 9], 1]]
+
+  - name: mod_list_float
+    statement: |
+      try
+        return {} % 1.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got list)", [[0, 9], 4]]
+
+  - name: mod_fuzz_chain
+    statement: |
+      try
+        return 184-----------4----------------64709E5%-255%616;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got integer)", [[0, 9], 0]]
+
+  - name: sub_integer_float
+    statement: |
+      try
+        return 1 - 1.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got float)", [[0, 9], 9]]
+
+  - name: sub_float_integer
+    statement: |
+      try
+        return 1.0 - 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got integer)", [[0, 9], 0]]
+
+  - name: sub_string_string
+    statement: |
+      try
+        return "a" - "b";
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: sub_map_integer
+    statement: |
+      try
+        return [] - 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got map)", [[0, 9], 10]]
+
+  - name: sub_integer_list
+    statement: |
+      try
+        return 1 - {};
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got list)", [[0, 9], 4]]
+
+  - name: mul_integer_float
+    statement: |
+      try
+        return 1 * 1.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got float)", [[0, 9], 9]]
+
+  - name: mul_list_integer
+    statement: |
+      try
+        return {1} * 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got list)", [[0, 9], 4]]
+
+  - name: mul_integer_string
+    statement: |
+      try
+        return 2 * "x";
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: mul_error_float
+    statement: |
+      try
+        return E_PERM * 1.5;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got error)", [[0, 9], 3]]
+
+  - name: div_integer_float
+    statement: |
+      try
+        return 1 / 1.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got float)", [[0, 9], 9]]
+
+  - name: div_float_object
+    statement: |
+      try
+        return 1.0 / #3;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got object)", [[0, 9], 1]]
+
+  - name: div_string_list
+    statement: |
+      try
+        return "a" / {};
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: div_integer_zero_float
+    statement: |
+      try
+        return 1 / 0.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got float)", [[0, 9], 9]]

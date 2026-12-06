@@ -17,6 +17,7 @@ from .admission import (
     CapabilityProbeFailure,
     admission_bad_identities,
     admission_blocked_identities,
+    resolve_outbound_network,
     run_capability_admission,
     write_admission_evidence,
 )
@@ -26,6 +27,7 @@ from .conditions import (
     parse_min_version,
     parse_skip_conditions,
 )
+from .features import accepts, split_builtin
 from .moo_types import MooError
 from .plugin import _skip_declared_yaml_case
 from .schema import force_statement_mode
@@ -106,18 +108,22 @@ def _moo_string_literal(value: str) -> str:
 
 
 def _has_builtin(runner, builtin: str) -> bool:
+    """Whether the server registers a builtin; ``name/N``: and accepts N arguments."""
     if builtin not in _builtin_cache:
+        name, count = split_builtin(builtin)
         result = _execute_probe(
             runner,
-            f"builtin {builtin} via function_info()",
-            f"return function_info({_moo_string_literal(builtin)});"
+            f"builtin {name} via function_info()",
+            f"return function_info({_moo_string_literal(name)});"
         )
         if result.success:
-            _builtin_cache[builtin] = True
+            # function_info(name) is {name, min args, max args, types}.
+            info = result.value
+            _builtin_cache[builtin] = count is None or accepts((info[1], info[2]), count)
         elif result.error == MooError.E_INVARG:
             _builtin_cache[builtin] = False
         else:
-            raise _probe_failure(f"builtin {builtin} via function_info()", result)
+            raise _probe_failure(f"builtin {name} via function_info()", result)
     return _builtin_cache[builtin]
 
 
@@ -186,6 +192,12 @@ def _has_feature(
         return value
     if feature == "maps":
         return _dynamic_feature(feature, runner, 'return eval("return [1 -> 2];")[1];')
+    if feature == "float_literals_read_back":
+        # The engine's choice, visible at run time: 15 digits of 1/3 read back as a
+        # different double.
+        return _dynamic_feature(
+            feature, runner, "return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;"
+        )
     if feature == "connectable_listener_port":
         if not _has_option(runner, "OUTBOUND_NETWORK", profile_features):
             return False
@@ -205,7 +217,19 @@ def _has_feature(
             unlisten(0);
             return 1;
         """)
-    return feature in _server_features(runner)
+    if feature in _SERVER_VERSION_FEATURES:
+        return feature in _server_features(runner)
+    # Features added with the feature vocabulary are decided only by a profile
+    # (--profile or a manifest). Without one, the whole suite runs, as before.
+    return True
+
+
+# Feature names resolved through server_version("features") before the
+# vocabulary existed; the engines' CI manifests and servers report these.
+_SERVER_VERSION_FEATURES = frozenset({
+    "fork", "forking", "tasks", "exec_support", "command_dispatch",
+    "server_options", "toastcore_fixture", "anonymous", "index_extensions",
+})
 
 
 def _dynamic_feature(feature: str, runner, statement: str) -> bool:
@@ -279,7 +303,11 @@ def _has_option(runner, option: str, profile_features: dict[str, object] | None 
                 if result.error == MooError.E_INVARG:
                     continue
                 raise _probe_failure(f"option {option}", result)
-            if result.value == "ON":
+            if option == "OUTBOUND_NETWORK":
+                _option_cache[option] = resolve_outbound_network(
+                    result.value, lambda code: _execute_probe(runner, f"option {option}", code)
+                )
+            elif result.value == "ON":
                 _option_cache[option] = True
             elif result.value in ("OFF", "#-1"):
                 _option_cache[option] = False
@@ -362,6 +390,15 @@ def _enforce_skip_condition(test, runner, profile_features) -> None:
             pytest.skip(condition.skip_reason)
 
 
+def _enforce_test_requirements(test, runner, profile_features) -> None:
+    for builtin in test.requires.builtins:
+        if not _has_builtin(runner, builtin):
+            pytest.skip(f"Requires builtin: {builtin}")
+    for feature in test.requires.features:
+        if not _has_feature(runner, feature, profile_features):
+            pytest.skip(f"Requires feature: {feature}")
+
+
 def _uses_managed_restart(test) -> bool:
     return any(step.restart_server is not None for step in [*test.steps, *test.cleanup])
 
@@ -369,10 +406,15 @@ def _uses_managed_restart(test) -> bool:
 def _run_admission_probe(runner, profile_features, identity: str) -> bool:
     if identity == "admission::option.OUTBOUND_NETWORK":
         return _has_option(runner, "OUTBOUND_NETWORK", profile_features)
-    if identity == "admission::feature.connectable_listener_port":
-        return _has_feature(runner, "connectable_listener_port", profile_features)
-    if identity == "admission::feature.ephemeral_listen":
-        return _has_feature(runner, "ephemeral_listen", profile_features)
+    if identity in (
+        "admission::feature.connectable_listener_port",
+        "admission::feature.ephemeral_listen",
+    ):
+        # Both listener probes use the map-based API. The syntax probe runs
+        # through eval(), so mapless engines can report that API as absent.
+        return _has_feature(runner, "maps") and _has_feature(
+            runner, identity.removeprefix("admission::feature."), profile_features
+        )
     if identity == "admission::option.PROMOTE_NUMBERS":
         return _has_option(runner, "PROMOTE_NUMBERS", profile_features)
     raise CapabilityProbeError(f"unknown admission probe identity: {identity}")
@@ -391,8 +433,13 @@ def test_capability_admission(runner, profile_metadata_gate, request, record_pro
             )
         context = "same-session"
     record_property("admission_context", context)
+    # The validated comparison manifest supplies paired configuration options.
+    # Listener capabilities in the receipt come from the managed endpoint.
+    options = {
+        key: value for key, value in profile_metadata_gate.items() if key.startswith("option.")
+    }
     evidence = run_capability_admission(
-        lambda identity: _run_admission_probe(runner, profile_metadata_gate, identity),
+        lambda identity: _run_admission_probe(runner, options, identity),
         context=context,
     )
     if output_path is not None:
@@ -410,13 +457,14 @@ def test_capability_admission(runner, profile_metadata_gate, request, record_pro
 
 
 @pytest.mark.conformance
-def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_gate):
+def test_yaml_conformance(runner, yaml_test_case, moo_config, case_profile_features):
     """Run a single YAML test case.
 
     Args:
         runner: YamlTestRunner fixture
         yaml_test_case: (suite, test) tuple from parametrization
         moo_config: dict of available config values for requires.config checks
+        case_profile_features: declared capabilities for this selection profile
     """
     suite, test = yaml_test_case
 
@@ -424,8 +472,9 @@ def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_g
 
     _enforce_suite_config_requirements(suite, moo_config)
     runner.prepare_suite_environment(suite)
-    _enforce_suite_requirements(suite, runner, moo_config, profile_metadata_gate)
-    _enforce_skip_condition(test, runner, profile_metadata_gate)
+    _enforce_suite_requirements(suite, runner, moo_config, case_profile_features)
+    _enforce_skip_condition(test, runner, case_profile_features)
+    _enforce_test_requirements(test, runner, case_profile_features)
 
     if _uses_managed_restart(test) and moo_config.get("managed_server") is None:
         pytest.skip(config_skip_reason("managed_server"))
@@ -440,6 +489,7 @@ def test_yaml_conformance(runner, yaml_test_case, moo_config, profile_metadata_g
                 suite, restart_engine, restart_config, restart_engine.profile_features
             )
             _enforce_skip_condition(test, restart_engine, restart_engine.profile_features)
+            _enforce_test_requirements(test, restart_engine, restart_engine.profile_features)
 
     # Run suite setup if not already done
     runner.run_suite_setup(suite)

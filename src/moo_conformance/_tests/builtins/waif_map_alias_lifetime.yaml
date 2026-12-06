@@ -1,0 +1,25 @@
+name: waif_map_alias_lifetime
+requires:
+  builtins: [new_waif, mapdelete]
+tests:
+  - name: replacing_and_removing_map_entries_preserves_waif_held_by_an_alias
+    statement: |
+      class = create($nothing);
+      try
+        add_property(class, ":mark", 0, {player, "rw"});
+        add_verb(class, {player, "rxd", "make"}, {"this", "none", "this"});
+        set_verb_code(class, "make", {"return new_waif();"});
+        first = class:make();
+        first.mark = 12;
+        m = [1 -> first, 2 -> first];
+        alias = m;
+        first = 0;
+        m[1] = class:make();
+        m = mapdelete(m, 2);
+        m[1].mark = 7;
+        return {alias[1].mark, alias[2].mark, m[1].mark};
+      finally
+        recycle(class);
+      endtry
+    expect:
+      value: [12, 12, 7]

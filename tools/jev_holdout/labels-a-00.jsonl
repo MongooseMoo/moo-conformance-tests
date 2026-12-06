@@ -1,0 +1,50 @@
+{"case": "builtins/json.yaml::generate_json_anon_obj_as_map_value_embedded", "needs": ["maps", "anonymous"], "evidence": {"maps": "[\"one\" -> create($nothing, 1)]", "anonymous": "create($nothing, 1)"}}
+{"case": "builtins/create_call_shapes.yaml::create_two_args_invalid_parent_bad_arg_{parent_kind}_{arg_kind}", "needs": ["maps", "multiple_inheritance"], "evidence": {"maps": "'[1 -> 2]'", "multiple_inheritance": "'{#999999}'"}}
+{"case": "builtins/slice_call_shapes.yaml::slice_invalid_start_{start_kind}_default_{default_kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "builtins/gc.yaml::nested_map_no_possible_root", "needs": ["maps"], "evidence": {"maps": "[1 -> [4 -> [5 -> 6], 7 -> 8], 2 -> 3]"}}
+{"case": "server/connection_callback_context.yaml::cross_listener_redirect_context_and_order", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\"print-messages\" -> 0])"}}
+{"case": "builtins/set_player_flag_call_shapes.yaml::set_player_flag_value_{kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "language/index_and_range.yaml::dollar_map_last_minus_one", "needs": ["maps"], "evidence": {"maps": "[1 -> 1, 2 -> 2, 3 -> 3, 4 -> 4, 5 -> 5, 6 -> 6, 7 -> 7][$ - 1]"}}
+{"case": "builtins/create_call_shapes.yaml::create_one_arg_parent_type_{kind}", "needs": ["maps", "multiple_inheritance"], "evidence": {"maps": "'[1 -> 2]'", "multiple_inheritance": "'{#999999}' ... E_INVARG"}}
+{"case": "language/index_and_range.yaml::map_list_assign_error", "needs": ["maps", "index_extensions"], "evidence": {"maps": "x = [1 -> 1, 2 -> 2, 3 -> 3, 4 -> 4, 5 -> 5]", "index_extensions": "x[^..$] = {1, 2, 3}"}}
+{"case": "builtins/index_call_shapes.yaml::index_third_arg_{kind}", "needs": ["maps"], "evidence": {"maps": "'[1 -> 2]'"}}
+{"case": "server/startup_pending_waif_recycle_shutdown.yaml::shutdown_from_deferred_waif_recycle_returns_and_exits_cleanly", "needs": ["waifs", "toast_db_format"], "evidence": {"waifs": "contains: ORACLE WAIF RECYCLE ENTERED", "toast_db_format": "contains: 0 values pending finalization"}}
+{"case": "builtins/waif_class_property_rename_delete.yaml::rename_follows_waif_held_in_property", "needs": ["waifs"], "evidence": {"waifs": "set_verb_code(c, \"new\", {\"return new_waif();\"})"}}
+{"case": "audit/gap_followups_toast_oracle.yaml::audit_waif_callers_preserve_this_and_verb_location", "needs": ["waifs"], "evidence": {"waifs": "typeof(c[1][1]) == WAIF"}}
+{"case": "audit/divergence_waif_statement_semantics.yaml::waif_parents_is_invarg", "needs": ["waifs", "multiple_inheritance"], "evidence": {"waifs": "{\"return new_waif();\"}", "multiple_inheritance": "return parents(w);"}}
+{"case": "audit/divergence_waif_statement_semantics.yaml::waif_class_property_readable_through_waif", "needs": ["waifs"], "evidence": {"waifs": "add_property(c, \":wp\", 123, {player, \"\"}); ... w = c:new();"}}
+{"case": "server/deferred_callback_context.yaml::deferred_{kind}_{continuation}_recycle_frame_and_once_only", "needs": ["waifs", "anonymous"], "evidence": {"waifs": "- $waif ... - WAIF", "anonymous": "create(child, 1) ... ANON"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::high_byte_ends_program_on_later_line", "needs": ["unicode"], "evidence": {"unicode": "\"y = \" + chr(195, 169) + \";\""}}
+{"case": "builtins/waif_class_property_rename_delete.yaml::rename_to_plain_name_drops_value", "needs": ["waifs"], "evidence": {"waifs": "{\"return new_waif();\"}"}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_waif_is_type_error", "needs": ["waifs"], "evidence": {"waifs": "set_property_info(w, \"foo\", {player, \"r\"})"}}
+{"case": "language/parser_toast_accepted_syntax.yaml::vertical_tab_and_form_feed_separate_tokens", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::generate_json_anon_obj_as_map_key_embedded", "needs": ["maps", "anonymous"], "evidence": {"maps": "[create($nothing, 1) -> \"one\"]", "anonymous": "create($nothing, 1)"}}
+{"case": "generated_builtins/create.yaml::create_too_many_args", "needs": [], "evidence": {}}
+{"case": "builtins/gc.yaml::contrived_recycled_object_y_first", "needs": ["anonymous"], "evidence": {"anonymous": "x = y = create(c, 1);"}}
+{"case": "language/anonymous.yaml::anonymous_have_parents", "needs": ["anonymous", "multiple_inheritance"], "evidence": {"anonymous": "create({a, b}, 1)", "multiple_inheritance": "create({a, b}, 1)"}}
+{"case": "builtins/create.yaml::owner_cannot_create_non_fertile_other", "needs": [], "evidence": {}}
+{"case": "builtins/gc.yaml::cyclic_chain_length_6", "needs": ["anonymous"], "evidence": {"anonymous": "x.next = create(c, 1);"}}
+{"case": "language/anonymous.yaml::defined_properties_work_y", "needs": ["anonymous"], "evidence": {"anonymous": "a = create(z, 1);"}}
+{"case": "builtins/verb_prop_builtin_precedence.yaml::set_property_info_anonymous_object_is_type_error", "needs": ["anonymous"], "evidence": {"anonymous": "a = create(p, 1);"}}
+{"case": "language/anonymous.yaml::defined_properties_work_x", "needs": ["anonymous"], "evidence": {"anonymous": "a = create(z, 1);"}}
+{"case": "builtins/gc.yaml::cyclic_references_through_list_with_recycle", "needs": ["anonymous"], "evidence": {"anonymous": "o = create(c, 1);"}}
+{"case": "basic/types.yaml::toint_from_bool_true", "needs": ["booleans"], "evidence": {"booleans": "toint(true)"}}
+{"case": "builtins/renumber_anonymous_identity.yaml::renumber_skips_recycled_anonymous_object", "needs": ["anonymous"], "evidence": {"anonymous": "a = create($nothing, 1);"}}
+{"case": "basic/types.yaml::typeof_bool_matches_BOOL", "needs": ["booleans"], "evidence": {"booleans": "typeof(true) == BOOL"}}
+{"case": "basic/types.yaml::truthy_true", "needs": ["booleans"], "evidence": {"booleans": "true && \"yes\" || \"no\""}}
+{"case": "server/connection_callback_context.yaml::existing_login_callback_frame", "needs": ["maps"], "evidence": {"maps": "listen(h, {port}, [\"print-messages\" -> 0])"}}
+{"case": "language/map_range_bound_order.yaml::map_range_assign_mixed_keys_present", "needs": ["maps"], "evidence": {"maps": "m[1..#1] = [\"k\" -> 0];"}}
+{"case": "server/dump_database_hook_order.yaml::checkpoint_started_observes_completed_dump_caller", "needs": [], "evidence": {}}
+{"case": "builtins/flag_args_accept_bool.yaml::sort_bool_reverse_flag_true", "needs": ["booleans"], "evidence": {"booleans": "sort({3, 1, 2}, {}, false, true)"}}
+{"case": "server/signals_ignored.yaml::ignored_{signal}_does_not_dispatch_user_hook", "needs": [], "evidence": {}}
+{"case": "server/restart_task_semantics.yaml::indefinitely_suspended_task_across_checkpoint_restart", "needs": [], "evidence": {}}
+{"case": "language/moocode_parsing.yaml::precedence_shift_combined", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "1 << 3 >> 2"}}
+{"case": "builtins/json.yaml::parse_json_unicode_surrogate", "needs": ["unicode"], "evidence": {"unicode": "- ~F0~90~80~80"}}
+{"case": "basic/string.yaml::decode_binary_to_bytes", "needs": [], "evidence": {}}
+{"case": "builtins/http.yaml::read_http_no_reason_phrase_response_works", "needs": ["maps"], "evidence": {"maps": "if (\"body\" in mapkeys(result))"}}
+{"case": "builtins/http.yaml::read_http_chopped_up_responses_work", "needs": ["maps"], "evidence": {"maps": "result[\"headers\"]"}}
+{"case": "builtins/algorithms.yaml::decode_base64_long_binary_with_nulls", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::roundtrip_binary_backspace", "needs": ["maps"], "evidence": {"maps": "x = [\"foo\" -> \"bar~08baz\"];"}}
+{"case": "language/index_and_range.yaml::string_list_range_assign_error", "needs": ["index_extensions"], "evidence": {"index_extensions": "x[^..$] = {1, 2, 3};"}}
+{"case": "language/moocode_parsing.yaml::shift_roundtrip_2_32bit", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "(1 << 1) >> 1"}}
+{"case": "builtins/json.yaml::parse_json_unicode_concat_1byte", "needs": [], "evidence": {}}

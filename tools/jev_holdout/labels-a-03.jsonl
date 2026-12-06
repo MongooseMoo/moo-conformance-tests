@@ -1,0 +1,50 @@
+{"case": "builtins/object_hierarchy.yaml::object_bytes_too_many_args", "needs": [], "evidence": {}}
+{"case": "language/map_range_bound_order.yaml::map_range_assign_missing_key_raises_range", "needs": ["maps"], "evidence": {"maps": "m = [\"a\" -> 1];"}}
+{"case": "builtins/algorithms.yaml::crypt_bcrypt_2a_cost_max", "needs": [], "evidence": {}}
+{"case": "basic/list.yaml::list_plus_string_append", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_property_write_and_indexed_writes", "needs": [], "evidence": {}}
+{"case": "generated_builtins/strtr.yaml::strtr_arg_2_rejects_wrong_type", "needs": [], "evidence": {}}
+{"case": "builtins/pcre.yaml::pcre_match_type_error_arg1", "needs": [], "evidence": {}}
+{"case": "audit/divergence_move_recycle_lifecycle.yaml::move_to_self_is_recmove", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_map_literal_is_free", "needs": ["maps"], "evidence": {"maps": "y = [1 -> 2, 3 -> 4];"}}
+{"case": "language/scatter.yaml::scatter_basic", "needs": [], "evidence": {}}
+{"case": "builtins/json.yaml::generate_json_anon_obj_as_map_value_common", "needs": ["maps", "anonymous"], "evidence": {"maps": "[\"one\" -> create($nothing, 1)]", "anonymous": "create($nothing, 1)"}}
+{"case": "builtins/objects.yaml::ancestors_empty_parent_list", "needs": ["multiple_inheritance"], "evidence": {"multiple_inheritance": "a = create({});"}}
+{"case": "vm/tick_accounting.yaml::tick_index_assignment", "needs": [], "evidence": {}}
+{"case": "audit/divergence_numeric_string_edges.yaml::argon2_default_parameters_hash", "needs": [], "evidence": {}}
+{"case": "builtins/move.yaml::move_position_reorders_existing_contents", "needs": [], "evidence": {}}
+{"case": "server/limits_concat_catchable.yaml::tostr_past_limit_aborts_when_not_catchable", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_bitwise_operators", "needs": ["bitwise_operators"], "evidence": {"bitwise_operators": "x = y &. 3;"}}
+{"case": "basic/property.yaml::add_property_test_on_temp", "needs": [], "evidence": {}}
+{"case": "builtins/create.yaml::owner_can_set_own_fertile_flag", "needs": [], "evidence": {}}
+{"case": "builtins/match_char_class_percent.yaml::rbracket_first_is_literal_member", "needs": [], "evidence": {}}
+{"case": "builtins/server_admin.yaml::output_delimiters_non_wizard_self_ok", "needs": [], "evidence": {}}
+{"case": "builtins/builtin_presence_core.yaml::db_disk_size_exists_in_runtime", "needs": [], "evidence": {}}
+{"case": "builtins/math.yaml::atanh_domain_error_one", "needs": [], "evidence": {}}
+{"case": "generated_builtins/file_close.yaml::file_close_function_info_signature_matches_source", "needs": [], "evidence": {}}
+{"case": "objects/semantic_verb_mutation_dispatch.yaml::inherited_empty_receiver_remove_called_alias", "needs": [], "evidence": {}}
+{"case": "builtins/create.yaml::second_arg_as_owner_sets_owner_to_self", "needs": [], "evidence": {}}
+{"case": "builtins/match_percent_escapes.yaml::percent_star_is_literal_star", "needs": [], "evidence": {}}
+{"case": "builtins/call_stack.yaml::callers_three_deep_verb_names", "needs": [], "evidence": {}}
+{"case": "builtins/bcrypt_prefix_semantics.yaml::crypt_bcrypt_{variant}_three_digit_cost_{permission}_ordering", "needs": [], "evidence": {}}
+{"case": "generated_builtins/sqlite_info.yaml::sqlite_info_too_many_args", "needs": [], "evidence": {}}
+{"case": "builtins/move_invalid_args.yaml::move_to_nonexistent_positive_dest", "needs": [], "evidence": {}}
+{"case": "builtins/yin_call_shapes.yaml::yin_one_arg_rejects_negative_int", "needs": [], "evidence": {}}
+{"case": "builtins/sqlite.yaml::sqlite_close_invalid_handle", "needs": [], "evidence": {}}
+{"case": "objects/semantic_property_collection_updates.yaml::clear_inherited_slot_reject_list_out_of_range", "needs": [], "evidence": {}}
+{"case": "builtins/pcre.yaml::pcre_replace_type_error_arg1", "needs": [], "evidence": {}}
+{"case": "language/expression_codes_and_defaults.yaml::except_string_code_matches_raised_string", "needs": [], "evidence": {}}
+{"case": "builtins/math.yaml::round_negative_down", "needs": [], "evidence": {}}
+{"case": "language/control_flow.yaml::ternary_int_truthy", "needs": [], "evidence": {}}
+{"case": "language/splice.yaml::splice_string_error", "needs": [], "evidence": {}}
+{"case": "audit/divergence_builtin_inventory.yaml::builtin_inventory_no_downcase", "needs": [], "evidence": {}}
+{"case": "generated_builtins/string_hmac.yaml::string_hmac_too_few_args", "needs": [], "evidence": {}}
+{"case": "builtins/explode.yaml::explode_single_char_string", "needs": [], "evidence": {}}
+{"case": "audit/command_parser_toast_oracle.yaml::audit_say_shortcut_reparses_preposition", "needs": [], "evidence": {}}
+{"case": "basic/string.yaml::strcmp_empty_vs_nonempty", "needs": [], "evidence": {}}
+{"case": "language/control_flow.yaml::while_unnamed_continue", "needs": [], "evidence": {}}
+{"case": "builtins/url_curl.yaml::curl_no_args", "needs": [], "evidence": {}}
+{"case": "language/anonymous.yaml::add_property_on_anonymous_raises_e_type", "needs": ["anonymous"], "evidence": {"anonymous": "add_property(create($nothing, 1), \"anon_prop\", 5, {player, \"\"})"}}
+{"case": "builtins/pcre.yaml::pcre_match_backreference", "needs": ["maps"], "evidence": {"maps": "r[1][\"0\"][\"match\"]"}}
+{"case": "builtins/server_admin.yaml::listeners_nonempty", "needs": [], "evidence": {}}
+{"case": "vm/tick_accounting.yaml::tick_assign_negative_literal", "needs": [], "evidence": {}}

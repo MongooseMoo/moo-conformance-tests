@@ -1,0 +1,158 @@
+name: task_limits_at_run
+description: >
+  A task takes its tick and seconds limits from $server_options when it starts
+  or resumes running, not when it was created. A fork created before the
+  options change runs with the options in force when it first runs.
+requires:
+  builtins:
+    - add_property
+    - delete_property
+    - load_server_options
+    - ticks_left
+    - seconds_left
+    - suspend
+    - dump_database
+
+tests:
+  - name: fork_takes_bg_ticks_reloaded_earlier_in_same_task
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          if ("bg_ticks" in properties($server_options))
+            $server_options.bg_ticks = 200000;
+          else
+            add_property($server_options, "bg_ticks", 200000, {player, "r"});
+          endif
+          load_server_options();
+          fork (0)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          suspend(1);
+          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: delayed_fork_takes_bg_ticks_set_after_it_was_created
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          fork (1)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          if ("bg_ticks" in properties($server_options))
+            $server_options.bg_ticks = 200000;
+          else
+            add_property($server_options, "bg_ticks", 200000, {player, "r"});
+          endif
+          load_server_options();
+          suspend(2);
+          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: fork_takes_bg_seconds_reloaded_earlier_in_same_task
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_seconds" in properties(#0)))
+            add_property(#0, "tlr_seconds", 0, {player, "rw"});
+          endif
+          #0.tlr_seconds = 0;
+          if ("bg_seconds" in properties($server_options))
+            $server_options.bg_seconds = 10;
+          else
+            add_property($server_options, "bg_seconds", 10, {player, "r"});
+          endif
+          load_server_options();
+          fork (0)
+            #0.tlr_seconds = seconds_left();
+          endfork
+          suspend(1);
+          return #0.tlr_seconds > 3 && #0.tlr_seconds <= 10;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_seconds") ! ANY';
+          `delete_property(#0, "tlr_seconds") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: resumed_task_takes_bg_ticks_set_while_suspended
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          fork (0)
+            suspend(1);
+            #0.tlr_ticks = ticks_left();
+          endfork
+          suspend(0);
+          if ("bg_ticks" in properties($server_options))
+            $server_options.bg_ticks = 200000;
+          else
+            add_property($server_options, "bg_ticks", 200000, {player, "r"});
+          endif
+          load_server_options();
+          suspend(2);
+          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;
+
+  - name: fork_takes_bg_ticks_without_load_server_options
+    permission: wizard
+    steps:
+      - run: |
+          if (!("tlr_ticks" in properties(#0)))
+            add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          endif
+          #0.tlr_ticks = 0;
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          load_server_options();
+          add_property($server_options, "bg_ticks", 200000, {player, "r"});
+          return 0;
+        expect:
+          value: 0
+      - run: |
+          fork (0)
+            #0.tlr_ticks = ticks_left();
+          endfork
+          suspend(1);
+          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+        expect:
+          value: 1
+    cleanup:
+      - run: |
+          `delete_property($server_options, "bg_ticks") ! ANY';
+          `delete_property(#0, "tlr_ticks") ! ANY';
+          load_server_options();
+          return 0;

@@ -498,3 +498,47 @@ tests:
         value: 1
   cleanup:
     - run: "recycle({waif_class});"
+- name: waif_respond_to_is_invarg
+  code: 'respond_to($waif:new(), "new")'
+  expect:
+    error: E_INVARG
+- name: waif_verbs_is_invarg
+  code: 'verbs($waif:new())'
+  expect:
+    error: E_INVARG
+- name: waif_verb_info_is_invarg
+  code: 'verb_info($waif:new(), "new")'
+  expect:
+    error: E_INVARG
+- name: waif_verb_code_is_invarg
+  code: 'verb_code($waif:new(), "new")'
+  expect:
+    error: E_INVARG
+- name: waif_disassemble_is_invarg
+  code: 'disassemble($waif:new(), "new")'
+  expect:
+    error: E_INVARG
+- name: waif_ancestors_is_invarg
+  code: 'ancestors($waif:new())'
+  expect:
+    error: E_INVARG
+- name: waif_descendants_is_invarg
+  code: 'descendants($waif:new())'
+  expect:
+    error: E_INVARG
+- name: waif_chparent_is_invarg
+  code: 'chparent($waif:new(), $waif)'
+  expect:
+    error: E_INVARG
+- name: waif_object_bytes_is_invind
+  code: 'object_bytes($waif:new())'
+  expect:
+    error: E_INVIND
+- name: waif_recycle_is_invarg
+  code: 'recycle($waif:new())'
+  expect:
+    error: E_INVARG
+- name: waif_isa_tests_its_class
+  code: 'isa($waif:new(), $waif)'
+  expect:
+    value: 1

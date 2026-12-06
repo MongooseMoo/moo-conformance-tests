@@ -144,6 +144,26 @@ tests:
     return found;
   expect:
     value: 1
+- name: queued_tasks_variables_omits_suspended_exec_variables
+  permission: wizard
+  statement: |
+    fork go (0)
+      exec({"sleep", "1"});
+    endfork
+    suspend(0.1);
+    found = "not listed";
+    for task in (queued_tasks(1))
+      if (task[1] == go)
+        found = {length(task), typeof(task[2]) == STR};
+      endif
+    endfor
+    try
+      kill_task(go);
+    except e (ANY)
+    endtry
+    return found;
+  expect:
+    value: [10, 1]
 - name: kill_task_works_on_suspended_exec
   skip_if: not feature.forking
   permission: wizard

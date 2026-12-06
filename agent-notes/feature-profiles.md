@@ -373,6 +373,12 @@ Merging not included.
   coverage_start/stop and file_writelines the profile lacks, and lacks spellcheck,
   which Barn registers only with `go build -tags aspell` (Barn CI does). Rebuilding
   Barn with the tag, then updating profiles/barn.yaml in the inputs PR.
+- Barn rebuilt with -tags aspell: spellcheck back; profiles/barn.yaml gained the
+  three new builtins (committed on the inputs branch).
+- Full runs: scratchpad run_all.sh, all five in parallel in WSL on a copy of the
+  data branch (/root/fp-combined) -> /root/fp-runs5/<profile>.{log,json}. First
+  attempt copied nothing: the worktree's .git file names a Windows path WSL git
+  cannot open; now Windows git makes scratchpad combined.tar and WSL extracts it.
 
 ## Next step
 

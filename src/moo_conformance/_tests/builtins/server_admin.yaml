@@ -36,6 +36,7 @@ requires:
   - set_connection_option
 tests:
 - name: server_version_no_args_returns_string
+  requires: {builtins: [typeof]}
   code: typeof(server_version())
   expect:
     value: 2
@@ -44,16 +45,19 @@ tests:
   expect:
     match: ^\d+\.\d+\.\d+
 - name: server_version_empty_string_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(server_version(""))
   expect:
     value: 4
 - name: server_version_full_has_major_key
+  requires: {builtins: [typeof]}
   statement: "info = server_version(\"\");\nfor item in (info)\n  if (typeof(item)\
     \ == 4 && item[1] == \"major\")\n    return item[2];\n  endif\nendfor\nreturn\
     \ -1;\n"
   expect:
     type: int
 - name: server_version_major_returns_int
+  requires: {builtins: [typeof]}
   code: typeof(server_version("major"))
   expect:
     value: 0
@@ -66,18 +70,22 @@ tests:
   expect:
     error: E_INVARG
 - name: server_version_features_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(server_version("features"))
   expect:
     value: 4
 - name: function_info_no_args_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(function_info())
   expect:
     value: 4
 - name: function_info_no_args_is_nonempty
+  requires: {builtins: [length]}
   statement: return length(function_info()) > 100;
   expect:
     value: 1
 - name: function_info_specific_function
+  requires: {builtins: [typeof]}
   code: function_info("typeof")
   expect:
     value:
@@ -125,6 +133,7 @@ tests:
   expect:
     error: E_INVARG
 - name: function_info_entry_structure
+  requires: {builtins: [length, tostr]}
   description: Each entry is a 4-element list
   statement: 'info = function_info("tostr");
 
@@ -134,6 +143,7 @@ tests:
   expect:
     value: 4
 - name: function_info_entry_first_is_name
+  requires: {builtins: [tostr]}
   statement: 'info = function_info("tostr");
 
     return info[1];
@@ -142,6 +152,7 @@ tests:
   expect:
     value: tostr
 - name: function_info_entry_second_is_minargs
+  requires: {builtins: [tostr, typeof]}
   statement: 'info = function_info("tostr");
 
     return typeof(info[2]);
@@ -150,6 +161,7 @@ tests:
   expect:
     value: 0
 - name: function_info_entry_fourth_is_list
+  requires: {builtins: [tostr, typeof]}
   statement: 'info = function_info("tostr");
 
     return typeof(info[4]);
@@ -158,6 +170,7 @@ tests:
   expect:
     value: 4
 - name: memory_usage_returns_five_elements
+  requires: {builtins: [length, typeof]}
   description: Returns five values on Unix-like builds with /proc/self/statm
   permission: programmer
   statement: |
@@ -216,6 +229,7 @@ tests:
   expect:
     error: E_ARGS
 - name: connected_players_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(connected_players())
   expect:
     value: 4
@@ -227,10 +241,12 @@ tests:
   expect:
     value: 1
 - name: connected_players_show_all_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(connected_players(1))
   expect:
     value: 4
 - name: connected_players_elements_are_objects
+  requires: {builtins: [length, typeof]}
   statement: "pl = connected_players();\nif (length(pl) == 0)\n  return 1;\nendif\n\
     return typeof(pl[1]);\n"
   expect:
@@ -240,16 +256,19 @@ tests:
   expect:
     value: 1
 - name: output_delimiters_returns_list
+  requires: {builtins: [typeof]}
   permission: wizard
   code: typeof(output_delimiters(player))
   expect:
     value: 4
 - name: output_delimiters_returns_two_strings
+  requires: {builtins: [length]}
   permission: wizard
   code: length(output_delimiters(player))
   expect:
     value: 2
 - name: output_delimiters_default_prefix_empty
+  requires: {builtins: [typeof]}
   description: Test connection has PREFIX set for transport; verify prefix is a string
   permission: wizard
   statement: 'return typeof(output_delimiters(player)[1]);
@@ -258,6 +277,7 @@ tests:
   expect:
     value: 2
 - name: output_delimiters_default_suffix_empty
+  requires: {builtins: [typeof]}
   description: Test connection has SUFFIX set for transport; verify suffix is a string
   permission: wizard
   statement: 'return typeof(output_delimiters(player)[2]);
@@ -266,6 +286,7 @@ tests:
   expect:
     value: 2
 - name: output_delimiters_non_wizard_self_ok
+  requires: {builtins: [typeof]}
   permission: programmer
   code: typeof(output_delimiters(player))
   expect:
@@ -281,6 +302,7 @@ tests:
   expect:
     error: E_ARGS
 - name: notify_self_returns_int
+  requires: {builtins: [typeof]}
   description: notify() on unconnected obj returns int 1; avoids output stream pollution
     from self-notify
   permission: wizard
@@ -329,6 +351,7 @@ tests:
   expect:
     value: 1
 - name: notify_with_no_newline
+  requires: {builtins: [notify/4]}
   description: notify with no_newline=1 on unconnected obj; verifies 4-arg form accepted
     without error
   permission: wizard
@@ -342,16 +365,19 @@ tests:
   expect:
     value: 1
 - name: connection_name_returns_string
+  requires: {builtins: [typeof]}
   permission: wizard
   code: typeof(connection_name(player))
   expect:
     value: 2
 - name: connection_name_self_as_programmer
+  requires: {builtins: [typeof]}
   permission: programmer
   code: typeof(connection_name(player))
   expect:
     value: 2
 - name: connection_name_ip_mode
+  requires: {builtins: [connection_name/2, typeof]}
   permission: wizard
   code: typeof(connection_name(player, 1))
   expect:
@@ -367,6 +393,7 @@ tests:
   expect:
     error: E_ARGS
 - name: connection_name_contains_address
+  requires: {builtins: [length]}
   description: Connection name is a non-empty string (may be hostname or IP)
   permission: wizard
   statement: 'return length(connection_name(player)) > 0;
@@ -375,6 +402,7 @@ tests:
   expect:
     value: 1
 - name: connection_name_lookup_records_result
+  requires: {builtins: [length, open_network_connection]}
   description: connection_name_lookup() can rewrite the saved connection name
   skip_if: "not feature.connectable_listener_port"
   permission: wizard
@@ -398,6 +426,7 @@ tests:
       as: wizard
 
 - name: connection_name_lookup_no_rewrite_preserves_saved_name
+  requires: {features: [maps], builtins: [length, open_network_connection, typeof]}
   description: connection_name_lookup() with rewrite disabled should not mutate connection_name()
   skip_if: "not feature.connectable_listener_port"
   permission: wizard
@@ -435,12 +464,14 @@ tests:
   expect:
     error: E_INVARG
 - name: connection_info_returns_map
+  requires: {features: [maps], builtins: [typeof]}
   description: 'VERIFY: typeof(map) value -- scout used 10 based on _TYPE_MAP enum'
   permission: wizard
   code: typeof(connection_info(player))
   expect:
     value: 10
 - name: connection_info_has_source_address
+  requires: {features: [maps], builtins: [mapkeys]}
   description: MOO 'in' returns index (>0 if found, 0 if not)
   permission: wizard
   statement: 'info = connection_info(player);
@@ -451,6 +482,7 @@ tests:
   expect:
     value: 1
 - name: connection_info_has_source_port
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: 'info = connection_info(player);
 
@@ -460,6 +492,7 @@ tests:
   expect:
     value: 0
 - name: connection_info_has_destination_port
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: 'info = connection_info(player);
 
@@ -469,6 +502,7 @@ tests:
   expect:
     value: 0
 - name: connection_info_has_protocol
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: 'info = connection_info(player);
 
@@ -478,6 +512,7 @@ tests:
   expect:
     value: 2
 - name: connection_info_has_outbound
+  requires: {features: [maps]}
   description: Test connections are inbound
   permission: wizard
   statement: 'info = connection_info(player);
@@ -493,12 +528,14 @@ tests:
   expect:
     error: E_INVARG
 - name: connection_info_programmer_self
+  requires: {features: [maps], builtins: [typeof]}
   description: 'VERIFY: typeof(map) value -- scout used 10'
   permission: programmer
   code: typeof(connection_info(player))
   expect:
     value: 10
 - name: connection_info_all_keys_present
+  requires: {features: [maps], builtins: [mapkeys]}
   permission: wizard
   statement: "info = connection_info(player);\nkeys = mapkeys(info);\nrequired = {\"\
     destination_address\", \"destination_ip\", \"destination_port\", \"outbound\"\
@@ -507,15 +544,18 @@ tests:
   expect:
     value: 1
 - name: listeners_returns_list
+  requires: {builtins: [typeof]}
   code: typeof(listeners())
   expect:
     value: 4
 - name: listeners_nonempty
+  requires: {builtins: [length]}
   description: Server must have at least one listener (the one we're connected to)
   statement: return length(listeners()) > 0;
   expect:
     value: 1
 - name: listeners_entry_is_map
+  requires: {features: [maps], builtins: [typeof]}
   description: 'VERIFY: typeof(map) value -- scout used 10'
   statement: 'l = listeners();
 
@@ -525,6 +565,7 @@ tests:
   expect:
     value: 10
 - name: listeners_entry_has_object_key
+  requires: {features: [maps], builtins: [mapkeys]}
   description: MOO 'in' returns index (>0 if found, 0 if not)
   statement: 'l = listeners();
 
@@ -534,6 +575,7 @@ tests:
   expect:
     value: 1
 - name: listeners_entry_has_port_key
+  requires: {features: [maps], builtins: [mapkeys]}
   description: MOO 'in' returns index (>0 if found, 0 if not)
   statement: 'l = listeners();
 
@@ -543,6 +585,7 @@ tests:
   expect:
     value: 1
 - name: listeners_entry_object_is_obj
+  requires: {builtins: [typeof]}
   statement: 'l = listeners();
 
     return typeof(l[1]["object"]);
@@ -551,6 +594,7 @@ tests:
   expect:
     value: 1
 - name: listeners_filter_by_object
+  requires: {builtins: [length, listeners/1]}
   permission: wizard
   statement: 'l = listeners();
 
@@ -564,6 +608,7 @@ tests:
   expect:
     value: 1
 - name: listeners_listen_unlisten_roundtrip
+  requires: {features: [maps], builtins: [length, listen, listeners/1, unlisten]}
   description: Creating an ephemeral listener should add exactly one entry and unlisten should remove it
   skip_if: "not feature.ephemeral_listen"
   permission: wizard
@@ -620,6 +665,7 @@ tests:
         return 1;
       as: wizard
 - name: connected_seconds_returns_int
+  requires: {builtins: [typeof]}
   code: typeof(connected_seconds(player))
   expect:
     value: 0
@@ -636,6 +682,7 @@ tests:
   expect:
     error: E_ARGS
 - name: idle_seconds_returns_int
+  requires: {builtins: [typeof]}
   code: typeof(idle_seconds(player))
   expect:
     value: 0
@@ -652,6 +699,7 @@ tests:
   expect:
     error: E_ARGS
 - name: buffered_output_length_no_args_returns_int
+  requires: {builtins: [typeof]}
   code: typeof(buffered_output_length())
   expect:
     value: 0
@@ -660,6 +708,7 @@ tests:
   expect:
     value: 1
 - name: buffered_output_length_with_player
+  requires: {builtins: [typeof]}
   permission: wizard
   code: typeof(buffered_output_length(player))
   expect:
@@ -670,11 +719,13 @@ tests:
   expect:
     error: E_INVARG
 - name: buffered_output_length_self_as_programmer
+  requires: {builtins: [typeof]}
   permission: programmer
   code: typeof(buffered_output_length(player))
   expect:
     value: 0
 - name: buffered_output_length_increases_after_notify
+  requires: {builtins: [open_network_connection]}
   description: Notifying the current connection should increase its pending output
   skip_if: "not feature.connectable_listener_port"
   permission: wizard
@@ -715,6 +766,7 @@ tests:
   expect:
     error: E_ARGS
 - name: boot_player_disconnects_open_connection
+  requires: {builtins: [open_network_connection]}
   description: boot_player() should disconnect a separately opened connection
   skip_if: "not feature.connectable_listener_port"
   permission: wizard
@@ -745,6 +797,7 @@ tests:
         return 1;
       as: wizard
 - name: db_disk_size_returns_int
+  requires: {builtins: [typeof]}
   code: typeof(db_disk_size())
   expect:
     value: 0
@@ -778,16 +831,19 @@ tests:
   expect:
     error: E_PERM
 - name: usage_returns_list
+  requires: {builtins: [typeof]}
   permission: wizard
   code: typeof(usage())
   expect:
     value: 4
 - name: usage_returns_ten_elements
+  requires: {builtins: [length]}
   permission: wizard
   code: length(usage())
   expect:
     value: 10
 - name: usage_first_element_is_load_averages
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: 'u = usage();
 
@@ -797,6 +853,7 @@ tests:
   expect:
     value: 4
 - name: usage_load_averages_has_three
+  requires: {builtins: [length]}
   permission: wizard
   statement: 'u = usage();
 
@@ -806,6 +863,7 @@ tests:
   expect:
     value: 3
 - name: usage_load_averages_are_integers
+  requires: {builtins: [typeof]}
   description: Toast reports sysinfo() load averages as fixed-point integers, not floats.
   permission: wizard
   statement: 'u = usage();
@@ -821,11 +879,13 @@ tests:
   expect:
     error: E_ARGS
 - name: connection_options_returns_list
+  requires: {builtins: [typeof]}
   permission: wizard
   code: typeof(connection_options(player))
   expect:
     value: 4
 - name: connection_options_nonempty
+  requires: {builtins: [length]}
   permission: wizard
   statement: return length(connection_options(player)) > 0;
   expect:
@@ -841,11 +901,13 @@ tests:
   expect:
     error: E_ARGS
 - name: connection_options_programmer_self
+  requires: {features: [waifs], builtins: [typeof]}
   permission: programmer
   code: typeof(connection_options(player))
   expect:
     value: 4
 - name: connection_options_invalid_option_name
+  requires: {builtins: [connection_options/2]}
   permission: wizard
   code: connection_options(player, "nonexistent_option_xyz")
   expect:
@@ -869,6 +931,7 @@ tests:
 # --- Connection option functional tests ---
 
 - name: connection_option_binary_default
+  requires: {builtins: [connection_options/2]}
   description: Default value of the binary connection option is 0
   permission: wizard
   code: connection_options(player, "binary")
@@ -897,6 +960,7 @@ tests:
     error: E_INVARG
 
 - name: connection_option_flush_command_roundtrip
+  requires: {builtins: [connection_options/2]}
   description: Setting flush-command and reading it back returns the new value
   permission: wizard
   statement: |
@@ -906,6 +970,7 @@ tests:
     value: ".myroundtrip"
 
 - name: connection_option_keep_alive_map_roundtrip
+  requires: {features: [maps], builtins: [connection_options/2]}
   description: keep-alive accepts a map and reports the updated socket settings
   permission: wizard
   steps:
@@ -932,6 +997,7 @@ tests:
       as: wizard
 
 - name: connection_option_hold_input_default
+  requires: {builtins: [connection_options/2]}
   description: Default value of the hold-input connection option is 0
   permission: wizard
   code: connection_options(player, "hold-input")
@@ -940,11 +1006,13 @@ tests:
 
 # shutdown() security - do NOT test as wizard (would stop the server)
 - name: shutdown_requires_wizard
+  requires: {builtins: [shutdown]}
   permission: programmer
   code: shutdown()
   expect:
     error: E_PERM
 - name: shutdown_with_message_requires_wizard
+  requires: {builtins: [shutdown]}
   permission: programmer
   code: 'shutdown("test")'
   expect:
@@ -952,6 +1020,7 @@ tests:
 
 # open_network_connection() security
 - name: open_network_connection_requires_wizard
+  requires: {builtins: [open_network_connection]}
   permission: programmer
   code: 'open_network_connection("localhost", 1)'
   expect:
@@ -967,18 +1036,21 @@ tests:
 
 # listen/unlisten security
 - name: listen_requires_wizard
+  requires: {builtins: [listen]}
   permission: programmer
   code: 'listen(player, 0)'
   expect:
     error: E_PERM
 
 - name: listen_options_must_be_map
+  requires: {features: [maps], builtins: [listen]}
   permission: wizard
   code: listen(#0, 0, 1)
   expect:
     error: E_TYPE
 
 - name: listen_duplicate_description_rejected
+  requires: {features: [maps], builtins: [listen, unlisten]}
   description: listen() rejects a second listener with the same description
   skip_if: "not feature.ephemeral_listen"
   permission: wizard
@@ -1007,12 +1079,14 @@ tests:
       as: wizard
 
 - name: unlisten_requires_wizard
+  requires: {builtins: [unlisten]}
   permission: programmer
   code: unlisten(0)
   expect:
     error: E_PERM
 
 - name: unlisten_missing_listener_rejected
+  requires: {features: [maps], builtins: [listen, unlisten]}
   description: unlisten() rejects a description that is no longer registered
   skip_if: "not feature.ephemeral_listen"
   permission: wizard

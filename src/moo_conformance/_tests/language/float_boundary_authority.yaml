@@ -6,6 +6,7 @@ requires:
     - typeof
 tests:
   - name: finite_subnormal_results_and_underflow_remain_float
+    skip_if: "feature.float_literals_read_back"
     statement: |
       normal = 2.2250738585072014e-308;
       subnormal = normal / 2.0;

@@ -5,13 +5,7 @@ description: >
   run as 100, fewer than 1 second as 1, and a value that is not an INT
   (FLOAT included) reads as the default.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - load_server_options
-    - ticks_left
-    - seconds_left
-    - suspend
+  builtins: [add_property, delete_property, load_server_options, ticks_left, seconds_left, suspend, properties]
 
 tests:
   - name: bg_ticks_below_100_runs_as_100

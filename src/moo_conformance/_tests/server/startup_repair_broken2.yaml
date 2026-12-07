@@ -2,11 +2,8 @@ name: startup_repair_broken2
 description: Repairs invalid object-type fields from ToastStunt's Broken2 canned DB.
 server_db: Broken2.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [toast_db_format]
 tests:
   - name: invalid_object_types_are_repaired
     steps:

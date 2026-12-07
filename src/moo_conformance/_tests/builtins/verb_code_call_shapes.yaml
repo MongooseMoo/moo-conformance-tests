@@ -18,7 +18,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "999999"]
@@ -27,7 +27,7 @@ tests:
             - [str, '"no_such_verb"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "`verb_code({object_expr}, {desc_expr}) ! ANY => 1'"
     expect:
       value: 1
@@ -44,7 +44,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "999999"]
@@ -53,7 +53,7 @@ tests:
             - [str, '"no_such_verb"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [parens_kind, parens_expr]
           rows:
             - [int, "1"]
@@ -62,7 +62,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "`verb_code({object_expr}, {desc_expr}, {parens_expr}) ! ANY => 1'"
     expect:
       value: 1
@@ -79,7 +79,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [desc_kind, desc_expr]
           rows:
             - [int, "999999"]
@@ -88,7 +88,7 @@ tests:
             - [str, '"no_such_verb"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [parens_kind, parens_expr]
           rows:
             - [int, "1"]
@@ -97,7 +97,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [indent_kind, indent_expr]
           rows:
             - [int, "1"]
@@ -106,7 +106,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "`verb_code({object_expr}, {desc_expr}, {parens_expr}, {indent_expr}) ! ANY => 1'"
     expect:
       value: 1

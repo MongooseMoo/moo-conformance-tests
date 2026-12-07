@@ -57,6 +57,7 @@ tests:
       value: "10000000000.0"
 
   - name: toliteral_float_matches_tostr
+    skip_if: "feature.float_literals_read_back"
     description: toliteral of a float uses the same 15-significant-digit formatting as tostr.
     code: "toliteral(1.0 / 3.0)"
     expect:

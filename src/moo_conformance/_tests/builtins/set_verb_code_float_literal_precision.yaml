@@ -5,9 +5,7 @@ description: >
   literal with only 15 significant digits. (From MongooseMoo/barn#840.)
 
 requires:
-  builtins:
-    - set_verb_code
-    - verb_code
+  builtins: [set_verb_code, verb_code, add_verb, create, recycle]
 
 tests:
   - name: set_verb_code_float_literal_keeps_full_value_when_called
@@ -24,6 +22,7 @@ tests:
           value: [1, 0, 1, 0]
 
   - name: set_verb_code_float_literal_verb_code_shows_15_digits
+    skip_if: "feature.float_literals_read_back"
     steps:
       - run: |
           o = create($nothing);

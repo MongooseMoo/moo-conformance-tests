@@ -1,16 +1,9 @@
 name: string_dump_persistence
 description: Verifies empty, escaped, and raw high-byte strings across a managed v17 restart.
 requires:
-  builtins:
-    - add_property
-    - chr
-    - delete_property
-    - dump_database
-    - encode_binary
-    - mapkeys
-    - toliteral
-    - typeof
+  builtins: [add_property, chr, delete_property, dump_database, encode_binary, mapkeys, toliteral, typeof, length]
   config: [managed_server]
+  features: [maps, unicode]
 tests:
   - name: raw_bytes_identity_and_copy_survive_dump_and_restart
     permission: wizard

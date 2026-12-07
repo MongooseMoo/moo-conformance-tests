@@ -11,6 +11,7 @@ requires:
 
 tests:
   - name: complete_named_error_table_and_nonzero_scalar_semantics
+    requires: {features: [toast_errors]}
     statement: |
       errors = {
         E_NONE, E_TYPE, E_DIV, E_PERM, E_PROPNF, E_VERBNF, E_VARNF,
@@ -43,6 +44,7 @@ tests:
         - [3, 1, 18]
 
   - name: reversed_error_key_maps_are_equal
+    requires: {features: [maps]}
     statement: |
       forward = [E_TYPE -> "type", E_DIV -> "div"];
       reversed = [E_DIV -> "div", E_TYPE -> "type"];

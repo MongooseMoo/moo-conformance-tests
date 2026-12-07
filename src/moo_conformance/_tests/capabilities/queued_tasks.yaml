@@ -10,20 +10,25 @@ description: |
 version: "1.0"
 provides: queued_tasks
 
+requires:
+  builtins: [queued_tasks]
 tests:
   - name: returns_list
+    requires: {builtins: [typeof]}
     description: queued_tasks() returns a list
     code: "typeof(queued_tasks())"
     expect:
       value: 4  # TYPE_LIST
 
   - name: returns_non_negative_length
+    requires: {builtins: [length]}
     description: queued_tasks() returns a list with non-negative length
     code: "length(queued_tasks()) >= 0"
     expect:
       value: 1  # true
 
   - name: list_elements_are_lists
+    requires: {builtins: [length, typeof]}
     description: Each element in queued_tasks() is a list (task info)
     statement: |
       tasks = queued_tasks();
@@ -35,6 +40,7 @@ tests:
       value: 1
 
   - name: task_info_has_correct_structure
+    requires: {features: [booleans], builtins: [length, typeof]}
     description: Task info lists have expected structure [id, start_time, ...]
     permission: wizard
     statement: |

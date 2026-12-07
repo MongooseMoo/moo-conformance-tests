@@ -4,7 +4,9 @@ description: "Source-derived index/rindex case and asymmetric offset contracts."
 requires:
   builtins:
     - index
+    - index/4
     - rindex
+    - rindex/4
 tests:
   - name: string_search_{case}
     table:

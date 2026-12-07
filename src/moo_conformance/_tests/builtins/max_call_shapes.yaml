@@ -27,7 +27,7 @@ tests:
         - [str, 'max(1, "x")']
         - [err, "max(1, E_ARGS)"]
         - [list, "max(1, {})"]
-        - [map, "max(1, [1 -> 2])"]
+        - [map, "max(1, [1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE
@@ -41,7 +41,7 @@ tests:
         - [str, 'max(1.5, "x")']
         - [err, "max(1.5, E_ARGS)"]
         - [list, "max(1.5, {})"]
-        - [map, "max(1.5, [1 -> 2])"]
+        - [map, "max(1.5, [1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

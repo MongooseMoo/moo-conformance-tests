@@ -37,6 +37,7 @@ tests:
   expect:
     error: E_ARGS
 - name: create_too_many_args
+  requires: {features: [anonymous]}
   permission: wizard
   code: create(1, 1, 1, 1, 1)
   expect:

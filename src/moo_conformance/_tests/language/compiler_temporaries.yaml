@@ -50,6 +50,7 @@ tests:
       - run: 'delete_verb(player, "compiler_temps_dollar_index_target");'
 
   - name: three_hundred_caret_index_compile_and_run
+    requires: {features: [index_extensions]}
     description: Three hundred `x[^]` reads in one verb compile and run.
     permission: programmer
     steps:
@@ -186,6 +187,7 @@ tests:
       - run: 'delete_verb(player, "compiler_temps_collection_loop_target");'
 
   - name: three_hundred_keyed_collection_loop_compile_and_run
+    requires: {features: [for_key_value]}
     description: Three hundred `for v, k in (x)` loops in one verb compile and run.
     permission: programmer
     steps:
@@ -424,6 +426,7 @@ tests:
       - run: 'delete_verb(player, "compiler_temps_computed_catch_codes_target");'
 
   - name: three_hundred_map_literal_compile_and_run
+    requires: {features: [maps]}
     description: Three hundred map literals in one verb compile and run.
     permission: programmer
     steps:
@@ -500,6 +503,7 @@ tests:
       - run: 'delete_verb(player, "compiler_temps_computed_verb_name_target");'
 
   - name: three_hundred_named_variables_compile_and_run
+    requires: {builtins: [tostr]}
     description: A verb assigning three hundred distinct named variables compiles and runs.
     permission: programmer
     steps:
@@ -534,6 +538,7 @@ tests:
       - run: 'delete_verb(player, "compiler_temps_named_target");'
 
   - name: three_hundred_call_arguments_compile_and_run
+    requires: {builtins: [length, max, tostr]}
     description: A builtin call and a verb call each given three hundred literal arguments compile and run.
     permission: programmer
     steps:

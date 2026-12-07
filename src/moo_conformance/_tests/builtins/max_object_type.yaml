@@ -22,6 +22,7 @@ tests:
       value: 1
 
   - name: max_object_tostr_has_object_sigil
+    requires: {builtins: [tostr]}
     description: Rendering max_object() yields an object literal beginning with '#'.
     code: 'tostr(max_object())[1]'
     expect:

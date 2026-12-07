@@ -3,6 +3,7 @@ requires:
   builtins: [eval, ticks_left, verb_code, set_verb_code]
 tests:
   - name: grouping_is_allowed_around_a_call_but_not_around_its_callee
+    requires: {builtins: [length]}
     statement: |
       return {eval("return (length)({7});"), eval("return ((length({7})));")};
     expect:
@@ -26,6 +27,7 @@ tests:
         - [1, ['#-7', 0.08]]
 
   - name: unterminated_string_in_stored_source_keeps_the_line_of_the_missing_quote
+    requires: {builtins: [add_verb, create, recycle]}
     statement: |
       o = create($nothing);
       try
@@ -38,6 +40,7 @@ tests:
       value: ['Line 2:  Missing quote']
 
   - name: unary_minus_chains_fold_in_stored_source_and_cost_no_extra_ticks
+    requires: {builtins: [add_verb, create, recycle]}
     statement: |
       o = create($nothing);
       try
@@ -56,6 +59,7 @@ tests:
       value: [['return {-7, 1.5};'], 0, 2]
 
   - name: folded_float_zero_sign_depends_on_the_negation_count
+    requires: {builtins: [tostr]}
     statement: |
       return {eval("return tostr(--0.0);"), eval("return tostr(---0.0);")};
     expect:

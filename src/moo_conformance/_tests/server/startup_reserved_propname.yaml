@@ -12,8 +12,7 @@ description: >
   definition line "tail\r" replaced by "location".
 server_db: reserved_propname.db
 requires:
-  builtins:
-    - dump_database
+  builtins: [dump_database, boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
   config: [managed_server, server_dir, log_file, server_db_dir]
 tests:
   - name: load_logs_reserved_name
@@ -23,6 +22,7 @@ tests:
           contains: "DB_WARNING: Property #2.location has a reserved name"
 
   - name: lookups_by_name_find_the_builtin_property
+    requires: {builtins: [add_property, clear_property, delete_property, is_clear_property, properties, property_info, set_property_info]}
     permission: wizard
     steps:
       - run: |
@@ -42,6 +42,7 @@ tests:
           value: [[], "E_PROPNF", "E_INVARG", "E_PROPNF", "E_PERM", 0, "#-1"]
 
   - name: only_ascii_letters_fold_in_builtin_names
+    requires: {features: [unicode], builtins: [add_property, delete_property, properties, property_info]}
     description: >
       Built-in property names match case-insensitively over ASCII letters only.
       "wİzard" (LATIN CAPITAL LETTER I WITH DOT ABOVE) is an ordinary
@@ -58,6 +59,7 @@ tests:
           value: [7, 9, 9, ["#3", "rw"], 2, "E_PROPNF", 0, 0, ["location"]]
 
   - name: checkpoint_keeps_the_definition_and_delete_removes_it
+    requires: {builtins: [add_property, delete_property, properties, property_info]}
     permission: wizard
     steps:
       - run: "return dump_database();"

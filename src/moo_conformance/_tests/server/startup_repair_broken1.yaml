@@ -2,11 +2,8 @@ name: startup_repair_broken1
 description: Repairs invalid object references from ToastStunt's Broken1 canned DB.
 server_db: Broken1.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [toast_db_format]
 tests:
   - name: invalid_object_references_are_repaired
     steps:

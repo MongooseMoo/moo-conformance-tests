@@ -3,6 +3,7 @@ description: Toast bcrypt 2x historical sign-extension semantics for raw high-by
 
 requires:
   builtins: [crypt, chr]
+  features: [unicode]
 
 tests:
   - name: crypt_bcrypt_2x_high_byte_hash_body_differs_from_2y

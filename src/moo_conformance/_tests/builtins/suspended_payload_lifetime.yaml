@@ -1,7 +1,7 @@
 name: suspended_payload_lifetime
 requires:
-  features: [anonymous]
-  builtins: [resume, suspend, create, run_gc, new_waif]
+  features: [anonymous, waifs, multiple_inheritance]
+  builtins: [resume, suspend, create, run_gc, new_waif, add_property, add_verb, create/3, kill_task, length, parents, recycle, set_verb_code, task_stack, typeof, valid]
 tests:
   - name: resume_value_keeps_nested_anonymous_and_waif_references_live
     permission: wizard

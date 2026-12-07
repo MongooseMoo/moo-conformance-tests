@@ -8,6 +8,7 @@ tests:
   # --- Exception value structure ---
 
   - name: caught_exception_has_four_elements
+    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: A caught exception value has exactly 4 elements
     setup:
       code: |
@@ -25,6 +26,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_fourth_element_is_list
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, typeof]}
     description: The fourth element of a caught exception is a list (the traceback)
     setup:
       code: |
@@ -42,6 +44,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_has_frames
+    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: The traceback list is non-empty
     setup:
       code: |
@@ -61,6 +64,7 @@ tests:
   # --- Exception stack frame content ---
 
   - name: exception_stack_frame_has_six_fields
+    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: Each traceback frame has 6 elements (includes line number by default)
     setup:
       code: |
@@ -78,6 +82,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_contains_error_verb
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: First traceback frame verb name is where the error occurred
     setup:
       code: |
@@ -95,6 +100,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_verb_order_in_chain
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: Traceback lists error verb first, then calling verb
     setup:
       code: |
@@ -112,6 +118,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_frame_this_field
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: The this field in traceback frames points to the correct object
     setup:
       code: |
@@ -129,6 +136,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_frame_vloc_field
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: The vloc field in traceback frames is the defining object
     setup:
       code: |
@@ -146,6 +154,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_frame_player_field
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: The player field in traceback frames is the connected player
     setup:
       code: |
@@ -165,6 +174,7 @@ tests:
   # --- Exception value details ---
 
   - name: exception_default_value_is_zero
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: e[3] is 0 for a builtin runtime error (division by zero)
     setup:
       code: |
@@ -182,6 +192,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_raise_custom_value
+    requires: {builtins: [add_verb, create, raise, recycle, set_verb_code]}
     description: e[3] contains the value passed to raise()
     setup:
       code: |
@@ -199,6 +210,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_raise_custom_message
+    requires: {builtins: [add_verb, create, raise, recycle, set_verb_code]}
     description: e[2] contains the message string passed to raise()
     setup:
       code: |
@@ -216,6 +228,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_raise_custom_code
+    requires: {builtins: [add_verb, create, raise, recycle, set_verb_code]}
     description: e[1] contains the error code passed to raise()
     setup:
       code: |
@@ -233,6 +246,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_builtin_error_message
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: e[2] for division by zero is "Division by zero"
     setup:
       code: |
@@ -252,6 +266,7 @@ tests:
   # --- Exception stack with line numbers ---
 
   - name: exception_stack_line_number_is_positive_int
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: Line number in traceback frame is a positive integer
     setup:
       code: |
@@ -269,6 +284,7 @@ tests:
       code: "recycle(o);"
 
   - name: exception_stack_line_number_correct
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     description: Line number matches where the error occurred (line 1 of a single-line verb)
     setup:
       code: |
@@ -288,6 +304,7 @@ tests:
   # --- Exception traceback frame count ---
 
   - name: exception_traceback_has_two_frames
+    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: For a 2-verb chain, the traceback has exactly 2 frames (no eval infrastructure)
     setup:
       code: |
@@ -308,6 +325,7 @@ tests:
   #     the error is caught at the eval frame (not by a verb above it). ---
 
   - name: exception_traceback_direct_eval_error_has_one_frame
+    requires: {builtins: [length]}
     description: >
       An error raised and caught directly in eval'd code has exactly one
       traceback frame: the eval'd-code activation itself.
@@ -321,6 +339,7 @@ tests:
       value: 1
 
   - name: exception_traceback_direct_eval_frame_fields
+    requires: {features: [maps]}
     description: >
       The eval'd-code activation frame reports this == #-1 and an empty verb name.
     statement: |
@@ -335,6 +354,7 @@ tests:
       - ""
 
   - name: exception_traceback_verb_then_eval_frame
+    requires: {builtins: [add_verb, create, length, recycle, set_verb_code]}
     description: >
       When a verb error is caught in eval'd code, the traceback is the verb frame
       followed by the eval'd-code activation (two frames).
@@ -359,6 +379,7 @@ tests:
   # --- Server-printed traceback format (uncaught error in a command verb) ---
 
   - name: uncaught_command_traceback_format
+    requires: {builtins: [add_verb, delete_verb, set_verb_code]}
     description: >
       When a command verb aborts with an uncaught error, the server prints a
       traceback to the player. Each line is the bare frame (no per-connection
@@ -379,6 +400,7 @@ tests:
         as: wizard
 
   - name: uncaught_command_call_function_error_preserves_call_chain
+    requires: {builtins: [add_verb, call_function, delete_verb, set_verb_code]}
     description: >
       An error raised by a builtin invoked through call_function propagates
       through nested command verbs and prints the complete call chain.
@@ -401,6 +423,7 @@ tests:
         as: wizard
 
   - name: uncaught_forked_call_function_error_reaches_server_handler
+    requires: {builtins: [add_verb, call_function, delete_verb, notify, set_verb_code]}
     description: >
       An error raised through call_function in a zero-delay fork reaches the
       server's handle_uncaught_error hook with the complete verb call chain.
@@ -429,6 +452,7 @@ tests:
         as: wizard
 
   - name: uncaught_forked_handler_stack_frames_are_complete
+    requires: {builtins: [add_property, add_verb, call_function, delete_property, delete_verb, length, notify, set_verb_code, verb_code]}
     description: >
       The structured stack passed to handle_uncaught_error contains complete
       six-field inner and outer verb frames for a forked call_function error.
@@ -476,6 +500,7 @@ tests:
         as: wizard
 
   - name: uncaught_forked_handler_preserves_custom_message_and_value
+    requires: {builtins: [add_property, add_verb, delete_property, delete_verb, notify, raise, set_verb_code, verb_code]}
     description: >
       The code, custom message, and custom value from raise() are passed
       unchanged to handle_uncaught_error for an uncaught forked error.
@@ -508,6 +533,7 @@ tests:
   # --- Eval frames in a server-printed traceback (error through eval()) ---
 
   - name: eval_frame_labeled_input_to_eval
+    requires: {builtins: [add_verb, delete_verb, eval, set_verb_code]}
     description: >
       When an uncaught error passes through eval(), the eval'd-code activation
       in the server-printed traceback is labeled "Input to EVAL" on #-1,
@@ -527,6 +553,7 @@ tests:
         as: wizard
 
   - name: eval_builtin_frame_in_traceback
+    requires: {builtins: [add_verb, delete_verb, eval, set_verb_code]}
     description: >
       A server-printed traceback that passed through eval() includes a
       "built-in function eval()" frame between the eval'd code and its caller,
@@ -546,6 +573,7 @@ tests:
         as: wizard
 
   - name: traceback_uses_stored_verb_name_spec
+    requires: {builtins: [add_verb, delete_verb, set_verb_code]}
     description: >
       A printed traceback names the frame's verb by its stored name spec
       (including any "*" wildcard), not by the word it was invoked with,

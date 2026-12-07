@@ -7,7 +7,8 @@ description: >
   directory; the test first removes whatever earlier tests left in it, then
   recreates files/ afterwards.
 requires:
-  builtins: [file_open, file_mkdir, file_rmdir, file_remove, file_list, file_size]
+  builtins: [file_open, file_mkdir, file_rmdir, file_remove, file_list, file_size, call_function, listdelete]
+  features: [maps, toast_errors]
 tests:
   - name: missing_files_directory_is_not_recreated
     permission: wizard

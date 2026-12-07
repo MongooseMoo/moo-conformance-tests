@@ -6,13 +6,11 @@ description: >
   2^32 + 1 reads as 1 (insert at the front of the contents).
 
 requires:
-  builtins:
-    - move
-    - create
-    - recycle
+  builtins: [move, create, recycle, move/3]
 
 tests:
   - name: move_position_two_pow_63_wraps_to_zero
+    requires: {features: [64bit]}
     permission: wizard
     statement: |
       o = create($nothing);

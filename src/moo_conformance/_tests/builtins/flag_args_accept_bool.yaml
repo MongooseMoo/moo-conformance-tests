@@ -18,12 +18,14 @@ requires:
 
 tests:
   - name: sort_bool_reverse_flag_true
+    requires: {features: [booleans]}
     permission: wizard
     code: 'sort({3, 1, 2}, {}, false, true)'
     expect:
       value: [3, 2, 1]
 
   - name: sort_bool_reverse_flag_false
+    requires: {features: [booleans]}
     permission: wizard
     code: 'sort({3, 1, 2}, {}, false, false)'
     expect:
@@ -36,60 +38,70 @@ tests:
       error: E_TYPE
 
   - name: is_member_bool_case_flag_true_is_case_sensitive
+    requires: {features: [booleans], builtins: [is_member/3]}
     permission: wizard
     code: 'is_member("a", {"A"}, true)'
     expect:
       value: 0
 
   - name: is_member_bool_case_flag_false_ignores_case
+    requires: {features: [booleans], builtins: [is_member/3]}
     permission: wizard
     code: 'is_member("a", {"A"}, false)'
     expect:
       value: 1
 
   - name: maphaskey_bool_case_flag_true_is_case_sensitive
+    requires: {features: [maps, booleans]}
     permission: wizard
     code: 'maphaskey(["A" -> 1], "a", true)'
     expect:
       value: 0
 
   - name: maphaskey_bool_case_flag_false_ignores_case
+    requires: {features: [maps, booleans]}
     permission: wizard
     code: 'maphaskey(["A" -> 1], "a", false)'
     expect:
       value: 1
 
   - name: explode_bool_adjacent_flag_true_keeps_empty
+    requires: {features: [booleans]}
     permission: wizard
     code: 'explode("a::b", ":", true)'
     expect:
       value: ["a", "", "b"]
 
   - name: explode_bool_adjacent_flag_false_collapses
+    requires: {features: [booleans]}
     permission: wizard
     code: 'explode("a::b", ":", false)'
     expect:
       value: ["a", "b"]
 
   - name: pcre_match_bool_case_flag_true_is_case_sensitive
+    requires: {features: [booleans], builtins: [length]}
     permission: wizard
     code: 'length(pcre_match("A", "a", true))'
     expect:
       value: 0
 
   - name: pcre_match_bool_find_all_false_returns_first_match
+    requires: {features: [booleans], builtins: [length]}
     permission: wizard
     code: 'length(pcre_match("aa", "a", false, false))'
     expect:
       value: 1
 
   - name: pcre_match_bool_find_all_true_returns_every_match
+    requires: {features: [booleans], builtins: [length]}
     permission: wizard
     code: 'length(pcre_match("aa", "a", false, true))'
     expect:
       value: 2
 
   - name: queued_tasks_bool_count_flag_returns_int
+    requires: {features: [booleans], builtins: [queued_tasks/2, typeof]}
     permission: wizard
     code: 'typeof(queued_tasks(false, true))'
     expect:

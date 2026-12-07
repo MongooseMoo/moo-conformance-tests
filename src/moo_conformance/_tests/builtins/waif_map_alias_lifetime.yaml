@@ -1,6 +1,7 @@
 name: waif_map_alias_lifetime
 requires:
-  builtins: [new_waif, mapdelete]
+  builtins: [new_waif, mapdelete, add_property, add_verb, create, recycle, set_verb_code]
+  features: [maps, waifs]
 tests:
   - name: replacing_and_removing_map_entries_preserves_waif_held_by_an_alias
     statement: |

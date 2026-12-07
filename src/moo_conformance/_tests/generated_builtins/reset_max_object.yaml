@@ -34,6 +34,7 @@ tests:
   expect:
     error: E_ARGS
 - name: reset_max_object_runtime_outcome_matches_inferred_types
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = reset_max_object();\n  return typeof(result) == INT;\n\
     except e (E_PERM)\n  return 1;\nendtry\n"

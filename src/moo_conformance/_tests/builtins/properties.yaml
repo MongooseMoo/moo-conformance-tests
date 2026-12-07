@@ -15,6 +15,7 @@ requires:
   - valid
 tests:
 - name: property_info_basic
+  requires: {builtins: [length, typeof]}
   description: property_info returns {owner, perms} for defined property
   permission: programmer
   statement: 'info = property_info(#0, "nothing");
@@ -225,6 +226,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: add_property_with_write_permission
+  requires: {builtins: [typeof]}
   description: add_property succeeds if programmer has write permission
   permission: programmer
   steps:
@@ -588,6 +590,7 @@ tests:
   - run: recycle({child})
   - run: recycle({parent})
 - name: property_info_works
+  requires: {builtins: [length, typeof]}
   description: property_info returns {owner, perms} for property
   permission: programmer
   steps:
@@ -651,6 +654,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: property_info_with_read_permission
+  requires: {builtins: [typeof]}
   description: property_info succeeds if programmer has read permission
   permission: programmer
   steps:
@@ -665,6 +669,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: property_info_wizard_bypasses_read
+  requires: {builtins: [typeof]}
   description: property_info succeeds if programmer is wizard even without read permission
   permission: wizard
   steps:
@@ -905,6 +910,7 @@ tests:
   - run: recycle({child})
   - run: recycle({parent})
 - name: property_inheritance_chparent_adds_properties
+  requires: {builtins: [chparent]}
   description: Changing parent adds new inherited properties
   permission: programmer
   steps:
@@ -937,6 +943,7 @@ tests:
   - run: recycle({parent_a})
   - run: recycle({parent_b})
 - name: property_inheritance_chparent_removes_properties
+  requires: {builtins: [chparent]}
   description: Changing parent removes old inherited properties
   permission: programmer
   steps:
@@ -957,6 +964,7 @@ tests:
   - run: recycle({parent_a})
   - run: recycle({parent_b})
 - name: property_inheritance_multiple_parents_basic
+  requires: {features: [multiple_inheritance]}
   description: Multiple inheritance - properties from all parents are inherited
   permission: programmer
   steps:
@@ -995,6 +1003,7 @@ tests:
   - run: recycle({parent_b})
   - run: recycle({parent_c})
 - name: property_inheritance_chparents_multi
+  requires: {features: [multiple_inheritance], builtins: [chparents]}
   description: chparents with multiple parents adds all properties
   permission: programmer
   steps:
@@ -1018,6 +1027,7 @@ tests:
   - run: recycle({parent_a})
   - run: recycle({parent_b})
 - name: property_inheritance_delete_from_parent
+  requires: {builtins: [chparent]}
   description: Deleting property from parent removes it from children
   permission: programmer
   steps:
@@ -1039,6 +1049,7 @@ tests:
   - run: recycle({child})
   - run: recycle({parent})
 - name: property_inheritance_add_to_parent
+  requires: {builtins: [chparent]}
   description: Adding property to parent makes it available to children
   permission: programmer
   steps:
@@ -1096,6 +1107,7 @@ tests:
   - run: recycle({parent})
   - run: recycle({grandparent})
 - name: property_inheritance_chparent_loses_override
+  requires: {builtins: [chparent]}
   description: Changing parent to different property tree loses child override
   permission: programmer
   steps:
@@ -1146,6 +1158,7 @@ tests:
   - run: recycle({mid})
   - run: recycle({base})
 - name: property_inheritance_multi_parent_distinct_props
+  requires: {features: [multiple_inheritance]}
   description: Multiple inheritance - each parent contributes distinct properties
   permission: programmer
   steps:
@@ -1174,6 +1187,7 @@ tests:
   - run: recycle({parent_a})
   - run: recycle({parent_b})
 - name: property_inheritance_duplicate_property_error
+  requires: {features: [multiple_inheritance]}
   description: Cannot create object with multiple parents having same property name
   permission: programmer
   steps:
@@ -1249,6 +1263,7 @@ tests:
     - 1
     - 1
 - name: chown_flag_chparent_slot_owned_by_moved_object_owner
+  requires: {builtins: [chparent]}
   description: chparent under a property with the c flag gives the moved object a
     slot owned by its own owner
   permission: wizard
@@ -1267,6 +1282,7 @@ tests:
     - 1
     - 1
 - name: chparent_keeps_written_value_of_common_ancestor_property
+  requires: {builtins: [chparent]}
   description: chparent to a sibling parent keeps a value the object wrote for a
     property both parents inherit from the same ancestor
   permission: wizard
@@ -1294,6 +1310,7 @@ tests:
   - run: recycle({b})
   - run: recycle({a})
 - name: chparent_keeps_common_ancestor_slot_written_in_same_task
+  requires: {builtins: [chparent]}
   description: chparent keeps the value, and the slot owner, of a property from a
     common ancestor when the value was written earlier in the same task
   permission: wizard
@@ -1318,6 +1335,7 @@ tests:
     - 0
     - 1
 - name: chparent_same_name_from_other_definer_is_clear
+  requires: {builtins: [chparent]}
   description: chparent to a parent that defines its own property of the same name
     gives the object a clear slot of the new property
   permission: wizard
@@ -1339,6 +1357,7 @@ tests:
     - 2
     - 1
 - name: chparent_descendant_keeps_written_value_of_common_ancestor_property
+  requires: {builtins: [chparent]}
   description: chparent of an object keeps the values its descendants wrote for
     properties from an ancestor common to the old and new parents
   permission: wizard
@@ -1369,6 +1388,7 @@ tests:
   - run: recycle({b})
   - run: recycle({a})
 - name: chown_flag_chparent_descendant_slot_owned_by_descendant_owner
+  requires: {builtins: [chparent]}
   description: chparent under a property with the c flag gives each descendant of
     the moved object a slot owned by the descendant's own owner
   permission: wizard

@@ -5,15 +5,7 @@ description: >
   restart, rather than the value the parent had bound to that variable before
   the fork statement ran.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - create
-    - recycle
-    - add_property
-    - add_verb
-    - set_verb_code
+  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, task_id, typeof]
   config: [managed_server]
 tests:
   - name: fork_variable_holds_own_task_id_after_checkpoint_restart

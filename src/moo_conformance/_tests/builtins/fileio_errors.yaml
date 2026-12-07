@@ -14,6 +14,7 @@ tests:
       error: E_FILE
 
   - name: file_write_closed_handle
+    requires: {builtins: [file_close, file_remove, file_writeline]}
     permission: wizard
     statement: |
       h = file_open("__test_closed.txt", "w-tn");

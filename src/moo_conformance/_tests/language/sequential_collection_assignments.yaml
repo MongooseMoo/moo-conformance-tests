@@ -5,10 +5,8 @@ description: >
   the verb's local variables.
 
 requires:
-  builtins:
-    - add_verb
-    - delete_verb
-    - set_verb_code
+  builtins: [add_verb, delete_verb, set_verb_code, tostr]
+  features: [maps]
 
 tests:
   - name: many_sequential_index_and_range_assignments_compile_and_run

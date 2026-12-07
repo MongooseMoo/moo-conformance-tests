@@ -161,6 +161,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: delete_verb_then_coarse_mutation_persists_across_later_error
+  requires: {builtins: [raise]}
   description: A later add_verb observes the deletion, and both verb-list mutations persist when the task subsequently raises an error.
   permission: programmer
   steps:
@@ -245,6 +246,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: verb_info_basic
+  requires: {builtins: [typeof]}
   description: verb_info returns {owner, perms, names} for verb
   permission: programmer
   steps:
@@ -308,6 +310,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: verb_info_with_read_permission
+  requires: {builtins: [typeof]}
   description: verb_info succeeds if programmer has read permission
   permission: programmer
   steps:
@@ -320,6 +323,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: verb_info_wizard_bypasses_read
+  requires: {builtins: [typeof]}
   description: verb_info succeeds if programmer is wizard even without read permission
   permission: wizard
   steps:
@@ -382,6 +386,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: verb_args_with_read_permission
+  requires: {builtins: [typeof]}
   description: verb_args succeeds if programmer has read permission
   permission: programmer
   steps:
@@ -394,6 +399,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: verb_args_wizard_bypasses_read
+  requires: {builtins: [typeof]}
   description: verb_args succeeds if programmer is wizard even without read permission
   permission: wizard
   steps:
@@ -418,6 +424,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: verb_code_by_index
+  requires: {builtins: [typeof]}
   description: verb_code accepts an integer index as the verb specifier; returns a list
   permission: programmer
   steps:
@@ -465,6 +472,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: verb_code_with_read_permission
+  requires: {builtins: [typeof]}
   description: verb_code succeeds if programmer has read permission
   permission: programmer
   steps:
@@ -477,6 +485,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: verb_code_wizard_bypasses_read
+  requires: {builtins: [typeof]}
   description: verb_code succeeds if programmer is wizard even without read permission
   permission: wizard
   steps:
@@ -907,6 +916,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: disassemble_basic
+  requires: {builtins: [index]}
   description: disassemble returns bytecode listing for verb
   permission: programmer
   steps:
@@ -956,6 +966,7 @@ tests:
   - run: recycle({obj})
     as: wizard
 - name: disassemble_with_read_permission
+  requires: {builtins: [typeof]}
   description: disassemble succeeds if programmer has read permission
   permission: programmer
   steps:
@@ -968,6 +979,7 @@ tests:
   cleanup:
   - run: recycle({obj})
 - name: disassemble_wizard_bypasses_read
+  requires: {builtins: [typeof]}
   description: disassemble succeeds if programmer is wizard even without read permission
   permission: wizard
   steps:

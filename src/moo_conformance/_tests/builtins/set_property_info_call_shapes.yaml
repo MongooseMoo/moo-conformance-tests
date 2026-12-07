@@ -21,7 +21,7 @@ tests:
         - [float, 'set_property_info(1.5, "name", {#0, ""})']
         - [str, 'set_property_info("x", "name", {#0, ""})']
         - [err, 'set_property_info(E_ARGS, "name", {#0, ""})']
-        - [map, 'set_property_info([1 -> 2], "name", {#0, ""})']
+        - [map, 'set_property_info([1 -> 2], "name", {#0, ""})', {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

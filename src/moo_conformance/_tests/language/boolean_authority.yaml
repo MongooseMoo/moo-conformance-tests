@@ -1,10 +1,8 @@
 name: boolean_authority
 description: Toast-authoritative edge semantics for boolean values.
 requires:
-  builtins:
-    - mapkeys
-    - maphaskey
-    - toliteral
+  builtins: [mapkeys, maphaskey, toliteral]
+  features: [booleans]
 tests:
   - name: boolean_relational_comparisons_use_default_zero
     code: >-
@@ -25,6 +23,7 @@ tests:
       value: [E_TYPE, E_TYPE, E_TYPE, E_TYPE]
 
   - name: distinct_boolean_keys_survive_both_insertion_orders
+    requires: {features: [maps], builtins: [length]}
     statement: |
       false_first = [];
       false_first[false] = "false";
@@ -40,6 +39,7 @@ tests:
       value: [2, "false", "true", 2, "false", "true"]
 
   - name: boolean_and_equal_integer_mixed_map_reachability
+    requires: {features: [maps]}
     statement: |
       values = [];
       values[true] = "boolean one";

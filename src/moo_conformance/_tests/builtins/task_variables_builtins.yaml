@@ -5,27 +5,12 @@ description: >
   verb, args, the command variables and the type constants) with its value,
   even when the frame's code never names it, plus each assigned local.
 requires:
-  builtins:
-    - queued_tasks
-    - task_stack
-    - suspend
-    - task_id
-    - kill_task
-    - create
-    - add_property
-    - add_verb
-    - set_verb_code
-    - mapdelete
-    - toliteral
-    - mapkeys
-    - strcmp
-    - new_waif
-    - maphaskey
-    - eval
-    - recycle
+  builtins: [queued_tasks, task_stack, suspend, task_id, kill_task, create, add_property, add_verb, set_verb_code, mapdelete, toliteral, mapkeys, strcmp, new_waif, maphaskey, eval, recycle, queued_tasks/1]
+  features: [maps]
 
 tests:
   - name: pending_fork_map_has_unnamed_builtins
+    requires: {features: [waifs, anonymous, booleans]}
     permission: wizard
     steps:
       - run: |
@@ -65,6 +50,7 @@ tests:
   # from the map; each local and built-in read here is read again after the
   # suspension so it is still bound while the task waits.
   - name: suspended_frames_map_has_unnamed_builtins
+    requires: {features: [waifs, anonymous], builtins: [task_stack/3]}
     permission: wizard
     steps:
       - run: |
@@ -135,6 +121,7 @@ tests:
           recycle({obj});
 
   - name: suspended_eval_frame_map_has_unnamed_builtins
+    requires: {features: [waifs, anonymous, booleans], builtins: [eval/2]}
     permission: wizard
     steps:
       - run: |
@@ -237,6 +224,7 @@ tests:
           recycle({obj});
 
   - name: unnamed_caller_keeps_waif_and_anonymous_values
+    requires: {features: [waifs, anonymous], builtins: [typeof]}
     permission: wizard
     steps:
       - run: |

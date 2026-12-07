@@ -3,6 +3,7 @@ description: Closing a connection (boot_player() or the client) leaves its forke
 
 requires:
   builtins: [create, add_property, add_verb, set_verb_code, listen, unlisten, recycle, boot_player, suspend, read, read_http, set_connection_option, set_player_flag]
+  features: [maps]
 
 tests:
   - name: booting_login_task_finishes_before_user_disconnected
@@ -312,6 +313,7 @@ tests:
         as: wizard
 
   - name: reading_task_gets_e_invarg_on_boot
+    requires: {builtins: [toliteral]}
     description: a task reading from a connection that is booted is resumed with E_INVARG
     steps:
       - allocate_port:
@@ -378,6 +380,7 @@ tests:
         as: wizard
 
   - name: logged_in_reader_gets_e_invarg_on_boot
+    requires: {builtins: [toliteral]}
     description: a logged-in player's task reading from its connection is resumed with E_INVARG after user_disconnected when the connection is booted
     steps:
       - allocate_port:
@@ -454,6 +457,7 @@ tests:
         as: wizard
 
   - name: read_http_waiter_gets_e_invarg_on_boot
+    requires: {builtins: [toliteral]}
     description: a task waiting in read_http() on a connection that is booted is resumed with E_INVARG after user_disconnected
     steps:
       - allocate_port:

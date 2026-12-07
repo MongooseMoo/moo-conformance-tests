@@ -1,16 +1,12 @@
 name: float_boundary_dump_persistence
 description: Verifies finite binary64 boundary identity across a managed v17 restart.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - dump_database
-    - mapkeys
-    - toliteral
-    - typeof
+  builtins: [add_property, delete_property, dump_database, mapkeys, toliteral, typeof, length]
   config: [managed_server]
+  features: [maps]
 tests:
   - name: maximum_normal_and_subnormal_values_survive_dump_and_restart
+    skip_if: "feature.float_literals_read_back"
     permission: wizard
     steps:
       - run: |

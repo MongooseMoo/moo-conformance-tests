@@ -30,12 +30,14 @@ tests:
           value: 2
 
   - name: eval_supports_fork_statement
+    requires: {builtins: [eval]}
     permission: wizard
     code: "eval(\"fork (0) endfork return 1;\") == {1, 1}"
     expect:
       value: 1
 
   - name: waif_typeof_and_invalid
+    requires: {features: [waifs], builtins: [add_verb, create, new_waif, recycle, set_verb_code, typeof, valid]}
     steps:
       - run: |
           c = create($nothing);
@@ -50,6 +52,7 @@ tests:
           value: [1, 0]
 
   - name: waif_parents_is_invarg
+    requires: {features: [waifs, multiple_inheritance], builtins: [add_verb, create, new_waif, parents, recycle, set_verb_code]}
     steps:
       - run: |
           c = create($nothing);
@@ -66,6 +69,7 @@ tests:
           error: E_INVARG
 
   - name: waif_is_player_is_type_error
+    requires: {features: [waifs], builtins: [add_verb, create, is_player, new_waif, recycle, set_verb_code]}
     steps:
       - run: |
           c = create($nothing);
@@ -82,6 +86,7 @@ tests:
           error: E_TYPE
 
   - name: waif_owner_is_creator_and_immutable
+    requires: {features: [waifs], builtins: [add_verb, create, new_waif, recycle, set_verb_code, toliteral]}
     steps:
       - run: |
           c = create($nothing);
@@ -98,6 +103,7 @@ tests:
           value: [1, "E_PERM"]
 
   - name: waif_class_property_readable_through_waif
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, new_waif, recycle, set_verb_code, toliteral]}
     steps:
       - run: |
           c = create($nothing);
@@ -114,6 +120,7 @@ tests:
           value: [123, "E_PROPNF", 1, "wxyz"]
 
   - name: waif_class_property_inherited_from_ancestor
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, new_waif, recycle, set_verb_code]}
     steps:
       - run: |
           gp = create($nothing);
@@ -131,6 +138,7 @@ tests:
           value: "inherited"
 
   - name: waif_property_assignment_stays_on_waif
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, new_waif, recycle, set_verb_code]}
     steps:
       - run: |
           c = create($nothing);
@@ -148,6 +156,7 @@ tests:
           value: [99, 1, 1]
 
   - name: waif_verb_dispatch_uses_colon_verbs
+    requires: {features: [waifs], builtins: [add_verb, create, new_waif, recycle, set_verb_code, toliteral, typeof]}
     steps:
       - run: |
           c = create($nothing);
@@ -169,6 +178,7 @@ tests:
             - "plain"
 
   - name: waif_recycle_verb_called_on_release
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend, typeof]}
     steps:
       - run: |
           try
@@ -200,6 +210,7 @@ tests:
         as: wizard
 
   - name: waif_map_key_allowed_and_literal_shape
+    requires: {features: [maps, waifs], builtins: [add_verb, create, new_waif, recycle, set_verb_code, toliteral, typeof]}
     description: A waif can be a map key; toliteral renders "[[class = #N, owner = #N]]".
     steps:
       - run: |

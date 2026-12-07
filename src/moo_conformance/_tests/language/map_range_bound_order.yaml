@@ -10,14 +10,15 @@ description: >
   either bound is a list or map, then E_RANGE when either key is missing.
 
 requires:
-  builtins:
-    - toliteral
+  builtins: [toliteral]
+  features: [maps]
 
 tests:
   # Read: bounds of different types, neither key present. The rows go through
   # the six bound types in compare() order; a from of a later type than to
   # gives [], an earlier type raises E_RANGE.
   - name: map_range_read_from_int_mixed_to
+    requires: {features: [booleans]}
     statement: |
       m = ["q" -> 0];
       return {`m[1..#1] ! ANY', `m[1..E_PERM] ! ANY', `m[1..1.5] ! ANY', `m[1..true] ! ANY', `m[1.."a"] ! ANY'};
@@ -25,6 +26,7 @@ tests:
       value: [E_RANGE, E_RANGE, E_RANGE, E_RANGE, E_RANGE]
 
   - name: map_range_read_from_obj_mixed_to
+    requires: {features: [booleans, index_extensions]}
     statement: |
       m = ["q" -> 0];
       return {`m[#1..1] ! ANY', `m[#1..E_PERM] ! ANY', `m[#1..1.5] ! ANY', `m[#1..true] ! ANY', `m[#1.."a"] ! ANY'};
@@ -32,6 +34,7 @@ tests:
       value: [{}, E_RANGE, E_RANGE, E_RANGE, E_RANGE]
 
   - name: map_range_read_from_err_mixed_to
+    requires: {features: [booleans]}
     statement: |
       m = ["q" -> 0];
       return {`m[E_PERM..1] ! ANY', `m[E_PERM..#1] ! ANY', `m[E_PERM..1.5] ! ANY', `m[E_PERM..true] ! ANY', `m[E_PERM.."a"] ! ANY'};
@@ -39,6 +42,7 @@ tests:
       value: [{}, {}, E_RANGE, E_RANGE, E_RANGE]
 
   - name: map_range_read_from_float_mixed_to
+    requires: {features: [booleans]}
     statement: |
       m = ["q" -> 0];
       return {`m[1.5..1] ! ANY', `m[1.5..#1] ! ANY', `m[1.5..E_PERM] ! ANY', `m[1.5..true] ! ANY', `m[1.5.."a"] ! ANY'};
@@ -46,6 +50,7 @@ tests:
       value: [{}, {}, {}, E_RANGE, E_RANGE]
 
   - name: map_range_read_from_bool_mixed_to
+    requires: {features: [booleans]}
     statement: |
       m = ["q" -> 0];
       return {`m[true..1] ! ANY', `m[true..#1] ! ANY', `m[true..E_PERM] ! ANY', `m[true..1.5] ! ANY', `m[true.."a"] ! ANY'};
@@ -53,6 +58,7 @@ tests:
       value: [{}, {}, {}, {}, E_RANGE]
 
   - name: map_range_read_from_str_mixed_to
+    requires: {features: [booleans]}
     statement: |
       m = ["q" -> 0];
       return {`m["a"..1] ! ANY', `m["a"..#1] ! ANY', `m["a"..E_PERM] ! ANY', `m["a"..1.5] ! ANY', `m["a"..true] ! ANY'};
@@ -69,6 +75,7 @@ tests:
 
   # Read: every key present, bounds of different types in both directions.
   - name: map_range_read_mixed_keys_present
+    requires: {features: [booleans]}
     statement: |
       m = [1 -> "i", #1 -> "o", E_PERM -> "e", 1.5 -> "f", true -> "b", "a" -> "s"];
       return {toliteral(m[#1..true]), toliteral(m[1.."a"]), toliteral(m[E_PERM..1.5]), toliteral(m["a"..1]), toliteral(m[true..#1])};
@@ -77,12 +84,14 @@ tests:
 
   # Read: same-type bounds with from after to and keys missing give [].
   - name: map_range_read_same_type_inverted_missing_keys
+    requires: {features: [booleans]}
     statement: |
       return {`["a" -> 1]["z".."b"] ! ANY', `[1.5 -> 1][2.5..0.5] ! ANY', `[#1 -> 1][#5..#2] ! ANY', `[E_PERM -> 1][E_RANGE..E_TYPE] ! ANY', `["x" -> 1][true..false] ! ANY', `["x" -> 1][5..2] ! ANY'};
     expect:
       value: [{}, {}, {}, {}, {}, {}]
 
   - name: map_range_read_same_type_ascending_missing_keys
+    requires: {features: [booleans]}
     statement: |
       return {`["a" -> 1]["b".."z"] ! ANY', `[1.5 -> 1][0.5..2.5] ! ANY', `[#1 -> 1][#2..#5] ! ANY', `[E_PERM -> 1][E_TYPE..E_RANGE] ! ANY', `["x" -> 1][false..true] ! ANY', `["x" -> 1][2..5] ! ANY'};
     expect:

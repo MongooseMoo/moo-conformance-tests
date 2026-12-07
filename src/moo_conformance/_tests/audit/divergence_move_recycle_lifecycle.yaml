@@ -24,6 +24,7 @@ tests:
       error: E_INVARG
 
   - name: move_negative_position_is_invarg
+    requires: {builtins: [move/3]}
     steps:
       - run: |
           a = create($nothing);
@@ -102,6 +103,7 @@ tests:
         as: wizard
 
   - name: move_wizard_ignores_falsy_accept_but_still_calls_it
+    requires: {builtins: [length]}
     steps:
       - run: |
           try
@@ -132,6 +134,7 @@ tests:
         as: wizard
 
   - name: move_accept_not_called_when_destination_is_current_location
+    requires: {builtins: [length]}
     steps:
       - run: |
           try
@@ -192,6 +195,7 @@ tests:
         as: wizard
 
   - name: move_exitfunc_sees_new_location
+    requires: {builtins: [length]}
     description: db location changes before exitfunc runs; exitfunc observes what already at destination.
     steps:
       - run: |
@@ -279,6 +283,7 @@ tests:
         as: wizard
 
   - name: move_exitfunc_suspend_then_enterfunc_still_runs
+    requires: {builtins: [suspend]}
     steps:
       - run: |
           try
@@ -349,6 +354,7 @@ tests:
         as: wizard
 
   - name: move_position_inserts_into_contents
+    requires: {builtins: [move/3]}
     steps:
       - run: |
           box = create($nothing);
@@ -371,6 +377,7 @@ tests:
           value: [1, 1]
 
   - name: move_same_location_with_position_reorders_without_hooks
+    requires: {builtins: [move/3]}
     steps:
       - run: |
           try
@@ -463,6 +470,7 @@ tests:
         as: wizard
 
   - name: recycle_moves_contents_out_with_exitfunc_on_recycled_object
+    requires: {builtins: [length]}
     steps:
       - run: |
           try
@@ -527,6 +535,7 @@ tests:
         as: wizard
 
   - name: recycle_reparents_children_to_grandparent
+    requires: {builtins: [parent]}
     steps:
       - run: |
           gp = create($nothing);
@@ -542,6 +551,7 @@ tests:
           value: 1
 
   - name: recycle_suspending_recycle_verb_completes
+    requires: {builtins: [suspend]}
     steps:
       - run: |
           try

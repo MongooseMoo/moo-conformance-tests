@@ -6,10 +6,8 @@ description: >
   references stays valid, as in ToastStunt's bf_recycle and
   db_destroy_object.
 requires:
-  builtins:
-  - create
-  - recycle
-  - valid
+  builtins: [create, recycle, valid, add_property]
+  features: [anonymous]
 tests:
   - name: anonymous_held_by_another_property_survives
     permission: wizard
@@ -27,6 +25,7 @@ tests:
       value: [1, 1]
 
   - name: anonymous_in_map_value_held_elsewhere_survives
+    requires: {features: [maps]}
     permission: wizard
     statement: |
       h = create($nothing);
@@ -42,6 +41,7 @@ tests:
       value: [1, 1]
 
   - name: anonymous_held_only_by_recycled_object_is_destroyed
+    requires: {builtins: [add_verb, set_verb_code, suspend]}
     permission: wizard
     statement: |
       k = create($nothing);

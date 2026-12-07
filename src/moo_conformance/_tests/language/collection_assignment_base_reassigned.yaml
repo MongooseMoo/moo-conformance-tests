@@ -90,6 +90,7 @@ tests:
       value: [1, 0, 3]
 
   - name: map_key_assigning_base_updates_original_map
+    requires: {features: [maps]}
     statement: |
       l = ["a" -> 1];
       l[(l = 3) && "b"] = 2;

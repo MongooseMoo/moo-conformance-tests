@@ -1,7 +1,7 @@
 name: server_started_callback_context
 description: Restart invokes server_started once with a fresh server frame regardless of its outcome.
 requires:
-  builtins: [dump_database]
+  builtins: [dump_database, add_property, add_verb, caller_perms, callers, create, delete_verb, set_verb_code, task_perms]
   config: [managed_server]
 tests:
   - name: server_started_{outcome}_frame_and_continuation
@@ -10,8 +10,8 @@ tests:
       rows:
         - [false_return, "return 0;"]
         - [true_return, "return 1;"]
-        - [error, "raise(E_INVARG);"]
-        - [suspend, "suspend(0); return 0;"]
+        - [error, "raise(E_INVARG);", {requires: {builtins: [raise]}}]
+        - [suspend, "suspend(0); return 0;", {requires: {builtins: [suspend]}}]
     steps:
       - restart_server: {reset_db: true}
       - run: |

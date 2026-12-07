@@ -12,19 +12,19 @@ tests:
     table:
       columns: [builtin, case, expr]
       rows:
-        - [string_hash, flag_float, 'string_hash("abc", "sha256", 1.5)']
-        - [string_hash, flag_obj, 'string_hash("abc", "sha256", #0)']
-        - [string_hash, flag_str, 'string_hash("abc", "sha256", "x")']
-        - [string_hash, flag_err, 'string_hash("abc", "sha256", E_ARGS)']
-        - [string_hash, flag_list, 'string_hash("abc", "sha256", {1})']
-        - [string_hash, flag_map, 'string_hash("abc", "sha256", [1 -> 2])']
+        - [string_hash, flag_float, 'string_hash("abc", "sha256", 1.5)', {requires: {builtins: [string_hash/3]}}]
+        - [string_hash, flag_obj, 'string_hash("abc", "sha256", #0)', {requires: {builtins: [string_hash/3]}}]
+        - [string_hash, flag_str, 'string_hash("abc", "sha256", "x")', {requires: {builtins: [string_hash/3]}}]
+        - [string_hash, flag_err, 'string_hash("abc", "sha256", E_ARGS)', {requires: {builtins: [string_hash/3]}}]
+        - [string_hash, flag_list, 'string_hash("abc", "sha256", {1})', {requires: {builtins: [string_hash/3]}}]
+        - [string_hash, flag_map, 'string_hash("abc", "sha256", [1 -> 2])', {requires: {features: [maps], builtins: [string_hash/3]}}]
 
-        - [binary_hash, flag_float, 'binary_hash("abc", "sha256", 1.5)']
-        - [binary_hash, flag_obj, 'binary_hash("abc", "sha256", #0)']
-        - [binary_hash, flag_str, 'binary_hash("abc", "sha256", "x")']
-        - [binary_hash, flag_err, 'binary_hash("abc", "sha256", E_ARGS)']
-        - [binary_hash, flag_list, 'binary_hash("abc", "sha256", {1})']
-        - [binary_hash, flag_map, 'binary_hash("abc", "sha256", [1 -> 2])']
+        - [binary_hash, flag_float, 'binary_hash("abc", "sha256", 1.5)', {requires: {builtins: [binary_hash/3]}}]
+        - [binary_hash, flag_obj, 'binary_hash("abc", "sha256", #0)', {requires: {builtins: [binary_hash/3]}}]
+        - [binary_hash, flag_str, 'binary_hash("abc", "sha256", "x")', {requires: {builtins: [binary_hash/3]}}]
+        - [binary_hash, flag_err, 'binary_hash("abc", "sha256", E_ARGS)', {requires: {builtins: [binary_hash/3]}}]
+        - [binary_hash, flag_list, 'binary_hash("abc", "sha256", {1})', {requires: {builtins: [binary_hash/3]}}]
+        - [binary_hash, flag_map, 'binary_hash("abc", "sha256", [1 -> 2])', {requires: {features: [maps], builtins: [binary_hash/3]}}]
     code: "{expr}"
     expect:
       type: str

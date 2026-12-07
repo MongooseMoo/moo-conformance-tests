@@ -5,8 +5,9 @@ description: >
   refers to it.
 server_db: LastMoveAnonReference.db
 requires:
-  builtins: [dump_database]
+  builtins: [dump_database, parent, typeof, valid]
   config: [managed_server, server_dir, server_db_dir]
+  features: [anonymous, toast_db_format]
 # The managed server command must use {db}.new as its output database.
 # The fixture gives #4 a last_move of ["source" -> anonymous #8, "time" -> 0].
 # Anonymous #8 (parent #5, name "last_move_anon") has no other reference:

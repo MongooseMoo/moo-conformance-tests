@@ -32,6 +32,7 @@ requires:
 tests:
   # disassemble() uses find_described_verb: a verb defined on the object itself.
   - name: disassemble_inherited_verb_is_verbnf
+    requires: {features: [booleans], builtins: [typeof]}
     permission: wizard
     steps:
       - run: p = create($nothing); add_verb(p, {player, "rxd", "foo"}, {"this", "none", "this"}); set_verb_code(p, "foo", {"return 1;"}); return p;
@@ -80,6 +81,7 @@ tests:
       error: '{error}'
 
   - name: add_verb_tab_only_names_is_one_name
+    requires: {features: [unicode]}
     permission: wizard
     steps:
       - run: create($nothing)
@@ -180,6 +182,7 @@ tests:
       error: E_INVARG
 
   - name: set_property_info_anonymous_object_is_type_error
+    requires: {features: [anonymous]}
     permission: wizard
     statement: |
       p = create($nothing);
@@ -192,6 +195,7 @@ tests:
       value: E_TYPE
 
   - name: set_property_info_waif_is_type_error
+    requires: {features: [waifs], builtins: [new_waif]}
     permission: wizard
     statement: |
       c = create($nothing);

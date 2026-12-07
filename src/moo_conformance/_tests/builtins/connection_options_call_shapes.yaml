@@ -2,8 +2,7 @@ name: connection_options_call_shapes
 description: Arity coverage for connection_options().
 
 requires:
-  builtins:
-    - connection_options
+  builtins: [connection_options, connection_options/2]
 
 tests:
   - name: connection_options_named_invalid_connection

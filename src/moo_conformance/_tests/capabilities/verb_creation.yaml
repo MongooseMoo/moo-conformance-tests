@@ -1,6 +1,9 @@
 name: verb_creation_verification
 description: Verifies verb_setup creates callable verbs
 
+requires:
+  features: [waifs, primitive_prototypes]
+  builtins: [create, recycle, typeof]
 tests:
   - name: verb_setup_creates_verb
     permission: wizard

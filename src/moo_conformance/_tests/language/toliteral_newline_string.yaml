@@ -3,8 +3,11 @@ description: >-
   toliteral escapes only '"' and '\' in a string, so a newline (from chr(10))
   is emitted raw, and that literal cannot be read back because a string
   literal cannot cross a source line.
+requires:
+  builtins: [toliteral]
 tests:
   - name: toliteral_keeps_newline_raw
+    requires: {builtins: [chr, index, length]}
     permission: wizard
     statement: |
       s = chr(10) + "a";
@@ -13,18 +16,21 @@ tests:
     expect:
       value: [4, 1, 0]
   - name: toliteral_newline_string_does_not_read_back
+    requires: {builtins: [chr, eval]}
     permission: wizard
     statement: |
       return eval("return " + toliteral(chr(10) + "a") + ";");
     expect:
       value: [0, ["Line 1:  Missing quote", "Line 1:  syntax error"]]
   - name: toliteral_newline_inside_list_does_not_read_back
+    requires: {builtins: [chr, eval]}
     permission: wizard
     statement: |
       return eval("return " + toliteral({1, "x" + chr(10)}) + ";");
     expect:
       value: [0, ["Line 1:  Missing quote", "Line 1:  Missing quote", "Line 1:  syntax error"]]
   - name: toliteral_escapes_quote_and_backslash_and_reads_back
+    requires: {builtins: [eval]}
     statement: |
       s = "q\"b\\e";
       return eval("return " + toliteral(s) + ";")[2] == s;

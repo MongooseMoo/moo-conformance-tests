@@ -2,7 +2,7 @@ name: command_parsing
 description: Tests for command parsing and the "huh" mechanism
 
 requires:
-  builtins: [add_property, delete_property, add_verb, set_verb_code, notify]
+  builtins: [add_property, delete_property, add_verb, set_verb_code, notify, delete_verb]
   features: [command_dispatch, server_options]
 
 teardown:

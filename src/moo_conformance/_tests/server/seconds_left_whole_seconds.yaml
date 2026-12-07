@@ -9,15 +9,11 @@ description: |
   they are committed.
 
 requires:
-  builtins:
-    - seconds_left
-    - ticks_left
-    - suspend
-    - yin
-    - load_server_options
+  builtins: [seconds_left, ticks_left, suspend, yin, load_server_options, add_property, delete_property]
 
 tests:
   - name: seconds_left_reads_zero_in_last_second_so_guard_yields
+    requires: {builtins: [length, tostr]}
     description: |
       With bg_seconds 1 and a tick limit that never binds, a forked loop that
       suspends when seconds_left() < 1 yields three times and finishes; each
@@ -91,6 +87,7 @@ tests:
         as: wizard
 
   - name: yin_min_seconds_one_yields_in_last_second
+    requires: {builtins: [tostr]}
     description: |
       With bg_seconds 1 and a tick limit that never binds, yin(0, 1000, 1)
       suspends in the last second of CPU, so a forked loop calling it yields

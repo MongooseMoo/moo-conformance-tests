@@ -17,7 +17,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: "`raise({code_expr}) ! ANY => 1'"
     expect:
       value: 1
@@ -33,7 +33,7 @@ tests:
         - [str, '"x"']
         - [err, "E_ARGS"]
         - [list, "{}"]
-        - [map, "[1 -> 2]"]
+        - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: '`raise({code_expr}, "shape") ! ANY => 1'''
     expect:
       value: 1
@@ -50,7 +50,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
         - columns: [value_kind, value_expr]
           rows:
             - [int, "1"]
@@ -59,7 +59,7 @@ tests:
             - [str, '"x"']
             - [err, "E_ARGS"]
             - [list, "{}"]
-            - [map, "[1 -> 2]"]
+            - [map, "[1 -> 2]", {requires: {features: [maps]}}]
     code: '`raise({code_expr}, "shape", {value_expr}) ! ANY => 1'''
     expect:
       value: 1

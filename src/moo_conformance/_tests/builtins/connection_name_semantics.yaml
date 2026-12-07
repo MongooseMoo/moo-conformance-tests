@@ -8,8 +8,7 @@ description: >
   Assertions check shape, not exact hosts, so they are environment-robust.
 
 requires:
-  builtins:
-    - connection_name
+  builtins: [connection_name, index]
 
 tests:
   - name: connection_name_default_is_bare_name
@@ -20,6 +19,7 @@ tests:
       value: 1
 
   - name: connection_name_method1_is_bare_ip
+    requires: {builtins: [connection_name/2]}
     description: Method 1 returns the numeric IP (no spaces, has . or :).
     steps:
       - run: |
@@ -30,6 +30,7 @@ tests:
           value: 1
 
   - name: connection_name_other_methods_full_legacy_format
+    requires: {builtins: [connection_name/2]}
     description: >
       Any method other than 1 (including 0, 2, 3, -1) returns the full legacy
       string "port L from HOST [IP], port R".
@@ -47,6 +48,7 @@ tests:
           value: [1, 1, 1, 1]
 
   - name: connection_name_bare_name_appears_in_full_format
+    requires: {builtins: [connection_name/2]}
     description: The bare name is the HOST segment of the full legacy string.
     steps:
       - run: |

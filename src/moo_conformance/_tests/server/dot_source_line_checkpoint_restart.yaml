@@ -6,18 +6,7 @@ description: >
   suspended eval frame and the forked task both resume after reload and
   perform their property writes.
 requires:
-  builtins:
-    - dump_database
-    - queued_tasks
-    - kill_task
-    - create
-    - recycle
-    - add_property
-    - add_verb
-    - set_verb_code
-    - eval
-    - suspend
-    - chr
+  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, eval, suspend, chr, length, tostr, typeof]
   config: [managed_server]
 tests:
   - name: dot_leading_source_lines_survive_checkpoint_restart

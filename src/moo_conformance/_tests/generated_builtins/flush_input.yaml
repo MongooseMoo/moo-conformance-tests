@@ -45,6 +45,7 @@ tests:
   expect:
     error: E_TYPE
 - name: flush_input_runtime_outcome_matches_inferred_types
+  requires: {builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = flush_input(#0);\n  return typeof(result) == INT;\n\
     except e (E_PERM)\n  return 1;\nendtry\n"

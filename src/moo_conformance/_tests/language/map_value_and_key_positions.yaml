@@ -3,6 +3,7 @@ requires:
   builtins: [maphaskey, mapkeys, mapvalues]
 tests:
   - name: replacing_a_folded_key_preserves_its_position_and_changes_its_spelling
+    requires: {features: [maps], builtins: [equal]}
     statement: |
       old = ["z" -> "same", "Bee" -> "none", 1 -> "SAME"];
       changed = old;

@@ -6,6 +6,7 @@ requires:
 
 tests:
   - name: eval_requires_programmer
+    requires: {builtins: [add_verb, create, recycle, set_verb_code]}
     steps:
       - run: "create($nothing)"
         as: wizard
@@ -42,24 +43,28 @@ tests:
       error: E_TYPE
 
   - name: eval_requires_string_arguments_two_ints
+    requires: {builtins: [eval/2]}
     permission: wizard
     code: "eval(1, 2)"
     expect:
       error: E_TYPE
 
   - name: eval_requires_string_arguments_map
+    requires: {features: [maps]}
     permission: wizard
     code: "eval({})"
     expect:
       error: E_TYPE
 
   - name: eval_requires_string_arguments_list
+    requires: {features: [maps]}
     permission: wizard
     code: "eval([])"
     expect:
       error: E_TYPE
 
   - name: eval_evaluates_multiple_strings
+    requires: {builtins: [eval/5]}
     permission: wizard
     code: 'eval("x = 0;", "for i in [1..5]", "x = x + i;", "endfor", "return x;")'
     expect:
@@ -78,6 +83,7 @@ tests:
       error: E_DIV
 
   - name: eval_string_index_succeeds_in_eval_frame
+    requires: {builtins: [index, raise]}
     permission: wizard
     code: 'eval("return index(\"caller && raise(E_PERM);\", \"caller\");")'
     expect:

@@ -1,7 +1,7 @@
 name: nonfinite_float_checkpoint_restart
 description: Signed infinities in a property and on a suspended task's stack survive a checkpoint restart.
 requires:
-  builtins: [create, recycle, add_property, simplex_noise, toliteral, suspend, resume, kill_task, dump_database]
+  builtins: [create, recycle, add_property, simplex_noise, toliteral, suspend, resume, kill_task, dump_database, length]
   config: [managed_server]
 tests:
   - name: nonfinite_float_survives_checkpoint_restart

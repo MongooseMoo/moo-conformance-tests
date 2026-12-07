@@ -1,5 +1,7 @@
 name: parser_string_lines
 description: A quoted string cannot cross a source line boundary
+requires:
+  builtins: [eval, eval/2]
 tests:
   - name: string_crossing_lines_rejected
     code: 'eval("return \"a", "b\";")'

@@ -15,7 +15,7 @@ tests:
         - [float, "properties(1.5)"]
         - [str, 'properties("x")']
         - [err, "properties(E_ARGS)"]
-        - [map, "properties([1 -> 2])"]
+        - [map, "properties([1 -> 2])", {requires: {features: [maps]}}]
     code: "{expr}"
     expect:
       error: E_TYPE

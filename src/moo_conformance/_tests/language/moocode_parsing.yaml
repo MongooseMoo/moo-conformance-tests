@@ -38,16 +38,19 @@ tests:
       value: 2
 
   - name: caret_collection_first
+    requires: {features: [index_extensions]}
     code: "{1, 2, 3}[^]"
     expect:
       value: 1
 
   - name: caret_collection_range_spaced
+    requires: {features: [index_extensions]}
     code: "{1, 2, 3}[^ .. ^ + 1]"
     expect:
       value: [1, 2]
 
   - name: caret_collection_range_unspaced
+    requires: {features: [index_extensions]}
     code: "{1, 2, 3}[^..^ + 1]"
     expect:
       value: [1, 2]
@@ -68,11 +71,13 @@ tests:
       value: [2, 3]
 
   - name: bitwise_and
+    requires: {features: [bitwise_operators]}
     code: "1 &. 2"
     expect:
       value: 0
 
   - name: bitwise_and_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -85,6 +90,7 @@ tests:
       match: "BITAND"
 
   - name: bitwise_and_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -97,11 +103,13 @@ tests:
       value: ["1 &. 2;"]
 
   - name: bitwise_or
+    requires: {features: [bitwise_operators]}
     code: "1 |. 2"
     expect:
       value: 3
 
   - name: bitwise_or_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -114,6 +122,7 @@ tests:
       match: "BITOR"
 
   - name: bitwise_or_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -126,11 +135,13 @@ tests:
       value: ["1 |. 2;"]
 
   - name: bitwise_xor
+    requires: {features: [bitwise_operators]}
     code: "1 ^. 3"
     expect:
       value: 2
 
   - name: bitwise_xor_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -143,6 +154,7 @@ tests:
       match: "BITXOR"
 
   - name: bitwise_xor_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -155,11 +167,13 @@ tests:
       value: ["1 ^. 2;"]
 
   - name: bitwise_complement
+    requires: {features: [bitwise_operators]}
     code: "~0"
     expect:
       value: -1
 
   - name: bitwise_complement_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -172,6 +186,7 @@ tests:
       match: "COMPLEMENT"
 
   - name: bitwise_complement_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -184,11 +199,13 @@ tests:
       value: ["~123;"]
 
   - name: bit_shift_left
+    requires: {features: [bitwise_operators]}
     code: "1 << 2"
     expect:
       value: 4
 
   - name: bit_shift_left_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -201,6 +218,7 @@ tests:
       match: "BITSHL"
 
   - name: bit_shift_left_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -213,11 +231,13 @@ tests:
       value: ["1 << 2;"]
 
   - name: bit_shift_right
+    requires: {features: [bitwise_operators]}
     code: "8 >> 2"
     expect:
       value: 2
 
   - name: bit_shift_right_disassemble
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, disassemble, recycle, set_verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -230,6 +250,7 @@ tests:
       match: "BITSHR"
 
   - name: bit_shift_right_decompile
+    requires: {features: [bitwise_operators], builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -243,72 +264,84 @@ tests:
 
   # 32-bit shift edge cases
   - name: shift_left_negative_bits_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "0 << -1"
     expect:
       error: E_INVARG
 
   - name: shift_left_overflow_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "0 << 33"
     expect:
       error: E_INVARG
 
   - name: shift_left_zero_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "1 << 0"
     expect:
       value: 1
 
   - name: shift_left_max_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "1 << 31"
     expect:
       value: -2147483648
 
   - name: shift_left_all_bits_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "~0 << 31"
     expect:
       value: -2147483648
 
   - name: shift_left_to_zero_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "1 << 32"
     expect:
       value: 0
 
   - name: shift_right_negative_bits_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "0 >> -1"
     expect:
       error: E_INVARG
 
   - name: shift_right_overflow_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "0 >> 33"
     expect:
       error: E_INVARG
 
   - name: shift_right_zero_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "-2147483648 >> 0"
     expect:
       value: -2147483648
 
   - name: shift_right_max_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "-2147483648 >> 31"
     expect:
       value: 1
 
   - name: shift_right_all_bits_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "~0 >> 31"
     expect:
       value: 1
 
   - name: shift_right_to_zero_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "-2147483648 >> 32"
     expect:
@@ -316,54 +349,63 @@ tests:
 
   # 64-bit shift edge cases
   - name: shift_left_overflow_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "0 << 65"
     expect:
       error: E_INVARG
 
   - name: shift_left_max_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "1 << 63"
     expect:
       value: -9223372036854775808
 
   - name: shift_left_all_bits_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "~0 << 63"
     expect:
       value: -9223372036854775808
 
   - name: shift_left_to_zero_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "1 << 64"
     expect:
       value: 0
 
   - name: shift_right_overflow_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "0 >> 65"
     expect:
       error: E_INVARG
 
   - name: shift_right_zero_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "-9223372036854775807 >> 0"
     expect:
       value: -9223372036854775807
 
   - name: shift_right_max_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "-9223372036854775807 >> 63"
     expect:
       value: 1
 
   - name: shift_right_all_bits_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "~0 >> 63"
     expect:
       value: 1
 
   - name: shift_right_to_zero_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "-9223372036854775807 >> 64"
     expect:
@@ -371,12 +413,14 @@ tests:
 
   # Shift round-trip tests (32-bit)
   - name: shift_roundtrip_1_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(-2147483648 >> 1) << 1"
     expect:
       value: -2147483648
 
   - name: shift_roundtrip_2_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(1 << 1) >> 1"
     expect:
@@ -384,28 +428,33 @@ tests:
 
   # Operator precedence
   - name: precedence_shift_combined
+    requires: {features: [bitwise_operators]}
     code: "1 << 3 >> 2"
     expect:
       value: 2
 
   - name: precedence_complement_shift_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "~0 >> 1"
     expect:
       value: 2147483647
 
   - name: precedence_complement_shift_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "~0 >> 1"
     expect:
       value: 9223372036854775807
 
   - name: precedence_shift_and
+    requires: {features: [bitwise_operators]}
     code: "1 << 1 &. 2"
     expect:
       value: 2
 
   - name: precedence_shift_and_right
+    requires: {features: [bitwise_operators]}
     code: "4 >> 2 &. 1"
     expect:
       value: 1
@@ -417,6 +466,7 @@ tests:
       value: 0
 
   - name: precedence_or_and_unparse
+    requires: {builtins: [add_verb, create, recycle, set_verb_code, verb_code]}
     description: Decompiled code parenthesizes && and || by their shared level.
     permission: programmer
     statement: |
@@ -430,48 +480,56 @@ tests:
       value: ["x = a || b && c;", "x = a || (b && c);", "x = a && b || c;", "return a || b && c;"]
 
   - name: shift_roundtrip_7_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(-2147483648 >> 7) << 7"
     expect:
       value: -2147483648
 
   - name: shift_roundtrip_7_forward_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(1 << 7) >> 7"
     expect:
       value: 1
 
   - name: shift_roundtrip_15_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(-2147483648 >> 15) << 15"
     expect:
       value: -2147483648
 
   - name: shift_roundtrip_15_forward_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(1 << 15) >> 15"
     expect:
       value: 1
 
   - name: shift_roundtrip_23_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(-2147483648 >> 23) << 23"
     expect:
       value: -2147483648
 
   - name: shift_roundtrip_23_forward_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(1 << 23) >> 23"
     expect:
       value: 1
 
   - name: shift_roundtrip_31_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(-2147483648 >> 31) << 31"
     expect:
       value: -2147483648
 
   - name: shift_roundtrip_31_forward_32bit
+    requires: {features: [bitwise_operators]}
     skip_if: "feature.64bit"
     code: "(1 << 31) >> 31"
     expect:
@@ -479,42 +537,49 @@ tests:
 
   # Shift round-trip tests (64-bit)
   - name: shift_roundtrip_1_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(-9223372036854775807 >> 1) << 1"
     expect:
       value: -9223372036854775808
 
   - name: shift_roundtrip_15_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(-9223372036854775807 >> 15) << 15"
     expect:
       value: -9223372036854775808
 
   - name: shift_roundtrip_31_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(-9223372036854775807 >> 31) << 31"
     expect:
       value: -9223372036854775808
 
   - name: shift_roundtrip_47_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(-9223372036854775807 >> 47) << 47"
     expect:
       value: -9223372036854775808
 
   - name: shift_roundtrip_47_forward_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(1 << 47) >> 47"
     expect:
       value: 1
 
   - name: shift_roundtrip_63_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(-9223372036854775807 >> 63) << 63"
     expect:
       value: -9223372036854775808
 
   - name: shift_roundtrip_63_forward_64bit
+    requires: {features: [bitwise_operators]}
     skip_if: "not feature.64bit"
     code: "(1 << 63) >> 63"
     expect:

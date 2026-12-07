@@ -3,13 +3,7 @@ description: >
   A queued fork restored from a checkpoint takes its tick limit from the
   $server_options in force when it first runs after the restart.
 requires:
-  builtins:
-    - add_property
-    - delete_property
-    - load_server_options
-    - ticks_left
-    - suspend
-    - dump_database
+  builtins: [add_property, delete_property, load_server_options, ticks_left, suspend, dump_database, properties]
   config: [managed_server]
 tests:
   - name: restored_fork_takes_bg_ticks_set_after_restart

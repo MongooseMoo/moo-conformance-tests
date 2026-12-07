@@ -3,6 +3,7 @@ requires:
   builtins: [create, recycle, recreate, max_object, next_recycled_object, recycled_objects, owned_objects, reset_max_object]
 tests:
   - name: recycled_slot_is_inclusive_then_disappears_at_the_new_allocation_bound
+    requires: {builtins: [valid]}
     permission: wizard
     statement: |
       first = create($nothing);
@@ -27,6 +28,7 @@ tests:
       value: [[1, 1, 1], E_INVARG, E_INVARG, 1, 1]
 
   - name: owned_objects_reinserts_recreated_slot_in_numeric_order
+    requires: {builtins: [valid]}
     permission: wizard
     statement: |
       owner = create($nothing);

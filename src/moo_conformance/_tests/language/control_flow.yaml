@@ -216,6 +216,7 @@ tests:
       value: "inner-no"
 
   - name: ternary_with_expressions
+    requires: {features: [bitwise_operators]}
     description: Expressions in ternary branches
     code: "(3 > 2) ? 3 + 4 | 5 + 6"
     expect:

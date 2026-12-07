@@ -10,6 +10,7 @@ tests:
   # =========================================================================
 
   - name: players_returns_list
+    requires: {builtins: [typeof]}
     permission: wizard
     code: "typeof(players())"
     expect:
@@ -272,6 +273,7 @@ tests:
       value: []
 
   - name: locate_by_name_returns_list
+    requires: {builtins: [typeof]}
     permission: wizard
     code: 'typeof(locate_by_name("test"))'
     expect:
@@ -503,6 +505,7 @@ tests:
   # =========================================================================
 
   - name: recycled_objects_returns_list
+    requires: {builtins: [typeof]}
     permission: wizard
     code: "typeof(recycled_objects())"
     expect:
@@ -538,6 +541,7 @@ tests:
   # =========================================================================
 
   - name: next_recycled_object_finds_recycled
+    requires: {builtins: [typeof]}
     permission: wizard
     statement: |
       nro = next_recycled_object(#0);
@@ -546,6 +550,7 @@ tests:
       value: 1
 
   - name: next_recycled_object_no_args_returns_obj
+    requires: {builtins: [typeof]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -576,6 +581,7 @@ tests:
       error: E_INVARG
 
   - name: next_recycled_object_invarg_past_max
+    requires: {builtins: [toint]}
     permission: wizard
     statement: |
       return next_recycled_object(toobj(toint(max_object()) + 1));
@@ -603,6 +609,7 @@ tests:
       value: 1
 
   - name: owned_objects_returns_list
+    requires: {builtins: [typeof]}
     permission: wizard
     code: "typeof(owned_objects(player))"
     expect:

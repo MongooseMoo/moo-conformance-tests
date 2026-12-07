@@ -2,11 +2,8 @@ name: startup_repair_anon4
 description: Preserves chained anonymous-object references from ToastStunt's Anon4 canned DB.
 server_db: Anon4.db
 requires:
-  config:
-    - managed_server
-    - server_dir
-    - log_file
-    - server_db_dir
+  config: [managed_server, server_dir, log_file, server_db_dir]
+  features: [anonymous, toast_db_format]
 tests:
   - name: anonymous_object_chain_is_written_to_output_db
     steps:

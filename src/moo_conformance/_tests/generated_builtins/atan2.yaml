@@ -50,6 +50,7 @@ tests:
   expect:
     error: E_TYPE
 - name: atan2_runtime_outcome_matches_inferred_types
+  requires: {features: [booleans], builtins: [typeof]}
   permission: wizard
   statement: "try\n  result = atan2(1.5, 1.5);\n  return typeof(result) == FLOAT;\n\
     except e (E_INVARG)\n  return 1;\nendtry\n"

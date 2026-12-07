@@ -6,7 +6,8 @@ description: >
   afterwards raises E_PROPNF, and the child's own properties are untouched.
 
 requires:
-  builtins: [create, recycle, add_property, clear_property, property_info]
+  builtins: [create, recycle, add_property, clear_property, property_info, parents]
+  features: [multiple_inheritance]
 
 tests:
   - name: child_cannot_read_or_assign_property_of_recycled_parent

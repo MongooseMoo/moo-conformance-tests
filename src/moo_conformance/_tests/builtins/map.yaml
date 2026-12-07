@@ -56,6 +56,7 @@ tests:
       value: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 9, "a": "a"}
 
   - name: mapkeys_sorted
+    requires: {builtins: [mapkeys]}
     statement: |
       x = [3 -> 3, 1 -> 1, 4 -> 4, 5 -> 5, 9 -> 9, 2 -> 2];
       x["a"] = "a";
@@ -65,6 +66,7 @@ tests:
       value: [1, 2, 3, 4, 5, 6, 9, "a"]
 
   - name: mapvalues_sorted
+    requires: {builtins: [mapvalues]}
     statement: |
       x = [3 -> 3, 1 -> 1, 4 -> 4, 5 -> 5, 9 -> 9, 2 -> 2];
       x["a"] = "a";
@@ -75,6 +77,7 @@ tests:
 
   # mapdelete
   - name: mapdelete_removes_entry
+    requires: {builtins: [mapdelete]}
     statement: |
       x = [E_NONE -> "No error", E_TYPE -> "Type mismatch", E_DIV -> "Division by zero", E_PERM -> "Permission denied"];
       return mapdelete(x, E_TYPE);
@@ -82,6 +85,7 @@ tests:
       value: {"E_NONE": "No error", "E_DIV": "Division by zero", "E_PERM": "Permission denied"}
 
   - name: mapdelete_chain
+    requires: {builtins: [mapdelete]}
     statement: |
       x = [E_NONE -> "No error", E_TYPE -> "Type mismatch", E_DIV -> "Division by zero", E_PERM -> "Permission denied"];
       x = mapdelete(x, E_TYPE);
@@ -92,6 +96,7 @@ tests:
       value: {"E_PERM": "Permission denied"}
 
   - name: mapdelete_missing_key
+    requires: {builtins: [mapdelete]}
     statement: |
       x = [E_NONE -> "No error"];
       return mapdelete(x, E_ARGS);
@@ -100,11 +105,13 @@ tests:
 
   # length
   - name: length_of_map
+    requires: {builtins: [length]}
     code: 'length(["3" -> "3", "1" -> "1", "4" -> "4", "5" -> "5", "9" -> "9", "2" -> "2"])'
     expect:
       value: 6
 
   - name: length_after_delete
+    requires: {builtins: [length, mapdelete]}
     statement: |
       x = ["3" -> "3", "1" -> "1", "4" -> "4", "5" -> "5", "9" -> "9", "2" -> "2"];
       x = mapdelete(x, "3");
@@ -114,21 +121,25 @@ tests:
 
   # is_member
   - name: is_member_found
+    requires: {builtins: [is_member]}
     code: 'is_member("5", ["3" -> "3", "1" -> "1", "4" -> "4", "5" -> "5", "9" -> "9", "2" -> "2"])'
     expect:
       value: 5
 
   - name: is_member_not_found
+    requires: {builtins: [is_member]}
     code: 'is_member(5, ["3" -> "3", "1" -> "1", "4" -> "4", "5" -> "5", "9" -> "9", "2" -> "2"])'
     expect:
       value: 0
 
   - name: is_member_case_sensitive_key
+    requires: {builtins: [is_member]}
     code: 'is_member("FOO", ["FOO" -> "BAR"])'
     expect:
       value: 0
 
   - name: is_member_case_sensitive_value_not_found
+    requires: {builtins: [is_member]}
     code: 'is_member("bar", ["FOO" -> "BAR"])'
     expect:
       value: 0
@@ -164,36 +175,43 @@ tests:
 
   # Equality with equal()
   - name: equal_empty_maps
+    requires: {builtins: [equal]}
     code: 'equal([], []) && "yes" || "no"'
     expect:
       value: "yes"
 
   - name: equal_empty_vs_nonempty
+    requires: {builtins: [equal]}
     code: 'equal([1 -> 2], []) && "yes" || "no"'
     expect:
       value: "no"
 
   - name: equal_same_entries
+    requires: {builtins: [equal]}
     code: 'equal([1 -> 2], [1 -> 2]) && "yes" || "no"'
     expect:
       value: "yes"
 
   - name: equal_different_order
+    requires: {builtins: [equal]}
     code: 'equal([1 -> 2, 3 -> 4], [3 -> 4, 1 -> 2]) && "yes" || "no"'
     expect:
       value: "yes"
 
   - name: equal_nested_same
+    requires: {builtins: [equal]}
     code: 'equal([1 -> [2 -> 3]], [1 -> [2 -> 3]]) && "yes" || "no"'
     expect:
       value: "yes"
 
   - name: equal_nested_different
+    requires: {builtins: [equal]}
     code: 'equal([1 -> [2 -> 3]], [1 -> [2 -> 4]]) && "yes" || "no"'
     expect:
       value: "no"
 
   - name: equal_case_sensitive
+    requires: {builtins: [equal]}
     code: 'equal(["foo" -> "bar"], ["FOO" -> "BAR"]) && "yes" || "no"'
     expect:
       value: "no"
@@ -247,11 +265,13 @@ tests:
 
   # tostr and toliteral
   - name: tostr_map
+    requires: {builtins: [tostr]}
     code: 'tostr([#-1 -> #-1, "2" -> [], "1" -> {}, 5 -> 5, 3.14 -> 3.14])'
     expect:
       value: "[map]"
 
   - name: toliteral_map
+    requires: {builtins: [toliteral]}
     code: 'toliteral([#-1 -> #-1, "2" -> [], "1" -> {}, 5 -> 5, 3.14 -> 3.14])'
     expect:
       value: '[5 -> 5, #-1 -> #-1, 3.14 -> 3.14, "1" -> {}, "2" -> []]'
@@ -346,6 +366,7 @@ tests:
 
   # Property mutation
   - name: property_indexed_access_get
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -356,6 +377,7 @@ tests:
       value: []
 
   - name: property_indexed_access_nested
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -366,6 +388,7 @@ tests:
       value: "three"
 
   - name: property_indexed_access_float
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -376,6 +399,7 @@ tests:
       value: 3.14
 
   - name: property_indexed_access_missing_key
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -386,6 +410,7 @@ tests:
       error: E_RANGE
 
   - name: property_indexed_assignment_set
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -397,6 +422,7 @@ tests:
       value: {-1: -1, "2": {}, "1": "foo", 5: 5, 3.14: 3.14}
 
   - name: property_indexed_assignment_nested
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -408,6 +434,7 @@ tests:
       value: {-1: -1, "2": {"3": "foo"}, "1": [], 5: 5, 3.14: 3.14}
 
   - name: property_indexed_assignment_replace_float
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -419,6 +446,7 @@ tests:
       value: {-1: -1, "2": {}, "1": [], 5: 5, 3.14: "bar"}
 
   - name: property_indexed_assignment_new_key
+    requires: {builtins: [add_property, create]}
     permission: wizard
     statement: |
       o = create($nothing);
@@ -479,28 +507,33 @@ tests:
       error: E_TYPE
 
   - name: mapdelete_empty_list_key
+    requires: {builtins: [mapdelete]}
     description: Empty list is a valid map key - returns map unchanged since key not present
     code: "mapdelete([1 -> 2, 3 -> 4], {})"
     expect:
       value: {1: 2, 3: 4}
 
   - name: mapdelete_list_key
+    requires: {builtins: [mapdelete]}
     code: "mapdelete([1 -> 2, 3 -> 4], [])"
     expect:
       error: E_TYPE
 
   - name: mapdelete_map_key
+    requires: {builtins: [mapdelete]}
     code: "mapdelete([1 -> 2, 3 -> 4], [1 -> 2])"
     expect:
       error: E_TYPE
 
   - name: mapdelete_list_values_key
+    requires: {builtins: [mapdelete]}
     description: Lists ARE valid map keys - E_RANGE because key not found
     code: "mapdelete([1 -> 2, 3 -> 4], {1, 2})"
     expect:
       error: E_RANGE
 
   - name: anonymous_object_key
+    requires: {features: [anonymous], builtins: [create, mapdelete]}
     description: Anonymous objects are valid key arguments - E_RANGE because key not found
     code: "mapdelete([1 -> 2, 3 -> 4], create($anonymous, 1))"
     expect:
@@ -508,6 +541,7 @@ tests:
 
   # Range operations
   - name: first_last_index
+    requires: {features: [index_extensions]}
     permission: wizard
     statement: |
       x = [];
@@ -588,6 +622,7 @@ tests:
       value: {"a": "a", "b": "b"}
 
   - name: inverted_ranged_set_in_loop
+    requires: {builtins: [length]}
     statement: |
       x = [];
       for i in [1..10]
@@ -602,41 +637,49 @@ tests:
   # ===================================================================
 
   - name: maphaskey_found_int_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([1 -> "a", 2 -> "b"], 1)'
     expect:
       value: 1
 
   - name: maphaskey_not_found_int_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([1 -> "a", 2 -> "b"], 3)'
     expect:
       value: 0
 
   - name: maphaskey_found_string_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["foo" -> 1, "bar" -> 2], "foo")'
     expect:
       value: 1
 
   - name: maphaskey_not_found_string_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["foo" -> 1, "bar" -> 2], "baz")'
     expect:
       value: 0
 
   - name: maphaskey_empty_map
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([], "key")'
     expect:
       value: 0
 
   - name: maphaskey_found_obj_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([#1 -> "a", #2 -> "b"], #2)'
     expect:
       value: 1
 
   - name: maphaskey_found_float_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([3.14 -> "pi"], 3.14)'
     expect:
       value: 1
 
   - name: maphaskey_found_error_key
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([E_TYPE -> "type error"], E_TYPE)'
     expect:
       value: 1
@@ -644,33 +687,39 @@ tests:
   # Case sensitivity (3rd arg)
   # Default (nargs=2) is case_matters=false (case-insensitive string key lookup)
   - name: maphaskey_default_case_insensitive
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["Foo" -> 1], "foo")'
     expect:
       value: 1
 
   - name: maphaskey_case_sensitive_found
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["Foo" -> 1], "Foo", 1)'
     expect:
       value: 1
 
   - name: maphaskey_case_sensitive_not_found
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["Foo" -> 1], "foo", 1)'
     expect:
       value: 0
 
   - name: maphaskey_explicit_case_insensitive
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["Foo" -> 1], "foo", 0)'
     expect:
       value: 1
 
   # maphaskey error cases
   - name: maphaskey_list_key_error
+    requires: {builtins: [maphaskey]}
     description: Lists are collections and cannot be map keys
     code: 'maphaskey([1 -> 2], {1, 2})'
     expect:
       error: E_TYPE
 
   - name: maphaskey_map_key_error
+    requires: {builtins: [maphaskey]}
     description: Maps are collections and cannot be map keys
     code: 'maphaskey([1 -> 2], [1 -> 2])'
     expect:
@@ -678,21 +727,25 @@ tests:
 
   # maphaskey argument validation
   - name: maphaskey_too_few_args
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([1 -> 2])'
     expect:
       error: E_ARGS
 
   - name: maphaskey_too_many_args
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([1 -> 2], "a", 1, "extra")'
     expect:
       error: E_ARGS
 
   - name: maphaskey_wrong_type_arg1
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey("not a map", "key")'
     expect:
       error: E_TYPE
 
   - name: maphaskey_wrong_type_arg3
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey([1 -> 2], 1, "not an int")'
     expect:
       error: E_TYPE
@@ -702,45 +755,53 @@ tests:
   # ===================================================================
 
   - name: mapvalues_single_key_lookup
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues(["a" -> 1, "b" -> 2, "c" -> 3], "b")'
     expect:
       value: [2]
 
   - name: mapvalues_multi_key_lookup
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues(["a" -> 1, "b" -> 2, "c" -> 3], "a", "c")'
     expect:
       value: [1, 3]
 
   - name: mapvalues_multi_key_preserves_arg_order
+    requires: {builtins: [mapvalues]}
     description: Values returned in order of key arguments, not map key order
     code: 'mapvalues(["a" -> 1, "b" -> 2, "c" -> 3], "c", "a", "b")'
     expect:
       value: [3, 1, 2]
 
   - name: mapvalues_multi_key_duplicate_keys
+    requires: {builtins: [mapvalues]}
     description: Same key can be requested multiple times
     code: 'mapvalues(["a" -> 1, "b" -> 2], "a", "a", "b")'
     expect:
       value: [1, 1, 2]
 
   - name: mapvalues_multi_key_missing
+    requires: {builtins: [mapvalues]}
     description: Any missing key causes E_RANGE
     code: 'mapvalues(["a" -> 1, "b" -> 2], "a", "z")'
     expect:
       error: E_RANGE
 
   - name: mapvalues_multi_key_int_keys
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues([1 -> "one", 2 -> "two", 3 -> "three"], 2, 1)'
     expect:
       value: ["two", "one"]
 
   - name: mapvalues_multi_key_case_sensitive
+    requires: {builtins: [mapvalues]}
     description: Multi-arg mapvalues uses case-sensitive lookup (hardcoded in C++ source)
     code: 'mapvalues(["Foo" -> 1], "foo")'
     expect:
       error: E_RANGE
 
   - name: mapvalues_empty_map_single_key
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues([], "key")'
     expect:
       error: E_RANGE
@@ -750,16 +811,19 @@ tests:
   # ===================================================================
 
   - name: mapkeys_wrong_type
+    requires: {builtins: [mapkeys]}
     code: 'mapkeys("not a map")'
     expect:
       error: E_TYPE
 
   - name: mapkeys_too_many_args
+    requires: {builtins: [mapkeys]}
     code: 'mapkeys([1 -> 2], "extra")'
     expect:
       error: E_ARGS
 
   - name: mapkeys_empty_map
+    requires: {builtins: [mapkeys]}
     code: 'mapkeys([])'
     expect:
       value: []
@@ -770,6 +834,7 @@ tests:
 
   # Multi-key delete (list as 2nd argument)
   - name: mapdelete_list_of_keys
+    requires: {builtins: [mapdelete]}
     description: When 2nd arg is a list, delete all keys in that list
     statement: |
       x = [1 -> "a", 2 -> "b", 3 -> "c", 4 -> "d"];
@@ -778,6 +843,7 @@ tests:
       value: {2: "b", 4: "d"}
 
   - name: mapdelete_list_of_keys_single
+    requires: {builtins: [mapdelete]}
     description: List with single element works same as single key
     statement: |
       x = [1 -> "a", 2 -> "b", 3 -> "c"];
@@ -786,6 +852,7 @@ tests:
       value: {1: "a", 3: "c"}
 
   - name: mapdelete_list_of_all_keys
+    requires: {builtins: [mapdelete]}
     description: Delete all keys leaves empty map
     statement: |
       x = [1 -> "a", 2 -> "b"];
@@ -794,6 +861,7 @@ tests:
       value: {}
 
   - name: mapdelete_list_with_missing_key
+    requires: {builtins: [mapdelete]}
     description: Multi-delete fails on first missing key with E_RANGE
     statement: |
       x = [1 -> "a", 2 -> "b", 3 -> "c"];
@@ -802,6 +870,7 @@ tests:
       error: E_RANGE
 
   - name: mapdelete_list_with_collection_key
+    requires: {builtins: [mapdelete]}
     description: Collection key in list causes E_TYPE
     code: 'mapdelete([1 -> "a", 2 -> "b"], {{1}, 2})'
     expect:
@@ -809,16 +878,19 @@ tests:
 
   # mapdelete error cases
   - name: mapdelete_wrong_type_arg1
+    requires: {builtins: [mapdelete]}
     code: 'mapdelete("not a map", "key")'
     expect:
       error: E_TYPE
 
   - name: mapdelete_wrong_type_arg1_list
+    requires: {builtins: [mapdelete]}
     code: 'mapdelete({1, 2, 3}, 1)'
     expect:
       error: E_TYPE
 
   - name: mapdelete_from_empty_map
+    requires: {builtins: [mapdelete]}
     code: 'mapdelete([], "key")'
     expect:
       error: E_RANGE
@@ -828,6 +900,7 @@ tests:
   # ===================================================================
 
   - name: mapkeys_mixed_int_str_float
+    requires: {builtins: [mapkeys]}
     description: Keys returned in sorted order across types (INT < FLOAT < STR by type enum, except INT vs FLOAT compared numerically)
     statement: |
       return mapkeys([1 -> "int", "z" -> "str", 3.14 -> "float", "a" -> "str2"]);
@@ -835,6 +908,7 @@ tests:
       value: [1, 3.14, "a", "z"]
 
   - name: mapvalues_mixed_int_str_float
+    requires: {builtins: [mapvalues]}
     description: Values in key-sorted order across types
     statement: |
       return mapvalues([1 -> "int", "z" -> "str", 3.14 -> "float", "a" -> "str2"]);
@@ -842,11 +916,13 @@ tests:
       value: ["int", "float", "str2", "str"]
 
   - name: mapkeys_single_entry
+    requires: {builtins: [mapkeys]}
     code: 'mapkeys(["only" -> 42])'
     expect:
       value: ["only"]
 
   - name: mapvalues_single_entry
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues(["only" -> 42])'
     expect:
       value: [42]
@@ -870,16 +946,19 @@ tests:
       value: {2: "two"}
 
   - name: mapkeys_on_map_with_list_values
+    requires: {builtins: [mapkeys]}
     code: 'mapkeys(["a" -> {1, 2}, "b" -> {3, 4}])'
     expect:
       value: ["a", "b"]
 
   - name: mapvalues_on_map_with_list_values
+    requires: {builtins: [mapvalues]}
     code: 'mapvalues(["a" -> {1, 2}, "b" -> {3, 4}])'
     expect:
       value: [[1, 2], [3, 4]]
 
   - name: maphaskey_on_nested_map
+    requires: {builtins: [maphaskey]}
     code: 'maphaskey(["a" -> [1 -> 2]], "a")'
     expect:
       value: 1

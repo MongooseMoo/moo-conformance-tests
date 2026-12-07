@@ -8,6 +8,7 @@ description: |
 
 tests:
   - name: acosh_exists_in_runtime
+    requires: {builtins: [acosh]}
     permission: programmer
     statement: |
       try
@@ -22,6 +23,7 @@ tests:
       value: 1
 
   - name: all_members_exists_in_runtime
+    requires: {builtins: [all_members]}
     permission: programmer
     statement: |
       try
@@ -36,6 +38,7 @@ tests:
       value: 1
 
   - name: asinh_exists_in_runtime
+    requires: {builtins: [asinh]}
     permission: programmer
     statement: |
       try
@@ -50,6 +53,7 @@ tests:
       value: 1
 
   - name: atan2_exists_in_runtime
+    requires: {builtins: [atan2]}
     permission: programmer
     statement: |
       try
@@ -64,6 +68,7 @@ tests:
       value: 1
 
   - name: atanh_exists_in_runtime
+    requires: {builtins: [atanh]}
     permission: programmer
     statement: |
       try
@@ -93,6 +98,7 @@ tests:
       value: 1
 
   - name: buffered_output_length_exists_in_runtime
+    requires: {builtins: [buffered_output_length]}
     permission: programmer
     statement: |
       try
@@ -107,6 +113,7 @@ tests:
       value: 1
 
   - name: call_function_exists_in_runtime
+    requires: {builtins: [call_function]}
     permission: programmer
     statement: |
       try
@@ -121,6 +128,7 @@ tests:
       value: 1
 
   - name: cbrt_exists_in_runtime
+    requires: {builtins: [cbrt]}
     permission: programmer
     statement: |
       try
@@ -135,6 +143,7 @@ tests:
       value: 1
 
   - name: chr_exists_in_runtime
+    requires: {builtins: [chr]}
     permission: programmer
     statement: |
       try
@@ -149,6 +158,7 @@ tests:
       value: 1
 
   - name: connection_options_exists_in_runtime
+    requires: {builtins: [connection_options]}
     permission: programmer
     statement: |
       try
@@ -163,6 +173,7 @@ tests:
       value: 1
 
   - name: db_disk_size_exists_in_runtime
+    requires: {builtins: [db_disk_size]}
     permission: programmer
     statement: |
       try
@@ -177,6 +188,7 @@ tests:
       value: 1
 
   - name: distance_exists_in_runtime
+    requires: {builtins: [distance]}
     permission: programmer
     statement: |
       try
@@ -191,6 +203,7 @@ tests:
       value: 1
 
   - name: dump_database_exists_in_runtime
+    requires: {builtins: [dump_database]}
     permission: programmer
     statement: |
       try
@@ -220,6 +233,7 @@ tests:
       value: 1
 
   - name: flush_input_exists_in_runtime
+    requires: {builtins: [flush_input]}
     permission: programmer
     statement: |
       try
@@ -234,6 +248,7 @@ tests:
       value: 1
 
   - name: force_input_exists_in_runtime
+    requires: {builtins: [force_input]}
     permission: programmer
     statement: |
       try
@@ -248,6 +263,7 @@ tests:
       value: 1
 
   - name: frandom_exists_in_runtime
+    requires: {builtins: [frandom]}
     permission: programmer
     statement: |
       try
@@ -262,6 +278,7 @@ tests:
       value: 1
 
   - name: function_info_exists_in_runtime
+    requires: {builtins: [function_info]}
     permission: programmer
     statement: |
       try
@@ -276,6 +293,7 @@ tests:
       value: 1
 
   - name: listen_exists_in_runtime
+    requires: {builtins: [listen]}
     permission: programmer
     statement: |
       try
@@ -290,6 +308,7 @@ tests:
       value: 1
 
   - name: locate_by_name_exists_in_runtime
+    requires: {builtins: [locate_by_name]}
     permission: programmer
     statement: |
       try
@@ -304,6 +323,7 @@ tests:
       value: 1
 
   - name: locations_exists_in_runtime
+    requires: {builtins: [locations]}
     permission: programmer
     statement: |
       try
@@ -318,6 +338,7 @@ tests:
       value: 1
 
   - name: log_cache_stats_exists_in_runtime
+    requires: {builtins: [log_cache_stats]}
     permission: programmer
     statement: |
       try
@@ -347,6 +368,7 @@ tests:
       value: 1
 
   - name: memory_usage_exists_in_runtime
+    requires: {builtins: [memory_usage]}
     permission: programmer
     statement: |
       try
@@ -361,6 +383,7 @@ tests:
       value: 1
 
   - name: next_recycled_object_exists_in_runtime
+    requires: {builtins: [next_recycled_object]}
     permission: programmer
     statement: |
       try
@@ -375,6 +398,7 @@ tests:
       value: 1
 
   - name: open_network_connection_exists_in_runtime
+    requires: {builtins: [open_network_connection]}
     permission: programmer
     statement: |
       try
@@ -389,6 +413,7 @@ tests:
       value: 1
 
   - name: output_delimiters_exists_in_runtime
+    requires: {builtins: [output_delimiters]}
     permission: programmer
     statement: |
       try
@@ -403,6 +428,7 @@ tests:
       value: 1
 
   - name: owned_objects_exists_in_runtime
+    requires: {builtins: [owned_objects]}
     permission: programmer
     statement: |
       try
@@ -417,6 +443,7 @@ tests:
       value: 1
 
   - name: parse_ansi_exists_in_runtime
+    requires: {builtins: [parse_ansi]}
     permission: programmer
     statement: |
       try
@@ -431,6 +458,7 @@ tests:
       value: 1
 
   - name: queue_info_exists_in_runtime
+    requires: {builtins: [queue_info]}
     permission: programmer
     statement: |
       try
@@ -445,6 +473,7 @@ tests:
       value: 1
 
   - name: read_exists_in_runtime
+    requires: {builtins: [read]}
     permission: programmer
     statement: |
       try
@@ -459,6 +488,7 @@ tests:
       value: 1
 
   - name: recreate_exists_in_runtime
+    requires: {builtins: [recreate]}
     permission: programmer
     statement: |
       try
@@ -473,6 +503,7 @@ tests:
       value: 1
 
   - name: recycled_objects_exists_in_runtime
+    requires: {builtins: [recycled_objects]}
     permission: programmer
     statement: |
       try
@@ -487,6 +518,7 @@ tests:
       value: 1
 
   - name: relative_heading_exists_in_runtime
+    requires: {builtins: [relative_heading]}
     permission: programmer
     statement: |
       try
@@ -501,6 +533,7 @@ tests:
       value: 1
 
   - name: remove_ansi_exists_in_runtime
+    requires: {builtins: [remove_ansi]}
     permission: programmer
     statement: |
       try
@@ -515,6 +548,7 @@ tests:
       value: 1
 
   - name: reseed_random_exists_in_runtime
+    requires: {builtins: [reseed_random]}
     permission: programmer
     statement: |
       try
@@ -529,6 +563,7 @@ tests:
       value: 1
 
   - name: reset_max_object_exists_in_runtime
+    requires: {builtins: [reset_max_object]}
     permission: programmer
     statement: |
       try
@@ -543,6 +578,7 @@ tests:
       value: 1
 
   - name: round_exists_in_runtime
+    requires: {builtins: [round]}
     permission: programmer
     statement: |
       try
@@ -557,6 +593,7 @@ tests:
       value: 1
 
   - name: set_thread_mode_exists_in_runtime
+    requires: {builtins: [set_thread_mode]}
     permission: programmer
     statement: |
       try
@@ -571,6 +608,7 @@ tests:
       value: 1
 
   - name: shutdown_exists_in_runtime
+    requires: {builtins: [shutdown]}
     permission: programmer
     statement: |
       try
@@ -585,6 +623,7 @@ tests:
       value: 1
 
   - name: simplex_noise_exists_in_runtime
+    requires: {builtins: [simplex_noise]}
     permission: programmer
     statement: |
       try
@@ -599,6 +638,7 @@ tests:
       value: 1
 
   - name: task_perms_exists_in_runtime
+    requires: {builtins: [task_perms]}
     permission: programmer
     statement: |
       try
@@ -613,6 +653,7 @@ tests:
       value: 1
 
   - name: thread_pool_exists_in_runtime
+    requires: {builtins: [thread_pool]}
     permission: programmer
     statement: |
       try
@@ -627,6 +668,7 @@ tests:
       value: 1
 
   - name: threads_exists_in_runtime
+    requires: {builtins: [threads]}
     permission: programmer
     statement: |
       try
@@ -641,6 +683,7 @@ tests:
       value: 1
 
   - name: unlisten_exists_in_runtime
+    requires: {builtins: [unlisten]}
     permission: programmer
     statement: |
       try
@@ -655,6 +698,7 @@ tests:
       value: 1
 
   - name: usage_exists_in_runtime
+    requires: {builtins: [usage]}
     permission: programmer
     statement: |
       try
@@ -669,6 +713,7 @@ tests:
       value: 1
 
   - name: verb_cache_stats_exists_in_runtime
+    requires: {builtins: [verb_cache_stats]}
     permission: programmer
     statement: |
       try
@@ -683,6 +728,7 @@ tests:
       value: 1
 
   - name: waif_stats_exists_in_runtime
+    requires: {builtins: [waif_stats]}
     permission: programmer
     statement: |
       try

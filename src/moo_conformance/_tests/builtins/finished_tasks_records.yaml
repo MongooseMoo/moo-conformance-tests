@@ -122,3 +122,36 @@ tests:
     cleanup:
       - run: |
           $server_options.finished_tasks_limit = 100;
+
+  - name: anonymous_receiver_is_nothing
+    description: >
+      A run whose activation's this is an anonymous object records that
+      anonymous value as this and #-1 as receiver.
+    requires: {features: [maps, anonymous], builtins: [add_property, add_verb, create/3, recycle, set_verb_code, suspend]}
+    permission: wizard
+    steps:
+      - run: create($nothing)
+        capture: obj
+      - run: |
+          add_verb({obj}, {player, "rxd", "ft_anon_probe"}, {"this", "none", "this"});
+          return set_verb_code({obj}, "ft_anon_probe", {"suspend(0);", "return 7;"});
+        expect:
+          value: []
+      - run: |
+          anon = create({obj}, player, 1);
+          add_property({obj}, "ft_anon", anon, {player, "r"});
+          return anon:ft_anon_probe();
+        expect:
+          value: 7
+      - run: |
+          hits = {};
+          for r in (finished_tasks())
+            if (r["verb"] == "ft_anon_probe")
+              hits = {@hits, {r["this"] == {obj}.ft_anon, r["object"] == {obj}, r["receiver"] == #-1}};
+            endif
+          endfor
+          return hits;
+        expect:
+          value: [[1, 1, 1]]
+    cleanup:
+      - run: recycle({obj})

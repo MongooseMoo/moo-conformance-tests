@@ -124,3 +124,12 @@ tests:
           return "not listed";
         expect:
           value: "tvb_f*ork tvb_other"
+
+  - name: pending_fork_created_in_eval_row_is_input_to_eval
+    requires: {builtins: [eval/1]}
+    permission: wizard
+    statement: |
+      r = eval("fork cid (3600) return 1; endfork for q in (queued_tasks()) if (q[1] == cid) kill_task(cid); return {q[6] == #-1, q[7], q[9] == #-1}; endif endfor kill_task(cid); return \"not listed\";");
+      return r;
+    expect:
+      value: [1, [1, "Input to EVAL", 1]]

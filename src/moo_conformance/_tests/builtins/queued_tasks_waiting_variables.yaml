@@ -46,3 +46,35 @@ tests:
       - run: |
           `kill_task({holder}.tid) ! E_INVARG';
           recycle({holder});
+
+  - name: pending_fork_variable_holds_child_task_id
+    description: >
+      A pending fork's variables bind its fork variable to the child task ID,
+      whether the variable held a value before the fork or was unbound.
+    requires: {builtins: [maphaskey]}
+    permission: wizard
+    statement: |
+      bound = 999;
+      fork bound (3600)
+        return bound;
+      endfork
+      fork unbound (3600)
+        return unbound;
+      endfork
+      try
+        bound_matches = 0;
+        unbound_matches = 0;
+        for q in (queued_tasks(1))
+          if (q[1] == bound)
+            bound_matches = maphaskey(q[11], "bound") && q[11]["bound"] == bound;
+          elseif (q[1] == unbound)
+            unbound_matches = maphaskey(q[11], "unbound") && q[11]["unbound"] == unbound;
+          endif
+        endfor
+        return {bound_matches, unbound_matches};
+      finally
+        kill_task(bound);
+        kill_task(unbound);
+      endtry
+    expect:
+      value: [1, 1]

@@ -1,0 +1,53 @@
+name: fork_anonymous_caller_checkpoint_restart
+description: >
+  A suspended fork keeps its verb's caller in its saved environment even when
+  the fork body never reads caller. When that caller is an anonymous object
+  with no other reference, the checkpoint keeps it with the task: after a
+  restart the object is still alive while the fork waits, and its :recycle
+  runs once the restored fork ends.
+requires:
+  builtins: [dump_database, kill_task, create, recycle, add_property, add_verb, set_verb_code, raise, suspend, tostr, typeof]
+  config: [managed_server]
+  features: [anonymous]
+tests:
+  - name: anonymous_caller_of_suspended_fork_survives_checkpoint_restart
+    permission: wizard
+    steps:
+      - run: |
+          c = create($object);
+          add_property(c, "recycle_called", 0, {player, "rw"});
+          add_property(c, "fork_task", 0, {player, "rw"});
+          add_verb(c, {player, "xd", "recycle"}, {"this", "none", "this"});
+          set_verb_code(c, "recycle", {
+            "typeof(this) == ANON || raise(E_INVARG);",
+            tostr(c) + ".recycle_called = " + tostr(c) + ".recycle_called + 1;"
+          });
+          add_verb(c, {player, "xd", "go"}, {"this", "none", "this"});
+          set_verb_code(c, "go", {tostr(c) + ":spawn();"});
+          add_verb(c, {player, "xd", "spawn"}, {"this", "none", "this"});
+          set_verb_code(c, "spawn", {"fork t (0)", "  suspend(8);", "endfork", "this.fork_task = t;"});
+          return c;
+        capture: caller_class
+      - run: |
+          a = create({caller_class}, 1);
+          a:go();
+          return 0;
+        expect:
+          value: 0
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: "return {caller_class}.recycle_called;"
+        expect:
+          value: 0
+      - run: "return {caller_class}.recycle_called;"
+        expect:
+          value: 1
+        poll_ms: 20000
+    cleanup:
+      - run: |
+          `kill_task({caller_class}.fork_task) ! ANY';
+          `recycle({caller_class}) ! ANY';
+          return 0;

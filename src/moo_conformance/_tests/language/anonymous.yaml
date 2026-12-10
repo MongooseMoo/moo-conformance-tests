@@ -845,6 +845,44 @@ tests:
   cleanup:
   - run: "recycle({anon_class});"
 
+- name: anonymous_caller_held_only_by_a_suspended_fork_stays_alive
+  description: >
+    A fork copies its verb's whole environment, caller included, even when the
+    fork body never reads caller. An anonymous object whose last reference is
+    that caller stays alive until the fork ends, and only then runs :recycle.
+  requires: {builtins: [raise, set_verb_code, suspend, tostr, typeof]}
+  permission: programmer
+  steps:
+  - run: |
+      c = create($object);
+      add_property(c, "recycle_called", 0, {player, ""});
+      add_verb(c, {player, "xd", "recycle"}, {"this", "none", "this"});
+      set_verb_code(c, "recycle", {
+        "typeof(this) == ANON || raise(E_INVARG);",
+        tostr(c) + ".recycle_called = " + tostr(c) + ".recycle_called + 1;"
+      });
+      add_verb(c, {player, "xd", "go"}, {"this", "none", "this"});
+      set_verb_code(c, "go", {tostr(c) + ":spawn();"});
+      add_verb(c, {player, "xd", "spawn"}, {"this", "none", "this"});
+      set_verb_code(c, "spawn", {"fork (0)", "  suspend(3);", "endfork"});
+      return c;
+    capture: anon_class
+  - run: |
+      a = create({anon_class}, 1);
+      a:go();
+      return 0;
+    expect:
+      value: 0
+  - run: "{anon_class}.recycle_called"
+    expect:
+      value: 0
+  - run: "{anon_class}.recycle_called"
+    expect:
+      value: 1
+    poll_ms: 10000
+  cleanup:
+  - run: "recycle({anon_class});"
+
 - name: anonymous_recycle_hook_runs_once_even_if_it_stashes_self
   requires: {builtins: [raise, set_verb_code, tostr, typeof]}
   permission: programmer

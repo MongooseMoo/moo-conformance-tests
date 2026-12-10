@@ -1,0 +1,23 @@
+name: scatter_error_values
+description: A non-list scatter operand reports the expected and actual type codes.
+
+tests:
+  - name: scatter_integer_error_value
+    statement: |
+      try
+        {a, ?b} = 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list; got integer)", [[132], 0]]
+
+  - name: scatter_string_error_value
+    statement: |
+      try
+        {a, @rest} = "hello";
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list; got string)", [[132], 2]]

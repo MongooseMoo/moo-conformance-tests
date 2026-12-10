@@ -172,3 +172,81 @@ tests:
             try delete_property(#0, p); except (ANY) endtry
           endfor
           return 0;
+
+  - name: empty_do_command_command_verb_and_huh_run_silently
+    requires: {builtins: [move, typeof]}
+    permission: wizard
+    description: >
+      Verbs with no code still run as tasks: an empty #0-style do_command hook
+      returns 0 so normal dispatch follows, an empty command verb prints nothing
+      between the output delimiters, and an empty location:huh does the same
+      for an unmatched command.
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"evt_handler", "evt_player", "evt_room", "evt_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          pl = create($nothing);
+          room = create($nothing);
+          set_player_flag(pl, 1);
+          move(pl, room);
+          #0.evt_handler = handler;
+          #0.evt_player = pl;
+          #0.evt_room = room;
+          #0.evt_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"return #0.evt_player;"});
+          add_verb(handler, {player, "rxd", "do_command"}, {"this", "none", "this"});
+          add_verb(pl, {player, "rxd", "quiet"}, {"none", "none", "none"});
+          add_verb(pl, {player, "rxd", "loud"}, {"none", "none", "none"});
+          set_verb_code(pl, "loud", {"notify(player, \"loud-ran\");"});
+          add_verb(room, {player, "rxd", "huh"}, {"this", "none", "this"});
+          return listen(handler, {port}, ["print-messages" -> 0]);
+        expect:
+          type: int
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - send:
+          connection: client
+          text: connect anything
+      - wait: 300
+      - send:
+          connection: client
+          text: OUTPUTPREFIX ==START==
+      - send:
+          connection: client
+          text: OUTPUTSUFFIX ==END==
+      - send:
+          connection: client
+          text: loud
+        expect:
+          output:
+            exact: ["==START==", loud-ran, "==END=="]
+      - send:
+          connection: client
+          text: quiet
+        expect:
+          output:
+            exact: ["==START==", "==END=="]
+      - send:
+          connection: client
+          text: nonexistent_evt_command
+        expect:
+          output:
+            exact: ["==START==", "==END=="]
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.evt_port); except (ANY) endtry
+          try boot_player(#0.evt_player); except (ANY) endtry
+          try recycle(#0.evt_player); except (ANY) endtry
+          try recycle(#0.evt_room); except (ANY) endtry
+          try recycle(#0.evt_handler); except (ANY) endtry
+          for p in ({"evt_handler", "evt_player", "evt_room", "evt_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;

@@ -1008,3 +1008,42 @@ tests:
     code: "generate_json(1.0)"
     expect:
       value: "1.0"
+
+  # Output spelling: HTML characters, raw versus binary tabs, float digits
+  - name: generate_json_leaves_html_characters_literal
+    requires: {features: [maps], builtins: [generate_json]}
+    code: '{generate_json("<script>&''"), generate_json(["<>&" -> "<>&"], "embedded-types")}'
+    expect:
+      value: ['"<script>&''"', '{"<>&":"<>&"}']
+
+  - name: generate_json_float_has_15_significant_digits
+    requires: {builtins: [generate_json]}
+    code: '{generate_json(1.0 / 3.0), generate_json(1000000.5)}'
+    expect:
+      value: ['0.333333333333333', '1000000.5']
+
+  - name: generate_json_raw_tab_differs_from_binary_tab
+    requires: {features: [maps], builtins: [chr, generate_json]}
+    permission: wizard
+    description: >
+      A raw tab character is written \t; the MOO binary escape ~09 is written
+      \u0009, also as a map key, and with binary escapes disabled ~09 stays text.
+    code: '{generate_json("~09"), generate_json("a" + chr(9) + "b"), generate_json([chr(9) -> "~09"], "embedded-types"), generate_json("~09" + chr(9), "common-subset", 1)}'
+    expect:
+      value: ['"\u0009"', '"a\tb"', '{"\t":"\u0009"}', '"~09\t"']
+
+  - name: generate_json_rejects_waif_values_and_keys
+    requires: {features: [maps, waifs], builtins: [add_verb, create, generate_json, new_waif, recycle, set_verb_code]}
+    permission: wizard
+    statement: |
+      c = create($nothing);
+      add_verb(c, {player, "xd", "make"}, {"this", "none", "this"});
+      set_verb_code(c, "make", {"return new_waif();"});
+      try
+        w = c:make();
+        return {`generate_json(w) ! ANY', `generate_json([w -> 1]) ! ANY', `generate_json({w}, "embedded-types") ! ANY', `generate_json([w -> 1], "embedded-types") ! ANY'};
+      finally
+        recycle(c);
+      endtry
+    expect:
+      value: [E_INVARG, E_INVARG, E_INVARG, E_INVARG]

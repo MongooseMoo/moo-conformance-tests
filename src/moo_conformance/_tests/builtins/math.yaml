@@ -1334,6 +1334,17 @@ tests:
     expect:
       value: 3.0
 
+  - name: float_modulus_signed_zero_and_rounding
+    requires: {builtins: [tostr]}
+    description: >
+      Float modulo computes fmod(fmod(a, b) + b, b): a zero result takes the
+      divisor's sign, and a tiny dividend rounds through the second remainder.
+    code: >-
+      {tostr(-2.0 % 1.0), tostr(2.0 % -1.0), tostr(-1.0e-300 % 1.0),
+      tostr(1.0e-300 % -1.0), tostr(1.0e-20 % 1.0), tostr(1.0e-10 % 1.0)}
+    expect:
+      value: ["0.0", "-0.0", "0.0", "-0.0", "0.0", "1.00000008274037e-10"]
+
   # ===========================================================================
   # Trig identity
   # ===========================================================================

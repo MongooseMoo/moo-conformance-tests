@@ -130,3 +130,17 @@ tests:
     code: '1 in E_TYPE'
     expect:
       error: E_TYPE
+
+  - name: in_string_unicode_character_position
+    requires: {features: [string_collections, unicode], builtins: [chr, index]}
+    permission: wizard
+    description: >
+      After a non-ASCII prefix (the UTF-8 bytes of é, chr(195, 169)), string
+      `in` returns the same position as index(), case-insensitively, and that
+      position indexes the matched character of the original string.
+    statement: |
+      e = chr(195, 169);
+      s = e + "ab";
+      return {("b" in s) == index(s, "b"), s["b" in s], ("B" in (e + "b")) == index(e + "b", "B"), ("K" in (e + "k")) == index(e + "k", "K"), "z" in e, "" in e};
+    expect:
+      value: [1, "b", 1, 1, 0, 1]

@@ -25,3 +25,28 @@ tests:
           value: [42, 42, "rw", 0]
     cleanup:
       - run: recycle({obj})
+
+  - name: property_written_in_defining_task_keeps_defined_case
+    requires: {builtins: [properties, set_property_info]}
+    description: >
+      A property added and then written or re-permissioned in the same task
+      under another case keeps the spelling add_property gave it, inside the
+      task and after commit.
+    permission: wizard
+    steps:
+      - run: create($nothing)
+        capture: obj
+      - run: |
+          add_property({obj}, "MyProp", 1, {player, "r"});
+          {obj}.myprop = 2;
+          {obj}.MYPROP = 3;
+          add_property({obj}, "InfoProp", 4, {player, "r"});
+          set_property_info({obj}, "infoprop", {player, "rw"});
+          return properties({obj});
+        expect:
+          value: ["MyProp", "InfoProp"]
+      - run: '{properties({obj}), {obj}.myprop, property_info({obj}, "INFOPROP")[2]}'
+        expect:
+          value: [["MyProp", "InfoProp"], 3, "rw"]
+    cleanup:
+      - run: recycle({obj})

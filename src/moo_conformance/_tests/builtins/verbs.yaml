@@ -1015,3 +1015,20 @@ tests:
       error: E_VERBNF
   cleanup:
   - run: recycle({obj})
+- name: verb_lookup_multiple_wildcards
+  description: Every "*" in a verb name is an abbreviation point, and a trailing "*" accepts any suffix. "a*b*c" answers to a, ab and abc; "f**oo" to f, fo and foo; "x*y*" to x, xy and xysuffix. Literal names containing "*" and names past the full spelling do not match.
+  permission: programmer
+  steps:
+  - run: create($nothing)
+    capture: obj
+  - run: |
+      o = {obj};
+      add_verb(o, {player, "rxd", "a*b*c f**oo"}, {"this", "none", "this"});
+      set_verb_code(o, 1, {"return 42;"});
+      add_verb(o, {player, "rxd", "x*y*"}, {"this", "none", "this"});
+      set_verb_code(o, 2, {"return 43;"});
+      return {o:a(), o:ab(), o:abc(), o:f(), o:fo(), o:foo(), o:x(), o:xy(), o:xysuffix(), verb_info(o, "abc")[3], verb_info(o, "xysuffix")[3], `o:("ab*c")() ! E_VERBNF => "missing"', `o:("f*o")() ! E_VERBNF => "missing"', `o:xwrong() ! E_VERBNF => "missing"', `o:abcd() ! E_VERBNF => "missing"'};
+    expect:
+      value: [42, 42, 42, 42, 42, 42, 43, 43, 43, "a*b*c f**oo", "x*y*", "missing", "missing", "missing", "missing"]
+  cleanup:
+  - run: recycle({obj})

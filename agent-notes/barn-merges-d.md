@@ -58,4 +58,8 @@ Existing coverage checked, none asserting these behaviours:
 
 Run 1 (no profile, all new cases + capability_admission): 17 passed, 5 skipped.
 Run 2 (--profile toaststunt, the 5 skipped + admission): 6 passed.
-Runs 3 and 4 (--profile toaststunt, all new cases + capability_admission): see below.
+Run 3 (--profile toaststunt, all new cases + capability_admission): 22 passed, 14760 deselected in 414.68s (0:06:54)
+Run 4 (same): 22 passed, 14760 deselected in 336.63s (0:05:36)
+
+Last Toast run of all new cases together:
+`=============== 22 passed, 14760 deselected in 336.63s (0:05:36) ===============`

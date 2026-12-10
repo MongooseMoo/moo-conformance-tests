@@ -353,6 +353,40 @@ tests:
       - run: "recycle({ball})"
         as: wizard
 
+  - name: quoted_object_string_keeps_surrounding_whitespace
+    requires: {builtins: [create, delete_verb, move, recycle, toliteral, valid]}
+    description: >
+      Whitespace kept inside quotes is part of the object string the matcher
+      sees: " me " is not the player, " #N " is not an object number, and a
+      quoted " red ball " (or " ") matches an object named " red ball ".
+    steps:
+      - run: |
+          obj = create($nothing);
+          obj.name = " red ball ";
+          move(obj, player);
+          add_verb(player, {player, "xd", "probe"}, {"any", "none", "none"});
+          set_verb_code(player, "probe", {"notify(player, toliteral({dobjstr[1] == \" \" && dobjstr[$] == \" \", dobj == #-3, dobj == player, valid(dobj) ? dobj.name | \"\"}));"});
+          return obj;
+        capture: spaced_ball
+        as: wizard
+      - command: 'probe " me "'
+        expect:
+          output: '{1, 1, 0, ""}'
+      - command: 'probe " {spaced_ball} "'
+        expect:
+          output: '{1, 1, 0, ""}'
+      - command: 'probe " red ball "'
+        expect:
+          output: '{1, 0, 0, " red ball "}'
+      - command: 'probe " "'
+        expect:
+          output: '{1, 0, 0, " red ball "}'
+    cleanup:
+      - run: 'delete_verb(player, "probe");'
+        as: wizard
+      - run: "recycle({spaced_ball})"
+        as: wizard
+
   - name: ambiguous_iobj_match_is_minus_2
     requires: {features: [anonymous], builtins: [create, delete_verb, move, recycle, toliteral]}
     description: Ambiguous indirect object names resolve to #-2

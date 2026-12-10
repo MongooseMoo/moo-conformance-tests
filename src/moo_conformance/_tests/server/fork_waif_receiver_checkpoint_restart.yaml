@@ -1,0 +1,64 @@
+name: fork_waif_receiver_checkpoint_restart
+description: >
+  A fork queued inside a WAIF verb keeps the WAIF as `this` after
+  dump_database() and a managed server restart. Toast's read_activ_as_pi
+  (execute.cc) restores the activation's typed _this whatever its type, so the
+  restored fork sees the same WAIF, not an object number.
+requires:
+  builtins: [add_property, add_verb, create, delete_property, dump_database, kill_task, new_waif, queued_tasks, recycle, set_verb_code, typeof]
+  config: [managed_server]
+  features: [waifs]
+tests:
+  - name: queued_fork_in_waif_verb_keeps_waif_this_after_restart
+    permission: wizard
+    steps:
+      - run: |
+          for prop in ({"fwr_class", "fwr_waif", "fwr_result"})
+            try
+              add_property(#0, prop, 0, {player, "rw"});
+            except (E_INVARG)
+            endtry
+          endfor
+          class = create($nothing);
+          add_property(class, ":marker", 0, {player, ""});
+          add_verb(class, {player, "xd", "new"}, {"this", "none", "this"});
+          set_verb_code(class, "new", {"return new_waif();"});
+          add_verb(class, {player, "xd", ":start"}, {"this", "none", "this"});
+          set_verb_code(class, ":start", {
+            "fork t (6)",
+            "  #0.fwr_result = {typeof(this) == WAIF, this == #0.fwr_waif, this.marker};",
+            "endfork",
+            "return t;"
+          });
+          w = class:new();
+          w.marker = 17;
+          #0.fwr_class = class;
+          #0.fwr_waif = w;
+          #0.fwr_result = {};
+          return w:start();
+        capture: fwr_task
+      - run: |
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {fwr_task} in ids > 0;
+        expect:
+          value: 1
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: "return #0.fwr_result;"
+        expect:
+          value: [1, 1, 17]
+        poll_ms: 15000
+    cleanup:
+      - run: |
+          `kill_task({fwr_task}) ! ANY';
+          `recycle(#0.fwr_class) ! ANY';
+          for prop in ({"fwr_class", "fwr_waif", "fwr_result"})
+            `delete_property(#0, prop) ! ANY';
+          endfor
+          return 0;

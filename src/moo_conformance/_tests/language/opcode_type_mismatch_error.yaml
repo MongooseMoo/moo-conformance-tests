@@ -1,0 +1,321 @@
+name: opcode_type_mismatch_error
+description: >
+  E_TYPE raised by range loops, ordering comparisons, `in`, unary minus,
+  nested-index assignment, range reads, property reads and writes, fork
+  delays, the ^ and $ index markers and collection loops carries Toast's
+  "Type mismatch (expected ...; got ...)" message and the value
+  {{expected type codes}, got type code}.
+
+tests:
+  - name: for_range_string_lower_list_upper
+    statement: |
+      try
+        for i in ["a"..{}] endfor
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or object; got list)", [[0, 1], 4]]
+
+  - name: for_range_string_lower_integer_upper
+    statement: |
+      try
+        for i in ["a"..1] endfor
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or object; got string)", [[0, 1], 2]]
+
+  - name: for_range_integer_lower_object_upper
+    statement: |
+      try
+        for i in [1..#0] endfor
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or object; got integer)", [[0, 1], 0]]
+
+  - name: less_than_integer_string
+    statement: |
+      try
+        return 1 < "a";
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got string)", [[0], 2]]
+
+  - name: less_equal_string_integer
+    statement: |
+      try
+        return "a" <= 1;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string; got integer)", [[130], 0]]
+
+  - name: greater_than_list_list
+    statement: |
+      try
+        return {} > {};
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list; got list)", [[132], 4]]
+
+  - name: greater_equal_map_map
+    requires: {features: [maps]}
+    statement: |
+      try
+        return [] >= [];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected map; got map)", [[138], 10]]
+
+  - name: in_string_right_operand
+    statement: |
+      try
+        return 1 in "a";
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list or map; got string)", [[132, 138], 2]]
+
+  - name: negate_string
+    statement: |
+      try
+        return -"a";
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: nested_index_assign_integer_base
+    statement: |
+      try
+        x = 1; x[1][1] = 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list, map or waif; got integer)", [[132, 138, 141], 0]]
+
+  - name: nested_index_assign_list_string_index
+    statement: |
+      try
+        x = {{1}}; x["a"][1] = 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got string)", [[0], 2]]
+
+  - name: nested_index_assign_map_list_key
+    requires: {features: [maps]}
+    statement: |
+      try
+        x = [1 -> {1}]; x[{}][1] = 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, integer, object, error, float, anonymous object, waif or bool; got list)", [[130, 0, 1, 3, 9, 140, 141, 14], 4]]
+
+  - name: range_read_integer_base
+    statement: |
+      try
+        return 1["a"..{}];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list, map or string; got integer)", [[132, 138, 130], 0]]
+
+  - name: range_read_list_bad_bounds
+    statement: |
+      try
+        return {1}["a"..{}];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got list)", [[0], 4]]
+
+  - name: range_read_string_list_lower
+    statement: |
+      try
+        return "a"[{}..1];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer; got list)", [[0], 4]]
+
+  - name: range_read_map_bad_bounds
+    requires: {features: [maps]}
+    statement: |
+      try
+        return [1 -> 2][{}..[]];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, integer, object, error, float, anonymous object, waif or bool; got map)", [[130, 0, 1, 3, 9, 140, 141, 14], 10]]
+
+  - name: range_read_map_list_lower
+    requires: {features: [maps]}
+    statement: |
+      try
+        return [1 -> 2][{}..1];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, integer, object, error, float, anonymous object, waif or bool; got list)", [[130, 0, 1, 3, 9, 140, 141, 14], 4]]
+
+  - name: property_read_integer_base
+    statement: |
+      try
+        x = 1; return x.foo;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string; got integer)", [[130], 0]]
+
+  - name: property_read_string_base
+    statement: |
+      try
+        return "a".foo;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected object; got string)", [[1], 2]]
+
+  - name: property_read_integer_name
+    statement: |
+      try
+        return "a".(1);
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string; got integer)", [[130], 0]]
+
+  - name: property_write_integer_base
+    statement: |
+      try
+        x = 1; x.foo = 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string; got integer)", [[130], 0]]
+
+  - name: property_write_integer_name
+    statement: |
+      try
+        #0.(1) = 2;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string; got integer)", [[130], 0]]
+
+  - name: fork_string_delay
+    statement: |
+      try
+        fork ("a") endfork
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got string)", [[0, 9], 2]]
+
+  - name: first_marker_integer_base
+    requires: {features: [index_extensions]}
+    statement: |
+      try
+        return 1[^];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, list or map; got integer)", [[130, 132, 138], 0]]
+
+  - name: last_marker_integer_base
+    statement: |
+      try
+        return 1[$];
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, list or map; got integer)", [[130, 132, 138], 0]]
+
+  - name: for_in_integer
+    statement: |
+      try
+        for i in (1) endfor
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, list or map; got integer)", [[130, 132, 138], 0]]
+
+  - name: for_index_in_integer
+    statement: |
+      try
+        for i, j in (1) endfor
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch (expected string, list or map; got integer)", [[130, 132, 138], 0]]
+
+  - name: less_than_integer_float
+    statement: |
+      try
+        return 1 < 2.0;
+      except e (ANY)
+        return e[1..3];
+      endtry
+      return 0;
+    expect:
+      value: [E_TYPE, "Type mismatch", 0]

@@ -22,7 +22,9 @@ Each agent writes its inventory to `agent-notes/barn-merges-<x>.md` in its workt
 
 ## State
 
-Agents dispatched. At the second check all five had inventory rows in progress, and b, c, d and e were running Toast. d reports 22 new cases.
+- a done and merged here: 3 of 22 catchable (1609, 1621 new cases; 1645 already covered). 4 passed on Toast with --profile toaststunt.
+- b done and merged here: 11 of 22 catchable, 24 new cases, 24 passed twice on Toast with --profile toaststunt. The 1725 case was renamed to in_string_matches_index_after_non_ascii_prefix, because Toast counts string positions in bytes and the case asserts `in` agrees with index().
+- c, d, e: no Toast run in progress and no final report at the third check; each was messaged to finish its note and report. e's note shows 46 passed, 1 skipped.
 
 ## Decisions and why
 
@@ -31,6 +33,9 @@ One worktree per agent so parallel Toast runs and YAML edits do not collide; bra
 ## Surprises
 
 - The finished-tasks case for #1777 needs Toast built with SAVE_FINISHED_TASKS. The stock WSL build-release lacks it; CI builds with `-DBACKGROUND_TEST=1 -DSAVE_FINISHED_TASKS=15` (toast-conformance-core.yml:412). Agent c verified the case on `/tmp/barn-1688-toast/moo`, which was built with those flags.
+
+- Anonymous-object cases skip under the documented command: this Toast build's server_version("features") does not list anonymous. They run with --profile toaststunt, which is how they were verified.
+- Toast vs Barn: Barn #1648 curl() refuses loopback/private destinations by default and Toast does not (deliberate, untested). Agent a reports from source reading that Barn's yin() can let a command's own fork run mid-command where Toast's would not (predates #1675, unverified on a server).
 
 ## Next step
 

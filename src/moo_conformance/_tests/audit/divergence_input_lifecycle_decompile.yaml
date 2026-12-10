@@ -201,3 +201,76 @@ tests:
           endfor
           return 0;
         as: wizard
+
+  - name: do_login_command_line_runs_while_earlier_login_suspended
+    requires: {features: [maps], builtins: [add_property, delete_property, suspend]}
+    description: >
+      A pre-login line that arrives while an earlier do_login_command task is
+      suspended (not reading) starts a new do_login_command task at once; the
+      line is not held or dropped. Toast run_ready_tasks (tasks.cc) runs
+      do_login_task for every in-band line unless a task is reading.
+    steps:
+      - allocate_port:
+          capture: lsl_port
+      - run: |
+          for prop in ({"lsl_handler", "lsl_port", "lsl_log"})
+            try
+              add_property(#0, prop, 0, {#0, "rw"});
+            except (E_INVARG)
+            endtry
+          endfor
+          #0.lsl_log = {};
+          handler = create($nothing);
+          #0.lsl_handler = handler;
+          #0.lsl_port = {lsl_port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {
+            "#0.lsl_log = {@#0.lsl_log, {\"login\", argstr}};",
+            "if (argstr == \"hold\")",
+            "suspend(2);",
+            "#0.lsl_log = {@#0.lsl_log, {\"resumed\", argstr}};",
+            "endif",
+            "return 0;"
+          });
+          return listen(handler, {lsl_port}, ["print-messages" -> 0]);
+        as: wizard
+        expect:
+          type: int
+      - new_connection:
+          capture: lslc
+          port: "{lsl_port}"
+      - send:
+          connection: lslc
+          text: "hold"
+      - send:
+          connection: lslc
+          text: "next"
+      - run: |
+          return #0.lsl_log;
+        as: wizard
+        expect:
+          value:
+            - ["login", ""]
+            - ["login", "hold"]
+            - ["login", "next"]
+            - ["resumed", "hold"]
+        poll_ms: 10000
+      - close_connection: lslc
+    cleanup:
+      - run: |
+          try
+            unlisten(#0.lsl_port);
+          except (ANY)
+          endtry
+          try
+            recycle(#0.lsl_handler);
+          except (ANY)
+          endtry
+          for prop in ({"lsl_handler", "lsl_port", "lsl_log"})
+            try
+              delete_property(#0, prop);
+            except (ANY)
+            endtry
+          endfor
+          return 0;
+        as: wizard

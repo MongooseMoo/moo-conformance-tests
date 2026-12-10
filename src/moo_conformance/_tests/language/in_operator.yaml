@@ -131,7 +131,7 @@ tests:
     expect:
       error: E_TYPE
 
-  - name: in_string_unicode_character_position
+  - name: in_string_matches_index_after_non_ascii_prefix
     requires: {features: [string_collections, unicode], builtins: [chr, index]}
     permission: wizard
     description: >

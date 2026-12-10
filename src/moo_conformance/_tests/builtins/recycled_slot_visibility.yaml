@@ -27,6 +27,30 @@ tests:
     expect:
       value: [[1, 1, 1], E_INVARG, E_INVARG, 1, 1]
 
+  - name: renumber_after_reset_skips_the_number_create_reused
+    requires: {builtins: [valid, renumber]}
+    permission: wizard
+    statement: |
+      lower = create($nothing);
+      top = create($nothing);
+      recycle(top);
+      reset_max_object();
+      reused = create($nothing);
+      mover = create($nothing);
+      reused.name = "reused";
+      mover.name = "mover";
+      moved = mover;
+      try
+        moved = renumber(mover);
+        return {reused == top, moved != reused, valid(reused), reused.name, moved.name};
+      finally
+        for o in ({lower, reused, moved, mover})
+          if (valid(o)) recycle(o); endif
+        endfor
+      endtry
+    expect:
+      value: [1, 1, 1, "reused", "mover"]
+
   - name: owned_objects_reinserts_recreated_slot_in_numeric_order
     requires: {builtins: [valid]}
     permission: wizard

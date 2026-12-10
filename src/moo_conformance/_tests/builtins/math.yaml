@@ -1004,6 +1004,17 @@ tests:
     expect:
       error: E_INVARG
 
+  - name: floatstr_precision_caps_at_21
+    code: "{floatstr(1.5, 20), floatstr(1.5, 21), floatstr(1.5, 22), floatstr(1.5, 2147483647), floatstr(1.5, 21, 1), floatstr(1.5, 22, 1)}"
+    expect:
+      value: ["1.50000000000000000000", "1.500000000000000000000", "1.500000000000000000000", "1.500000000000000000000", "1.500000000000000000000e+00", "1.500000000000000000000e+00"]
+
+  - name: floatstr_precision_is_narrowed_to_signed_32_bits
+    requires: {features: [64bit]}
+    code: "{`floatstr(1.5, 2147483648) ! ANY', floatstr(1.5, 4294967296), floatstr(1.5, -4294967295)}"
+    expect:
+      value: [E_INVARG, "2", "1.5"]
+
   - name: floatstr_type_error_first_arg
     code: "floatstr(3, 2)"
     expect:

@@ -83,3 +83,17 @@ tests:
     code: 'chr({65, 66, 67})'
     expect:
       value: "ABC"
+
+  - name: chr_result_ends_at_first_nul
+    description: "The result is the prefix before the first 0 byte, from any argument shape"
+    permission: wizard
+    code: '{chr(65, 0, 66), chr(65, {66, {0, 67}}, 68), chr(0, 65)}'
+    expect:
+      value: ["A", "AB", ""]
+
+  - name: chr_validates_arguments_after_first_nul
+    description: "Arguments after a 0 byte are still validated"
+    permission: wizard
+    code: 'chr(0, {65, 999})'
+    expect:
+      error: E_INVARG

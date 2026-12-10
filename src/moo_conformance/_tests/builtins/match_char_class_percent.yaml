@@ -49,3 +49,19 @@ tests:
     code: 'rmatch("hello.world", "[][$^.*+?%].*")'
     expect:
       value: [6, 11, [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1]], "hello.world"]
+
+  - name: posix_class_spelling_is_literal_members
+    description: "[[:alpha:]] is the members [ : a l p h followed by a literal ]"
+    code: '{match("a", "[[:alpha:]]"), match("a]", "[[:alpha:]]")[1..2]}'
+    expect:
+      value: [[], [1, 2]]
+
+  - name: reversed_and_dash_ranges
+    code: '{match("a", "[z-a]"), match("z", "[z-a]")[1..2], match("a", "[a--z]")[1..2], match("-", "[a--z]"), match("z", "[a--z]")[1..2], rmatch("a-z", "[a--z]")[1..2]}'
+    expect:
+      value: [[], [1, 1], [1, 1], [], [1, 1], [3, 3]]
+
+  - name: ranges_use_folded_endpoints_when_case_is_ignored
+    code: '{match("a", "[Z-a]"), match("z", "[Z-a]")[1..2], match("a", "[Z-a]", 1)[1..2], match("z", "[Z-a]", 1), match("z", "[^z-a]"), match("-", "[a-]")[1..2]}'
+    expect:
+      value: [[], [1, 1], [1, 1], [], [], [1, 1]]

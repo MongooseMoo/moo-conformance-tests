@@ -1,0 +1,18 @@
+name: delete_property_anonymous_receiver
+description: delete_property() rejects an anonymous receiver with E_TYPE before looking up the name.
+requires:
+  builtins: [add_property, create, delete_property, recycle]
+  features: [anonymous]
+tests:
+  - name: delete_property_rejects_anonymous_receiver_before_lookup
+    permission: wizard
+    statement: |
+      p = create($nothing);
+      add_property(p, "foo", 7, {player, "rw"});
+      a = create(p, 1);
+      result = {`delete_property(a, "foo") ! ANY', `delete_property(a, "missing") ! ANY', a.foo};
+      recycle(a);
+      recycle(p);
+      return result;
+    expect:
+      value: [E_TYPE, E_TYPE, 7]

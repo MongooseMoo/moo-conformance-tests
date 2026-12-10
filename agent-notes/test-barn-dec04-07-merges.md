@@ -22,13 +22,15 @@ Each agent writes its inventory to `agent-notes/barn-merges-<x>.md` in its workt
 
 ## State
 
-Agents dispatched.
+Agents dispatched. At the second check all five had inventory rows in progress, and b, c, d and e were running Toast. d reports 22 new cases.
 
 ## Decisions and why
 
 One worktree per agent so parallel Toast runs and YAML edits do not collide; branches are merged into `test/barn-dec04-07-merges` for one PR.
 
 ## Surprises
+
+- The finished-tasks case for #1777 needs Toast built with SAVE_FINISHED_TASKS. The stock WSL build-release lacks it; CI builds with `-DBACKGROUND_TEST=1 -DSAVE_FINISHED_TASKS=15` (toast-conformance-core.yml:412). Agent c verified the case on `/tmp/barn-1688-toast/moo`, which was built with those flags.
 
 ## Next step
 

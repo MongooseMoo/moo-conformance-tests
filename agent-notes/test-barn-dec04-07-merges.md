@@ -24,7 +24,10 @@ Each agent writes its inventory to `agent-notes/barn-merges-<x>.md` in its workt
 
 - a done and merged here: 3 of 22 catchable (1609, 1621 new cases; 1645 already covered). 4 passed on Toast with --profile toaststunt.
 - b done and merged here: 11 of 22 catchable, 24 new cases, 24 passed twice on Toast with --profile toaststunt. The 1725 case was renamed to in_string_matches_index_after_non_ascii_prefix, because Toast counts string positions in bytes and the case asserts `in` agrees with index().
-- c, d, e: no Toast run in progress and no final report at the third check; each was messaged to finish its note and report. e's note shows 46 passed, 1 skipped.
+- c done and merged here: 10 of 24 catchable (1777 1778 1779 1781 1783 1787 1788 1792 1794 1796), 27 new cases; stock Toast 26 passed, 1 skipped (1777 finished_tasks anonymous case, verified twice on a SAVE_FINISHED_TASKS build with a scratch profile).
+- d done and merged here: 6 of 18 catchable (1802 1803 1815 1821 1826 1827), 22 new cases, 22 passed twice with --profile toaststunt.
+- Combined branch: schema, duplicate, feature-profile and builtin-coverage checks, 151 passed.
+- e: still finishing; note shows 46 passed, 1 skipped.
 
 ## Decisions and why
 
@@ -36,6 +39,8 @@ One worktree per agent so parallel Toast runs and YAML edits do not collide; bra
 
 - Anonymous-object cases skip under the documented command: this Toast build's server_version("features") does not list anonymous. They run with --profile toaststunt, which is how they were verified.
 - Toast vs Barn: Barn #1648 curl() refuses loopback/private destinations by default and Toast does not (deliberate, untested). Agent a reports from source reading that Barn's yin() can let a command's own fork run mid-command where Toast's would not (predates #1675, unverified on a server).
+
+- Toast vs Barn on #1827: Barn's regression YAML expects the location's exitfunc to run after a recycle verb raises and the error is caught; Toast does not call it. The shared case asserts Toast.
 
 ## Next step
 

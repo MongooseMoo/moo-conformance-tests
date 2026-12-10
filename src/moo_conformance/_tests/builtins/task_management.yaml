@@ -440,6 +440,21 @@ tests:
     expect:
       value: "42"
 
+  - name: call_function_name_is_case_insensitive
+    requires: {builtins: [tostr]}
+    description: "call_function resolves builtin names case-insensitively (Toast number_func_by_name)"
+    code: 'call_function("ToStr", 42)'
+    expect:
+      value: "42"
+
+  - name: call_function_mixed_case_max_object_returns_object
+    requires: {builtins: [max_object, typeof]}
+    description: "call_function of a mixed-case max_object name returns an object, as the lowercase name does"
+    statement: |
+      return typeof(call_function("Max_Object")) == OBJ;
+    expect:
+      value: 1
+
   - name: call_function_toint
     code: 'call_function("toint", "123")'
     expect:

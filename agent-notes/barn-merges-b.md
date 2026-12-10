@@ -1,73 +1,72 @@
 # Barn merges batch b: conformance coverage
 
-Goal: classify Barn PRs 1723 1725 1731 1738 1753 1760-1776 as catchable/not by a
-conformance test; add YAML cases for uncovered catchable behaviour; verify on Toast.
+Goal: classify Barn PRs 1723 1725 1731 1738 1753 1760-1776 as catchable or not by a
+conformance test, add YAML cases for uncovered catchable behaviour, and verify them on
+managed ToastStunt. Branch test/barn-merges-b. Nothing pushed.
 
-## Findings (appended as found)
+State: done. Every new case passed on Toast in four managed runs (see the end).
 
-Classification from the PR diffs (read via gh pr view/diff):
+File:line references in the Reason column are in the Barn PR diff, pre-fix side.
 
-- 1723 substitute: CATCHABLE. builtins/strings.go:1051 validRange(start,end,false) rejected the
-  full-match pair {0,-1} with E_INVARG. Toast (probe server on Test.db) returns "".
-- 1725 string `in`: CATCHABLE. vm/op_compare.go:197 lowercased both strings and returned a byte
-  offset (strings.Index), so `"b" in "éab"` gave 4. Toast execute.cc:1391 uses strindex.
-- 1731 float modulo: CATCHABLE. vm/op_arith.go:289-331 used one fmod plus a sign fixup; Toast
-  uses fmod(fmod(a,b)+b,b). Barn added tests/mongoose-conformance/builtins/float_modulo.yaml.
-- 1738 standalone hook panic: NOT CATCHABLE. Recovery from a Go panic in engine/call_verb.go;
-  no MOO program makes Barn panic by design.
-- 1753 map Unicode keys: CATCHABLE. types/map.go:648 ordered the lookup tree with Unicode
-  folding, so ["É"->1,"Ê"->2,"é"->3] collapsed/misreported; Toast => {3, {"É","Ê","é"}, {1,2,3}}.
-- 1760 barn_logs --group: NOT CATCHABLE. Log fingerprint and a log CLI tool.
-- 1761 function_info cache: NOT CATCHABLE. Performance; same output.
-- 1762 scatter 255 boundary: NOT CATCHABLE. Go test only, no code change.
-- 1763 coverage membership with task rows: NOT CATCHABLE. Barn transaction/commit ordering of
-  coverage sessions under retries; Toast has no retries.
-- 1764 handle_uncaught_error code: CATCHABLE. engine/task_runtime.go:1006 passed
-  NewErr(result.Error) instead of the raised value, so raise(123) reached the handler as an ERR.
-- 1765 staged property display name: CATCHABLE. db/store/store_txn_properties.go:107 and :677
-  replaced the staged define's name with the write's spelling, so add_property(o,"MyProp")
-  then o.myprop = 2 in the same task left properties(o) == {"myprop"}.
-- 1766 conflict census: NOT CATCHABLE. Benchmark and experiment notes.
-- 1767 fuzz heap metadata: NOT CATCHABLE. CI fuzz tooling.
-- 1768 ANSI tags: CATCHABLE. builtins/ansi.go:42 mapped [gray]/[grey] to ESC[90m (Toast
-  ESC[1;30m) and replaced tags in one regex pass instead of Toast's ordered passes.
-- 1769 empty verbs: CATCHABLE. server/input_processor.go:932 printed "[<verb> has no code]" for
-  an empty command verb; engine/task_factory.go:126 failed an empty server hook instead of
-  running it (returns 0).
-- 1770 Toast-loadable checkpoints nightly: NOT CATCHABLE. CI.
-- 1771 kill reading task visibility: NOT CATCHABLE. Adds a Barn-side YAML and CI lane; no Barn
-  code changed.
-- 1772 finalization scans: NOT CATCHABLE. Performance.
-- 1773 root hygiene: NOT CATCHABLE. Repository files and a script.
-- 1774 multiple abbreviation markers: CATCHABLE. db/store/store_verbs.go:39 used only the
-  first `*`, so "a*b*c" never matched "abc" (E_VERBNF).
-- 1775 generate_json: CATCHABLE. builtins/json.go:42 escaped HTML chars, :499 turned every tab
-  into \u0009, :247 used %g floats, :170 gave E_TYPE for WAIFs.
-- 1776 traceback receiver: CATCHABLE. task/traceback.go:53-64 always printed
-  "(this == #<this>)" and "#<loc>" even for anonymous/primitive/waif receivers.
+| PR | Title | Class | Reason | Coverage | Toast |
+|----|-------|-------|--------|----------|-------|
+| 1723 | Accept the unused full-match range in substitute() | CATCHABLE | builtins/strings.go:1058 `validRange(start, end, false)` rejected the full-match pair {0, -1} with E_INVARG | new: builtins/substitute_validation.yaml::substitute_unused_full_match_range_expands_to_empty | "" ; passed x4 |
+| 1725 | Use character positions for string membership | CATCHABLE | vm/op_compare.go:197-203 lowercased both strings and returned a byte offset, so `in` disagreed with index() after a non-ASCII char and `s["b" in s]` raised E_RANGE | new: language/in_operator.yaml::in_string_unicode_character_position | passed x4 (asserts agreement with index(); see Surprises) |
+| 1731 | Fix rounding and signed zero in floating-point modulo | CATCHABLE | vm/op_arith.go:292-331 one fmod plus a sign fixup; Toast is fmod(fmod(a, b) + b, b) (signed zero, rounding) | new: builtins/math.yaml::float_modulus_signed_zero_and_rounding | passed x4 |
+| 1738 | Discard unpublished fork work when standalone hooks panic | NOT CATCHABLE | recovery after a Go panic in engine/call_verb.go; no MOO program triggers it | - | - |
+| 1753 | Preserve distinct Unicode string keys in ordered maps | CATCHABLE | types/map.go:648 ordered the lookup tree with Unicode folding, so É/Ê/é keys were miscounted in iteration (map_flat_test shows the length mismatch) | new: language/map_authority.yaml::non_ascii_case_variant_string_keys_stay_distinct | {3, 1, {1, 2, 3}, 1, 2, 3}; passed x4 |
+| 1760 | Group repeated MOO tracebacks in barn_logs | NOT CATCHABLE | log fingerprint attribute and a log CLI | - | - |
+| 1761 | Cache function_info signatures in the builtin registry | NOT CATCHABLE | performance, same output | - | - |
+| 1762 | Cover the 255-target scatter arity boundary | NOT CATCHABLE | Go test only, no code change | - | - |
+| 1763 | Publish coverage membership changes with task rows | NOT CATCHABLE | coverage-session bookkeeping under Barn's transaction retries; Toast has no retries | - | - |
+| 1764 | Preserve the raised value in the uncaught error handler | CATCHABLE | engine/task_runtime.go:1006 passed `types.NewErr(result.Error)` as args[1], not the raised value (raise(123) reached the handler as an ERR) | new: language/error_traceback.yaml::uncaught_forked_handler_receives_raised_{integer,string,integer_default_message}_code | passed x4 |
+| 1765 | Preserve staged property display names across writes | CATCHABLE | db/store/store_txn_properties.go:107-108 and :677-678 replaced the staged define's name with the write's spelling | new: objects/property_lookup.yaml::property_written_in_defining_task_keeps_defined_case | passed x4 |
+| 1766 | Record Mongoose's December 5 delivery queue conflicts | NOT CATCHABLE | benchmark and experiment notes | - | - |
+| 1767 | Capture heap allocation metadata from checkpoint fuzz workers | NOT CATCHABLE | fuzz CI tooling | - | - |
+| 1768 | Match ToastStunt ANSI tag pass order and gray codes | CATCHABLE | builtins/ansi.go:26-27 mapped [gray]/[grey] to ESC[90m (Toast ESC[1;30m); :57-58 one regex pass with strings.ToLower instead of ordered ASCII-folded passes | new: builtins/parse_remove_ansi.yaml::parse_ansi_gray_and_grey_are_bold_black, parse_ansi_applies_tag_passes_in_order, remove_ansi_applies_tag_passes_in_order, ansi_tags_fold_only_ascii_case | passed x4 |
+| 1769 | Run empty command verbs and server hooks as tasks | CATCHABLE | server/input_processor.go:932 printed "[<verb> has no code]" for an empty command verb (and "I couldn't understand that." for an empty huh); engine/task_factory.go:126 failed an empty server hook instead of running it | new: server/input_task_completion.yaml::empty_do_command_command_verb_and_huh_run_silently | passed x4 |
+| 1770 | Check Toast-loadable checkpoints in every nightly world comparison | NOT CATCHABLE | CI and scripts | - | - |
+| 1771 | Cover same-task visibility after killing a blocked read | NOT CATCHABLE | Barn-side YAML and CI lane only, no Barn code changed | - | - |
+| 1772 | Reduce finalization scans when returning from verbs | NOT CATCHABLE | performance | - | - |
+| 1773 | Complete root hygiene and protect scratch cleanup | NOT CATCHABLE | repository files and a script | - | - |
+| 1774 | Match multiple verb abbreviation markers | CATCHABLE | db/store/store_verbs.go:39 used only the first `*`, so "a*b*c" never matched "abc" (E_VERBNF) | new: builtins/verbs.yaml::verb_lookup_multiple_wildcards | passed x4 |
+| 1775 | Match generate_json output for WAIFs, HTML characters, tabs, and floats | CATCHABLE | builtins/json.go:42 EscapeForHTML; :497-500 every \t became \u0009; :247 `%g` floats; :170 E_TYPE for WAIF values | new: builtins/json.yaml::generate_json_leaves_html_characters_literal, generate_json_float_has_15_significant_digits, generate_json_raw_tab_differs_from_binary_tab, generate_json_rejects_waif_values_and_keys | passed x4 |
+| 1776 | Match typed receiver display in tracebacks | CATCHABLE | task/traceback.go:49-64 always printed "#<loc>:verb (this == #<this>)", also for inherited, anonymous, primitive and WAIF receivers | new: language/error_traceback.yaml::uncaught_traceback_typed_receiver_{numbered,inherited,anonymous,primitive,waif} | passed x4; the anonymous row ran only with --profile toaststunt (runs 3, 4) |
 
-Coverage search (src/moo_conformance/_tests):
-- 1723: substitute_validation.yaml covers rejections only; no {0,-1} full-match case.
-- 1725: language/in_operator.yaml has ASCII string cases only; no non-ASCII position case.
-- 1731: builtins/math.yaml float_modulus_* use 15.0 % 4.0 etc.; no signed zero or rounding case.
-- 1753: no Unicode map key case found.
-- 1764: language/error_traceback.yaml uncaught_forked_handler_preserves_custom_message_and_value
-  uses raise(E_INVARG, ...) only; no non-error code.
-- 1765: properties_delete_mixed_case.yaml covers delete/readd; no add-then-write in one task.
-- 1768: parse_remove_ansi.yaml checks [gray] only through remove_ansi; no escape value, no pass order.
-- 1769: server/input_task_completion.yaml has do_command returning 0; no empty verbs.
-- 1774: builtins/verbs.yaml verb_lookup_wildcard_expands covers one `*` only.
-- 1775: builtins/json.yaml generate_json_escape_tab covers binary tab ~09 -> \u0009 only.
-- 1776: language/error_traceback.yaml covers numbered `this == loc` only.
-- Toast execute.cc:1391 OP_IN for two strings calls strindex (so string `in` is Toast behaviour).
-- Toast tasks.cc:836-860 do_command_task: do_command result false -> find verb on player,
-  location, dobj, iobj, then location:huh; suffix printed after.
+Existing coverage checked before writing (none asserted the fixed behaviour):
+substitute_validation.yaml (rejections only); in_operator.yaml (ASCII only); math.yaml
+float_modulus_* (no signed zero); no Unicode map-key case; error_traceback.yaml
+uncaught_forked_handler_preserves_custom_message_and_value (E_INVARG code only);
+properties_delete_mixed_case.yaml (delete/readd only); parse_remove_ansi.yaml ([gray] only via
+remove_ansi); input_task_completion.yaml (do_command returning 0, no empty verbs); verbs.yaml
+verb_lookup_wildcard_expands (one `*`); json.yaml generate_json_escape_tab (binary tab only);
+error_traceback.yaml uncaught_command_traceback_format (numbered receiver only).
 
-Toast observations (probe server on Test.db port 9871, and managed runs):
-- Toast string positions count bytes: index(chr(195,169)+"ab","b") = 4, "b" in it = 4,
-  length(chr(195,169)) = 2. Barn's PR 1725 asserts character positions ({3, 3, "b", 2}).
-  The new case asserts what both agree on: `in` equals index() and indexes the matched char.
-- Non-ASCII literals sent over the connection do not reach Toast (map key "é" arrived as ""),
-  so the new unicode cases build strings with chr() bytes as wizard.
-- First managed run: substitute and float modulo cases passed; in/map failed only because of
-  the literal problem above (rewritten).
+Toast source read: execute.cc:1385-1411 (OP_IN on two strings calls strindex), tasks.cc:811-870
+(do_command_task: false do_command result falls back to player, location, dobj, iobj verbs, then
+location:huh; output suffix after), list.cc:1600 (chr: bytes 0-255 for wizards, 32-254 otherwise).
+
+## Surprises
+
+- 1725, Toast vs Barn: Toast string positions count bytes. With s = chr(195, 169) + "ab",
+  Toast gives index(s, "b") = 4 and "b" in s = 4; Barn's PR asserts characters ({3, 3, "b", 2}).
+  The new case asserts only what Toast and fixed Barn share: `in` equals index() (also
+  case-insensitively) and s["b" in s] == "b". Pre-fix Barn fails it (byte offset vs character
+  index, then E_RANGE).
+- Non-ASCII literals sent over the connection never reach Toast: a map key "é" arrived as "".
+  The unicode cases therefore build strings with chr() bytes under wizard permission.
+- 1768: Barn's Go case "[blinK]" uses KELVIN SIGN (E2 84 AA). Toast does not fold it to k;
+  pre-fix Barn did (strings.ToLower). Covered by ansi_tags_fold_only_ascii_case.
+- The `anonymous` feature is decided by server_version("features"), which is empty on Toast,
+  so without a profile the anonymous traceback row is skipped (runs 1 and 2). It ran and
+  passed with --profile toaststunt (runs 3 and 4).
+- No case was dropped; no case varied between runs.
+
+## Toast runs (managed, WSL, the given command, -k "capability_admission or <new case names>")
+
+- Run 1: 23 passed, 1 skipped (anonymous row), 14760 deselected.
+- Run 2: 23 passed, 1 skipped (anonymous row), 14760 deselected.
+- Run 3 (added --profile toaststunt): 24 passed, 14760 deselected.
+- Run 4 (added --profile toaststunt), last run of all new cases together:
+
+`=============== 24 passed, 14760 deselected in 236.46s (0:03:56) ===============`

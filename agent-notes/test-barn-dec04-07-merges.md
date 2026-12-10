@@ -45,4 +45,4 @@ Every new case passed at least twice on managed Toast; cases needing anonymous, 
 
 ## Next step
 
-Push, open the PR, watch CI on all three Toast profiles.
+PR #334 is open and the five agents are stopped. Watch CI on all three Toast profiles and fix anything red. Merging is not included.

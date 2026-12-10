@@ -591,3 +591,101 @@ tests:
     cleanup:
       - run: 'delete_verb(player, "boomcmd");'
         as: wizard
+
+  - name: uncaught_forked_handler_receives_raised_{kind}_code
+    requires: {builtins: [add_property, add_verb, delete_property, delete_verb, notify, raise, set_verb_code, verb_code]}
+    description: >
+      handle_uncaught_error receives the value given to raise() as its code
+      argument even when it is not an error value.
+    table:
+      columns: [kind, raise, expected]
+      rows:
+        - [integer, 'raise(123, \"boom\", 42);', [123, "boom", 42]]
+        - [string, 'raise(\"oops\", \"msg\", {9});', ["oops", "msg", [9]]]
+        - [integer_default_message, 'raise(123);', [123, "123", 0]]
+    steps:
+      - run: |
+          add_property(#0, "audit_uncaught_saved_code", verb_code(#0, "handle_uncaught_error"), {#0, "rw"});
+          add_property(#0, "audit_uncaught_args", {}, {#0, "rw"});
+          set_verb_code(#0, "handle_uncaught_error", {"#0.audit_uncaught_args = args;", "return 1;"});
+          add_verb(player, {player, "xd", "forkcode"}, {"any", "none", "none"});
+          set_verb_code(player, "forkcode", {"fork (0)", "  {raise}", "endfork", "notify(player, \"fork-code-started\");"});
+          return 1;
+        as: wizard
+      - command: forkcode
+        expect:
+          output:
+            contains: fork-code-started
+      - run: 'return #0.audit_uncaught_args[1..3];'
+        as: wizard
+        expect:
+          value: "{expected}"
+        poll_ms: 10000
+    cleanup:
+      - run: |
+          set_verb_code(#0, "handle_uncaught_error", #0.audit_uncaught_saved_code);
+          delete_verb(player, "forkcode");
+          delete_property(#0, "audit_uncaught_args");
+          delete_property(#0, "audit_uncaught_saved_code");
+        as: wizard
+
+  - name: uncaught_traceback_typed_receiver_{kind}
+    requires: {builtins: [add_property, add_verb, create, delete_property, delete_verb, new_waif, raise, recycle, set_verb_code, strsub, tostr, verb_code]}
+    description: >
+      A printed traceback frame shows "(this == <loc>)" only when the receiver
+      is the verb location itself; an inherited, anonymous, primitive or WAIF
+      receiver gets no annotation.
+    table:
+      columns: [kind, call, verb, suffix]
+      rows:
+        - [numbered, 'this.tb_parent:tb_raise()', 'tb_raise', ' (this == %s)']
+        - [inherited, 'this.tb_child:tb_raise()', 'tb_raise', '']
+        - [anonymous, 'create(this.tb_parent, 1):tb_raise()', 'tb_raise', '', {requires: {features: [anonymous]}}]
+        - [primitive, '\"hi\":tb_raise()', 'tb_raise', '', {requires: {features: [primitive_prototypes]}}]
+        - [waif, 'this.tb_parent:tb_waif():tb_raise()', ':tb_raise', '', {requires: {features: [waifs]}}]
+    steps:
+      - run: |
+          add_property(#0, "tb_saved", verb_code(#0, "handle_uncaught_error"), {#0, ""});
+          add_property(#0, "tb_lines", {}, {#0, ""});
+          set_verb_code(#0, "handle_uncaught_error", {"#0.tb_lines = args[5];", "return 1;"});
+          parent = create($waif);
+          add_property(player, "tb_parent", parent, {player, ""});
+          add_property(player, "tb_child", create(parent), {player, ""});
+          add_verb(parent, {player, "xd", "tb_raise"}, {"this", "none", "this"});
+          add_verb(parent, {player, "xd", ":tb_raise"}, {"this", "none", "this"});
+          add_verb(parent, {player, "xd", "tb_waif"}, {"this", "none", "this"});
+          set_verb_code(parent, "tb_raise", {"raise(E_INVARG);"});
+          set_verb_code(parent, ":tb_raise", {"raise(E_INVARG);"});
+          set_verb_code(parent, "tb_waif", {"return new_waif();"});
+          add_property(#0, "str_proto", parent, {#0, ""});
+          add_verb(player, {player, "xd", "tb_driver"}, {"any", "none", "none"});
+          set_verb_code(player, "tb_driver", {"{call};"});
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - command: tb_driver
+      - run: |
+          parent = tostr(player.tb_parent);
+          suffix = strsub("{suffix}", "%s", parent);
+          return #0.tb_lines == {
+            parent + ":{verb}" + suffix + ", line 1:  Invalid argument",
+            "... called from " + tostr(player) + ":tb_driver (this == " + tostr(player) + "), line 1",
+            "(End of traceback)"
+          } || #0.tb_lines;
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
+    cleanup:
+      - run: |
+          set_verb_code(#0, "handle_uncaught_error", #0.tb_saved);
+          delete_property(#0, "tb_saved");
+          delete_property(#0, "tb_lines");
+          delete_property(#0, "str_proto");
+          delete_verb(player, "tb_driver");
+          recycle(player.tb_child);
+          recycle(player.tb_parent);
+          delete_property(player, "tb_child");
+          delete_property(player, "tb_parent");
+        as: wizard

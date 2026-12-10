@@ -108,3 +108,40 @@ tests:
     code: 'remove_ansi("")'
     expect:
       value: ""
+
+  - name: parse_ansi_gray_and_grey_are_bold_black
+    requires: {builtins: [encode_binary]}
+    description: "[gray] and [grey], in any ASCII case, become ESC[1;30m"
+    code: 'encode_binary(parse_ansi("[gray][grey][GRAY]"))'
+    expect:
+      value: "~1B[1;30m~1B[1;30m~1B[1;30m"
+
+  - name: parse_ansi_applies_tag_passes_in_order
+    requires: {builtins: [encode_binary]}
+    description: >
+      parse_ansi replaces one tag at a time in a fixed order, then [random],
+      then [null] twice, so a tag exposed by a later pass is replaced only if
+      its own pass has not run yet.
+    code: '{parse_ansi("[nu[null]ll]"), parse_ansi("[nu[nu[null]ll]ll]"), parse_ansi("[re[null]d]"), encode_binary(parse_ansi("[re[red]d]")), encode_binary(parse_ansi("[BLINK][b:red][unknown]"))}'
+    expect:
+      value: ["", "[null]", "[red]", "[re~1B[31md]", "~1B[5m~1B[41m[unknown]"]
+
+  - name: remove_ansi_applies_tag_passes_in_order
+    description: >
+      remove_ansi removes one tag at a time in parse_ansi's order and runs the
+      [null] pass once.
+    code: '{remove_ansi("[b:[red]blue]"), remove_ansi("[b:[magenta]purple]"), remove_ansi("[re[red]d]"), remove_ansi("[re[blue]d]"), remove_ansi("[nu[null]ll]"), remove_ansi("[blinK][b:red][unknown]")}'
+    expect:
+      value: ["", "", "[red]", "[red]", "[null]", "[unknown]"]
+
+  - name: ansi_tags_fold_only_ascii_case
+    requires: {features: [unicode], builtins: [chr, encode_binary]}
+    permission: wizard
+    description: >
+      Tag matching folds ASCII case only: "[blin" + KELVIN SIGN (chr(226, 132, 170)) + "]"
+      is not [blink].
+    statement: |
+      tag = "[blin" + chr(226, 132, 170) + "]";
+      return {encode_binary(parse_ansi(tag + "[b:red][unknown]")), encode_binary(remove_ansi(tag + "[b:red][unknown]"))};
+    expect:
+      value: ["[blin~E2~84~AA]~1B[41m[unknown]", "[blin~E2~84~AA][unknown]"]

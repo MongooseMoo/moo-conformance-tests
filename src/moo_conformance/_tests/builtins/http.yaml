@@ -891,7 +891,8 @@ tests:
     requires: {features: [maps]}
     description: >
       More than HTTP_MAX_HEADER_SIZE (80 KiB) of header bytes is HEADER_OVERFLOW
-      (http_parser.c), even when the header line and blank line are complete.
+      (http_parser.c). The parser reports it inside the oversized header line,
+      so no blank line is sent: one would be left unread on the connection.
     permission: wizard
     statement: |
       big = "aaaaaaaaaa";
@@ -903,7 +904,6 @@ tests:
       fork (0)
         force_input(player, "GET /big_header HTTP/1.1~0D~0A");
         force_input(player, "X-Big: " + big + "~0D~0A");
-        force_input(player, "~0D~0A");
       endfork;
       result = read_http("request");
       set_connection_option(player, "hold-input", 0);

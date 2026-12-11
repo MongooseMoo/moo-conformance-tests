@@ -45,4 +45,6 @@ Every new case passed at least twice on managed Toast; cases needing anonymous, 
 
 ## Next step
 
+CI round 1 on PR #334: 64bit-outbound-on and 32bit-outbound-on each failed 11 existing index/is_member/isa call-shape cases with shifted replies. Cause: read_http_header_over_80k_is_header_overflow queued a blank line after the oversized header; Toast returns HEADER_OVERFLOW inside the header line, so the blank line stayed on the connection and was read as a command ("I couldn't understand that."), shifting every later reply. The agents' runs selected only their own cases, so no test ran after it. Reproduced locally (6 failed), removed the blank line, re-ran read_http plus index cases on Toast: 75 passed. The other new read_http error cases send one line each.
+
 PR #334 is open and the five agents are stopped. Watch CI on all three Toast profiles and fix anything red. Merging is not included.

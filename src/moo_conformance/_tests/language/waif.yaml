@@ -639,3 +639,21 @@ tests:
   code: 'isa($waif:new(), $waif)'
   expect:
     value: 1
+
+- name: waif_verb_call_prepends_one_colon_to_supplied_name
+  requires: {builtins: [add_verb, create, recycle, set_verb_code]}
+  description: >
+    Calling w:foo() runs the class verb :foo and calling w:(":foo")() runs
+    ::foo; in both the verb variable is the name the caller supplied.
+  statement: |
+    c = create($waif);
+    add_verb(c, {player, "xd", ":foo"}, {"this", "none", "this"});
+    set_verb_code(c, ":foo", {"return {verb, 1};"});
+    add_verb(c, {player, "xd", "::foo"}, {"this", "none", "this"});
+    set_verb_code(c, "::foo", {"return {verb, 2};"});
+    w = c:new();
+    result = {w:foo(), w:(":foo")()};
+    recycle(c);
+    return result;
+  expect:
+    value: [["foo", 1], [":foo", 2]]

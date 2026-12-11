@@ -48,6 +48,16 @@ tests:
     expect:
       value: -0.270648633978424
 
+  - name: simplex_noise_checks_coordinate_types_before_dimension_count
+    requires: {builtins: [simplex_noise]}
+    description: >
+      Every coordinate is type-checked before the dimension count: a 5-element
+      integer list raises E_TYPE, while a 5-element float list and an empty list
+      return E_TYPE as a value.
+    code: "{`simplex_noise({1, 2, 3, 4, 5}) ! E_TYPE => \"raised\"', `simplex_noise({1.0, 2.0, 3.0, 4.0, 5.0}) ! E_TYPE => \"raised\"', `simplex_noise({}) ! E_TYPE => \"raised\"'}"
+    expect:
+      value: ["raised", E_TYPE, E_TYPE]
+
   - name: salt_md5_encodes_input_bytes
     requires: {builtins: [salt]}
     code: "salt(\"$1$\", \"abcdefghijklmnop\")"

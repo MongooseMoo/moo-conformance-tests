@@ -222,3 +222,19 @@ tests:
       endtry
     expect:
       value: [E_RANGE, "Key 99 not found in map", 99]
+
+  - name: non_ascii_case_variant_string_keys_stay_distinct
+    requires: {features: [unicode], builtins: [chr]}
+    permission: wizard
+    description: >
+      Map keys fold only ASCII case: É (chr(195, 137)), Ê (chr(195, 138)) and
+      é (chr(195, 169)) are three keys, and length, mapkeys, mapvalues and
+      lookup agree.
+    statement: |
+      upper_e_acute = chr(195, 137);
+      upper_e_circ = chr(195, 138);
+      lower_e_acute = chr(195, 169);
+      m = [lower_e_acute -> 3, upper_e_circ -> 2, upper_e_acute -> 1];
+      return {length(m), mapkeys(m) == {upper_e_acute, upper_e_circ, lower_e_acute}, mapvalues(m), m[upper_e_acute], m[upper_e_circ], m[lower_e_acute]};
+    expect:
+      value: [3, 1, [1, 2, 3], 1, 2, 3]

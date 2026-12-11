@@ -716,3 +716,198 @@ tests:
           endtry
           return 1;
         as: wizard
+
+  - name: read_http_error_value_holds_name_and_description
+    requires: {features: [maps]}
+    description: >
+      A parse error is reported as "error" -> {http_errno_name, http_errno_description}
+      (Toast tasks.cc run_ready_tasks builds a two-element list).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "foobar~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"];
+    expect:
+      value: ["INVALID_METHOD", "invalid HTTP method"]
+
+  - name: read_http_request_type_is_case_insensitive
+    requires: {features: [maps]}
+    description: The type argument is matched with strcasecmp (Toast execute.cc bf_read_http).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET /mixed_case_type HTTP/1.1~0D~0A");
+        force_input(player, "~0D~0A");
+      endfork;
+      result = read_http("ReQuEsT");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return {result["method"], result["uri"]};
+    expect:
+      value: ["GET", "/mixed_case_type"]
+
+  - name: read_http_response_type_is_case_insensitive
+    requires: {features: [maps]}
+    description: The type argument is matched with strcasecmp (Toast execute.cc bf_read_http).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "HTTP/1.1 204 No Content~0D~0A");
+        force_input(player, "~0D~0A");
+      endfork;
+      result = read_http("RESPONSE");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["status"];
+    expect:
+      value: 204
+
+  - name: read_http_non_wizard_unowned_object_is_e_perm
+    description: >
+      Permission is checked before the connection: a non-wizard naming a valid
+      object it does not own, connected or not, gets E_PERM.
+    permission: programmer
+    code: 'read_http("request", #0)'
+    expect:
+      error: E_PERM
+
+  - name: read_http_non_wizard_invalid_object_is_e_perm
+    description: A non-wizard naming an invalid object gets E_PERM, not E_INVARG.
+    permission: programmer
+    code: 'read_http("request", #-5)'
+    expect:
+      error: E_PERM
+
+  - name: read_http_wizard_unconnected_object_is_e_invarg
+    description: A wizard naming an object with no connection gets E_INVARG.
+    permission: wizard
+    code: 'read_http("request", #0)'
+    expect:
+      error: E_INVARG
+
+  - name: read_http_content_length_zero_has_no_body
+    requires: {features: [maps], builtins: [mapkeys]}
+    description: >
+      Content-Length: 0 produces no "body" key; Toast adds "body" only when
+      the parser delivered body bytes (tasks.cc on_message_complete_callback).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "POST /empty_body HTTP/1.1~0D~0A");
+        force_input(player, "Content-Length: 0~0D~0A");
+        force_input(player, "~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return {result["method"], result["headers"], "body" in mapkeys(result)};
+    expect:
+      value:
+        - "POST"
+        - {Content-Length: "0"}
+        - 0
+
+  - name: read_http_request_major_version_zero_is_invalid_version
+    requires: {features: [maps]}
+    description: A request HTTP major version must start with 1-9 (http_parser.c s_req_first_http_major).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET /v HTTP/0.9~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"][1];
+    expect:
+      value: "INVALID_VERSION"
+
+  - name: read_http_request_bad_protocol_name
+    requires: {features: [maps]}
+    description: A request line whose third word does not start with HTTP/ is a parse error.
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET /v FTP/1.1~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"][1];
+    expect:
+      value: "INVALID_CONSTANT"
+
+  - name: read_http_request_minor_version_not_digit_is_invalid_version
+    requires: {features: [maps]}
+    description: A request HTTP minor version must be digits (http_parser.c s_req_first_http_minor).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET /v HTTP/1.x~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"][1];
+    expect:
+      value: "INVALID_VERSION"
+
+  - name: read_http_response_major_version_zero_is_invalid_version
+    requires: {features: [maps]}
+    description: A response HTTP major version must start with 1-9 (http_parser.c s_res_first_http_major).
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "HTTP/0.9 200 OK~0D~0A");
+      endfork;
+      result = read_http("response");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"][1];
+    expect:
+      value: "INVALID_VERSION"
+
+  - name: read_http_header_over_80k_is_header_overflow
+    requires: {features: [maps]}
+    description: >
+      More than HTTP_MAX_HEADER_SIZE (80 KiB) of header bytes is HEADER_OVERFLOW
+      (http_parser.c). The parser reports it inside the oversized header line,
+      so no blank line is sent: one would be left unread on the connection.
+    permission: wizard
+    statement: |
+      big = "aaaaaaaaaa";
+      while (length(big) < 90000)
+        big = big + big;
+      endwhile
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET /big_header HTTP/1.1~0D~0A");
+        force_input(player, "X-Big: " + big + "~0D~0A");
+      endfork;
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["error"];
+    expect:
+      value: ["HEADER_OVERFLOW", "too many header bytes seen; overflow detected"]

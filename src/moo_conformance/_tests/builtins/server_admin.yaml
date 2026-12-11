@@ -132,6 +132,12 @@ tests:
   code: function_info("this_function_does_not_exist_xyzzy")
   expect:
     error: E_INVARG
+- name: function_info_name_is_case_insensitive
+  requires: {builtins: [tostr]}
+  description: Toast number_func_by_name matches builtin names case-insensitively and function_info reports the registered name.
+  code: function_info("TOSTR")
+  expect:
+    value: ["tostr", 0, -1, []]
 - name: function_info_entry_structure
   requires: {builtins: [length, tostr]}
   description: Each entry is a 4-element list

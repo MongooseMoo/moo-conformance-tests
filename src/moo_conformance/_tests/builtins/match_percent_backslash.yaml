@@ -1,0 +1,151 @@
+name: match_percent_backslash
+description: >
+  In a MOO pattern "%\" is not simply a literal backslash. ToastStunt's
+  pattern translation forwards "%\" to its regex compiler as a bare
+  backslash, which then quotes the first character of whatever the rest of
+  the pattern translates to. So "%\." is a literal '.', "%\%." is a literal
+  backslash followed by any character, "%\`" and "%\'" anchor at the buffer
+  start and end, "%\|" is alternation, "%\[" raises E_INVARG, and a
+  "%\" whose quoted backslash leaves another backslash with nothing to quote raises E_INVARG.
+  From MongooseMoo/barn#2148 (issue #2144). Expected values captured from
+  the WSL ToastStunt oracle (build-release, stock).
+
+requires:
+  builtins:
+    - match
+
+tests:
+  - name: pattern_ends_with_unquoted_backslash
+    code: 'match(" a \"%1", "%\\\\")'
+    expect:
+      error: E_INVARG
+
+  - name: percent_backslash_backslash_alone_invalid
+    code: 'match("a\\b", "%\\\\")'
+    expect:
+      error: E_INVARG
+
+  - name: percent_backslash_backslash_literal_backslash
+    code: 'match("a\\b", "%\\\\b")[1..2]'
+    expect:
+      value: [2, 2]
+
+  - name: percent_backslash_backslash_then_group
+    code: 'match("a\\(b)", "%\\\\(b%)")'
+    expect:
+      value: []
+
+  - name: percent_backslash_quotes_open_group
+    code: 'match("x(ab)", "%\\(ab%)")[1..2]'
+    expect:
+      value: [3, 4]
+
+  - name: percent_backslash_before_backref
+    code: 'match("abab", "%(ab%)%\\1")[1..2]'
+    expect:
+      value: [1, 4]
+
+  - name: percent_backslash_dot_is_literal_dot
+    code: 'match("a.b", "a%\\.b")[1..2]'
+    expect:
+      value: [1, 3]
+
+  - name: percent_backslash_dot_not_any_char
+    code: 'match("axb", "a%\\.b")'
+    expect:
+      value: []
+
+  - name: percent_backslash_backquote_is_buffer_start
+    code: 'match("abc", "%\\`a")[1..2]'
+    expect:
+      value: [1, 1]
+
+  - name: percent_backslash_backquote_not_midbuffer
+    code: 'match("abc", "%\\`b")'
+    expect:
+      value: []
+
+  - name: percent_backslash_quote_is_buffer_end
+    code: 'match("abc", "c%\\''")[1..2]'
+    expect:
+      value: [3, 3]
+
+  - name: percent_backslash_quote_not_midbuffer
+    code: 'match("abc", "b%\\''")'
+    expect:
+      value: []
+
+  - name: percent_backslash_percent_backslash_literal_backslash
+    code: 'match("a\\b", "a%\\%\\b")[1..2]'
+    expect:
+      value: [1, 3]
+
+  - name: percent_backslash_percent_dot_literal_backslash_any
+    code: 'match("a\\.b", "a%\\%.b")[1..2]'
+    expect:
+      value: [1, 4]
+
+  - name: percent_backslash_percent_dot_any_char
+    code: 'match("a\\xb", "a%\\%.b")[1..2]'
+    expect:
+      value: [1, 4]
+
+  - name: percent_backslash_percent_percent_literal_percent
+    code: 'match("a%b", "a%\\%%b")[1..2]'
+    expect:
+      value: [1, 3]
+
+  - name: percent_backslash_ordinary_letter_is_literal
+    code: 'match("aqb", "a%\\qb")[1..2]'
+    expect:
+      value: [1, 3]
+
+  - name: percent_backslash_trailing_percent_backslash
+    code: 'match("a\\b", "a%\\%\\")[1..2]'
+    expect:
+      value: [1, 2]
+
+  - name: percent_backslash_trailing_percent_invalid
+    code: 'match("a\\x", "a%\\%")'
+    expect:
+      error: E_INVARG
+
+  - name: percent_backslash_bar_is_alternation
+    code: 'match("a|b", "a%\\|b")[1..2]'
+    expect:
+      value: [1, 1]
+
+  - name: percent_backslash_bar_alternation_second_branch
+    code: 'match("b", "a%\\|b")[1..2]'
+    expect:
+      value: [1, 1]
+
+  - name: percent_backslash_w_is_word_class
+    code: 'match("a w", "%\\w")[1..2]'
+    expect:
+      value: [1, 1]
+
+  - name: percent_backslash_three_backslashes
+    code: 'match("a\\\\b", "a%\\\\\\b")[1..2]'
+    expect:
+      value: [1, 3]
+
+  - name: percent_backslash_dangling_backslash_invalid
+    code: 'match("a\\\\", "a%\\\\\\")'
+    expect:
+      error: E_INVARG
+
+  - name: percent_backslash_quotes_class_bracket_invalid
+    code: 'match("a[b", "a%\\[b")'
+    expect:
+      error: E_INVARG
+
+  - name: percent_backslash_backslash_star
+    code: 'match("a\\*", "%\\\\*")[1..2]'
+    expect:
+      value: [2, 3]
+
+  - name: percent_backslash_star_is_literal_star
+    code: 'match("aa", "a%\\*")'
+    expect:
+      value: []

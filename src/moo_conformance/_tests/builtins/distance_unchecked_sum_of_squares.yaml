@@ -1,0 +1,50 @@
+name: distance_unchecked_sum_of_squares
+description: >
+  distance() squares each coordinate delta, adds the squares in coordinate
+  order, and returns the square root of the sum without a range check. A sum
+  (or delta) that overflows gives inf.0 and a sum whose squares underflow
+  gives 0.0; neither raises E_FLOAT. Each square is rounded before it is
+  added, which fixes the low digits of the result. Arithmetic on the
+  infinite result raises E_FLOAT as usual.
+
+requires:
+  builtins:
+    - distance
+    - floatstr
+    - toliteral
+
+tests:
+  - name: distance_sum_of_squares_overflow_is_infinite
+    code: "toliteral(distance({0, 0}, {3e200, 4e200}))"
+    expect:
+      value: "inf.0"
+
+  - name: distance_large_mixed_coordinates_overflow_is_infinite
+    code: "toliteral(distance({3e+300, 1.0}, {255, 255}))"
+    expect:
+      value: "inf.0"
+
+  - name: distance_coordinate_difference_overflow_is_infinite
+    code: "toliteral(distance({-1.7976931348623157e308}, {1.7976931348623157e308}))"
+    expect:
+      value: "inf.0"
+
+  - name: distance_square_underflow_is_zero
+    code: "toliteral(distance({0, 0}, {1e-200, 0}))"
+    expect:
+      value: "0.0"
+
+  - name: distance_subnormal_squares_underflow_to_zero
+    code: "toliteral(distance({0, 0, 0, 0}, {5e-324, 5e-324, 5e-324, 5e-324}))"
+    expect:
+      value: "0.0"
+
+  - name: distance_squares_rounded_and_summed_in_order
+    code: "floatstr(distance({0.1, 0.2, 0.3}, {1.7, 2.9, 3.3}), 17)"
+    expect:
+      value: "4.34165866921848131"
+
+  - name: distance_infinite_result_in_arithmetic_raises_e_float
+    code: "2.25 + distance({3e+300, 1.0}, {255, 255})"
+    expect:
+      error: E_FLOAT

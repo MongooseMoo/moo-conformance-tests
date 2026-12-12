@@ -63,6 +63,9 @@ features:
   toastcore_fixture: false
   connectable_listener_port: true
   ephemeral_listen: true
+  bracketed_first_index_before_property: true
+  unfolded_double_negation: true
+  no_waif_colon_property: true
 options:
   OUTBOUND_NETWORK: true
   PROMOTE_NUMBERS: false

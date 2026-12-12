@@ -6,8 +6,8 @@
 0 values pending finalization
 0 clocks
 0 queued tasks
-4 suspended tasks
-9223372036854775807 1272500695 0
+6 suspended tasks
+9223372036854775807 1003587679 0
 0
 10
 0
@@ -21,12 +21,13 @@ pi = create($nothing);
 pr = create($nothing);
 slot = create($nothing);
 x = create(pr);
+y = create(pr);
 recycle(slot);
-$oc_objects = {pi, pr, slot, x};
+$oc_objects = {pi, pr, slot, x, y};
 add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
-set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", callers()[1][2]}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", callers()[1][2]}};"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
-set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", \"recycle\"}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", \"recycle\"}};"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 fork t1 (0)
 o = create($oc_objects[1]);
 $oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
@@ -39,18 +40,26 @@ fork t3 (0)
 o = recycle($oc_objects[4]);
 $oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
 endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
 fork u (0)
 v = suspend();
 $oc_marks = {@$oc_marks, {"other resumed", v}};
 endfork
-$oc_builtin_tasks = {t1, t2, t3};
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
 $oc_other_task = u;
 for i in [1..5]
 suspend(0);
 endfor
 return $oc_marks;
 .
-35 variables
+38 variables
 NUM
 0
 0
@@ -135,14 +144,21 @@ slot
 x
 1
 12
+y
+1
+13
 o
 6
 t1
 0
-1272500695
+1003587679
 t2
 6
 t3
+6
+t4
+6
+t5
 6
 v
 6
@@ -168,9 +184,9 @@ Input to EVAL
 6
 10 0 8
 language version 17
-$oc_marks = {@$oc_marks, {"hook entered", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook entered"};
 suspend();
-$oc_marks = {@$oc_marks, {"hook continued", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook continued"};
 .
 24 variables
 NUM
@@ -193,7 +209,7 @@ player
 8
 this
 1
-13
+14
 caller
 1
 -1
@@ -249,11 +265,11 @@ false
 0
 -111
 1
-13
+14
 1
 9
 1
-13 -7 -8 8 -9 8 9 -10 1
+14 -7 -8 8 -9 8 9 -10 1
 No
 More
 Parse
@@ -261,10 +277,10 @@ Infos
 initialize
 initialize
 6
-27 2 25
+18 2 16
 create
-bf_create data: oid = 13
-9223372036854775807 978250616 0
+bf_create data: oid = 14
+9223372036854775807 278057824 0
 0
 10
 0
@@ -278,12 +294,13 @@ pi = create($nothing);
 pr = create($nothing);
 slot = create($nothing);
 x = create(pr);
+y = create(pr);
 recycle(slot);
-$oc_objects = {pi, pr, slot, x};
+$oc_objects = {pi, pr, slot, x, y};
 add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
-set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", callers()[1][2]}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", callers()[1][2]}};"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
-set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", \"recycle\"}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", \"recycle\"}};"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 fork t1 (0)
 o = create($oc_objects[1]);
 $oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
@@ -296,18 +313,26 @@ fork t3 (0)
 o = recycle($oc_objects[4]);
 $oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
 endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
 fork u (0)
 v = suspend();
 $oc_marks = {@$oc_marks, {"other resumed", v}};
 endfork
-$oc_builtin_tasks = {t1, t2, t3};
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
 $oc_other_task = u;
 for i in [1..5]
 suspend(0);
 endfor
 return $oc_marks;
 .
-35 variables
+38 variables
 NUM
 0
 0
@@ -392,15 +417,22 @@ slot
 x
 1
 12
+y
+1
+13
 o
 6
 t1
 0
-1272500695
+1003587679
 t2
 0
-978250616
+278057824
 t3
+6
+t4
+6
+t5
 6
 v
 6
@@ -426,9 +458,9 @@ Input to EVAL
 6
 18 0 16
 language version 17
-$oc_marks = {@$oc_marks, {"hook entered", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook entered"};
 suspend();
-$oc_marks = {@$oc_marks, {"hook continued", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook continued"};
 .
 24 variables
 NUM
@@ -519,10 +551,10 @@ Infos
 initialize
 initialize
 6
-27 2 25
+18 2 16
 recreate
 bf_create data: oid = 11
-9223372036854775807 1267886969 0
+9223372036854775807 45521217 0
 0
 10
 0
@@ -536,12 +568,13 @@ pi = create($nothing);
 pr = create($nothing);
 slot = create($nothing);
 x = create(pr);
+y = create(pr);
 recycle(slot);
-$oc_objects = {pi, pr, slot, x};
+$oc_objects = {pi, pr, slot, x, y};
 add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
-set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", callers()[1][2]}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", callers()[1][2]}};"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
-set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", \"recycle\"}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", \"recycle\"}};"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 fork t1 (0)
 o = create($oc_objects[1]);
 $oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
@@ -554,18 +587,26 @@ fork t3 (0)
 o = recycle($oc_objects[4]);
 $oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
 endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
 fork u (0)
 v = suspend();
 $oc_marks = {@$oc_marks, {"other resumed", v}};
 endfork
-$oc_builtin_tasks = {t1, t2, t3};
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
 $oc_other_task = u;
 for i in [1..5]
 suspend(0);
 endfor
 return $oc_marks;
 .
-35 variables
+38 variables
 NUM
 0
 0
@@ -650,17 +691,24 @@ slot
 x
 1
 12
+y
+1
+13
 o
 6
 t1
 0
-1272500695
+1003587679
 t2
 0
-978250616
+278057824
 t3
 0
-1267886969
+45521217
+t4
+6
+t5
+6
 v
 6
 u
@@ -685,9 +733,9 @@ Input to EVAL
 6
 10 0 8
 language version 17
-$oc_marks = {@$oc_marks, {"hook entered", "recycle"}};
+$oc_marks = {@$oc_marks, "hook entered"};
 suspend();
-$oc_marks = {@$oc_marks, {"hook continued", "recycle"}};
+$oc_marks = {@$oc_marks, "hook continued"};
 .
 24 variables
 NUM
@@ -778,14 +826,14 @@ Infos
 recycle
 recycle
 6
-22 2 20
+18 2 16
 recycle
 bf_recycle data: oid = 12, cont = 0
-9223372036854775807 341537876 0
+9223372036854775807 876913276 0
 0
 10
 0
-0 3 0 50
+1 3 0 50
 language version 17
 add_property(#0, "oc_marks", {}, {player, "rw"});
 add_property(#0, "oc_objects", {}, {player, "rw"});
@@ -795,12 +843,13 @@ pi = create($nothing);
 pr = create($nothing);
 slot = create($nothing);
 x = create(pr);
+y = create(pr);
 recycle(slot);
-$oc_objects = {pi, pr, slot, x};
+$oc_objects = {pi, pr, slot, x, y};
 add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
-set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", callers()[1][2]}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", callers()[1][2]}};"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
-set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, {\"hook entered\", \"recycle\"}};", "suspend();", "#0.oc_marks = {@#0.oc_marks, {\"hook continued\", \"recycle\"}};"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
 fork t1 (0)
 o = create($oc_objects[1]);
 $oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
@@ -813,18 +862,26 @@ fork t3 (0)
 o = recycle($oc_objects[4]);
 $oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
 endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
 fork u (0)
 v = suspend();
 $oc_marks = {@$oc_marks, {"other resumed", v}};
 endfork
-$oc_builtin_tasks = {t1, t2, t3};
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
 $oc_other_task = u;
 for i in [1..5]
 suspend(0);
 endfor
 return $oc_marks;
 .
-35 variables
+38 variables
 NUM
 0
 0
@@ -909,22 +966,586 @@ slot
 x
 1
 12
+y
+1
+13
 o
 6
 t1
 0
-1272500695
+1003587679
 t2
 0
-978250616
+278057824
 t3
 0
-1267886969
+45521217
+t4
+0
+876913276
+t5
+6
+v
+6
+u
+6
+i
+6
+0 rt_stack slots in use
+0
+-111
+1
+-1
+1
+-1
+1
+-1 -7 -8 8 -9 8 -1 -10 1
+No
+More
+Parse
+Infos
+
+Input to EVAL
+6
+13 0 11
+language version 17
+$oc_marks = {@$oc_marks, "hook entered"};
+suspend();
+$oc_marks = {@$oc_marks, "hook continued"};
+.
+24 variables
+NUM
+0
+0
+OBJ
+0
+1
+STR
+0
+2
+LIST
+0
+4
+ERR
+0
+3
+player
+1
+8
+this
+1
+15
+caller
+1
+-1
+verb
+2
+initialize
+args
+4
+0
+argstr
+2
+
+dobj
+1
+-1
+dobjstr
+2
+
+prepstr
+2
+
+iobj
+1
+-1
+iobjstr
+2
+
+INT
+0
+0
+FLOAT
+0
+9
+MAP
+0
+10
+ANON
+0
+12
+WAIF
+0
+13
+BOOL
+0
+14
+true
+14
+1
+false
+14
+0
+0 rt_stack slots in use
+0
+-111
+1
+15
+1
+9
+1
+15 -7 -8 8 -9 8 9 -10 1
+No
+More
+Parse
+Infos
+initialize
+initialize
+6
+18 2 16
+call_function
+bf_call_function data: fname = create
+bf_create data: oid = 15
+9223372036854775807 1194987056 0
+0
+10
+0
+1 4 0 50
+language version 17
+add_property(#0, "oc_marks", {}, {player, "rw"});
+add_property(#0, "oc_objects", {}, {player, "rw"});
+add_property(#0, "oc_builtin_tasks", {}, {player, "rw"});
+add_property(#0, "oc_other_task", 0, {player, "rw"});
+pi = create($nothing);
+pr = create($nothing);
+slot = create($nothing);
+x = create(pr);
+y = create(pr);
+recycle(slot);
+$oc_objects = {pi, pr, slot, x, y};
+add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+fork t1 (0)
+o = create($oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
+endfork
+fork t2 (0)
+o = recreate($oc_objects[3], $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "recreate", typeof(o)}};
+endfork
+fork t3 (0)
+o = recycle($oc_objects[4]);
+$oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
+endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
+fork u (0)
+v = suspend();
+$oc_marks = {@$oc_marks, {"other resumed", v}};
+endfork
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
+$oc_other_task = u;
+for i in [1..5]
+suspend(0);
+endfor
+return $oc_marks;
+.
+38 variables
+NUM
+0
+0
+OBJ
+0
+1
+STR
+0
+2
+LIST
+0
+4
+ERR
+0
+3
+player
+1
+8
+this
+1
+-1
+caller
+1
+2
+verb
+2
+
+args
+4
+0
+argstr
+2
+
+dobj
+1
+-1
+dobjstr
+2
+
+prepstr
+2
+
+iobj
+1
+-1
+iobjstr
+2
+
+INT
+0
+0
+FLOAT
+0
+9
+MAP
+0
+10
+ANON
+0
+12
+WAIF
+0
+13
+BOOL
+0
+14
+true
+14
+1
+false
+14
+0
+pi
+1
+9
+pr
+1
+10
+slot
+1
+11
+x
+1
+12
+y
+1
+13
+o
+6
+t1
+0
+1003587679
+t2
+0
+278057824
+t3
+0
+45521217
+t4
+0
+876913276
+t5
+0
+1194987056
+v
+6
+u
+6
+i
+6
+0 rt_stack slots in use
+0
+-111
+1
+-1
+1
+-1
+1
+-1 -7 -8 8 -9 8 -1 -10 1
+No
+More
+Parse
+Infos
+
+Input to EVAL
+6
+13 0 11
+language version 17
+$oc_marks = {@$oc_marks, "hook entered"};
+suspend();
+$oc_marks = {@$oc_marks, "hook continued"};
+.
+24 variables
+NUM
+0
+0
+OBJ
+0
+1
+STR
+0
+2
+LIST
+0
+4
+ERR
+0
+3
+player
+1
+8
+this
+1
+13
+caller
+1
+-1
+verb
+2
+recycle
+args
+4
+0
+argstr
+2
+
+dobj
+1
+-1
+dobjstr
+2
+
+prepstr
+2
+
+iobj
+1
+-1
+iobjstr
+2
+
+INT
+0
+0
+FLOAT
+0
+9
+MAP
+0
+10
+ANON
+0
+12
+WAIF
+0
+13
+BOOL
+0
+14
+true
+14
+1
+false
+14
+0
+0 rt_stack slots in use
+0
+-111
+1
+13
+1
+10
+1
+13 -7 -8 8 -9 8 10 -10 1
+No
+More
+Parse
+Infos
+recycle
+recycle
+6
+18 2 16
+call_function
+bf_call_function data: fname = recycle
+bf_recycle data: oid = 13, cont = 0
+9223372036854775807 345169784 0
+0
+10
+0
+0 5 0 50
+language version 17
+add_property(#0, "oc_marks", {}, {player, "rw"});
+add_property(#0, "oc_objects", {}, {player, "rw"});
+add_property(#0, "oc_builtin_tasks", {}, {player, "rw"});
+add_property(#0, "oc_other_task", 0, {player, "rw"});
+pi = create($nothing);
+pr = create($nothing);
+slot = create($nothing);
+x = create(pr);
+y = create(pr);
+recycle(slot);
+$oc_objects = {pi, pr, slot, x, y};
+add_verb(pi, {player, "rxd", "initialize"}, {"this", "none", "this"});
+set_verb_code(pi, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+add_verb(pr, {player, "rxd", "recycle"}, {"this", "none", "this"});
+set_verb_code(pr, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+fork t1 (0)
+o = create($oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "create", typeof(o)}};
+endfork
+fork t2 (0)
+o = recreate($oc_objects[3], $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "recreate", typeof(o)}};
+endfork
+fork t3 (0)
+o = recycle($oc_objects[4]);
+$oc_marks = {@$oc_marks, {"builtin returned", "recycle", typeof(o)}};
+endfork
+fork t4 (0)
+o = call_function("create", $oc_objects[1]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function create", typeof(o)}};
+endfork
+fork t5 (0)
+o = call_function("recycle", $oc_objects[5]);
+$oc_marks = {@$oc_marks, {"builtin returned", "call_function recycle", typeof(o)}};
+endfork
+fork u (0)
+v = suspend();
+$oc_marks = {@$oc_marks, {"other resumed", v}};
+endfork
+$oc_builtin_tasks = {t1, t2, t3, t4, t5};
+$oc_other_task = u;
+for i in [1..5]
+suspend(0);
+endfor
+return $oc_marks;
+.
+38 variables
+NUM
+0
+0
+OBJ
+0
+1
+STR
+0
+2
+LIST
+0
+4
+ERR
+0
+3
+player
+1
+8
+this
+1
+-1
+caller
+1
+2
+verb
+2
+
+args
+4
+0
+argstr
+2
+
+dobj
+1
+-1
+dobjstr
+2
+
+prepstr
+2
+
+iobj
+1
+-1
+iobjstr
+2
+
+INT
+0
+0
+FLOAT
+0
+9
+MAP
+0
+10
+ANON
+0
+12
+WAIF
+0
+13
+BOOL
+0
+14
+true
+14
+1
+false
+14
+0
+pi
+1
+9
+pr
+1
+10
+slot
+1
+11
+x
+1
+12
+y
+1
+13
+o
+6
+t1
+0
+1003587679
+t2
+0
+278057824
+t3
+0
+45521217
+t4
+0
+876913276
+t5
+0
+1194987056
 v
 6
 u
 0
-341537876
+345169784
 i
 6
 0 rt_stack slots in use
@@ -947,7 +1568,7 @@ Input to EVAL
 0 interrupted tasks
 1 active connections with listeners
 8 0
-14
+16
 #0
 System Object
 16
@@ -1022,29 +1643,21 @@ oc_other_task
 3
 5
 4
-3
-4
-2
+5
 2
 hook entered
 2
-create
-4
-2
+hook entered
 2
 hook entered
 2
-recreate
-4
-2
-2
 hook entered
 2
-recycle
+hook entered
 8
 3
 4
-4
+5
 1
 9
 1
@@ -1053,20 +1666,26 @@ recycle
 11
 1
 12
+1
+13
 8
 3
 4
-3
+5
 0
-1272500695
+1003587679
 0
-978250616
+278057824
 0
-1267886969
+45521217
+0
+876913276
+0
+1194987056
 8
 3
 0
-341537876
+345169784
 8
 3
 #1
@@ -1231,7 +1850,7 @@ source
 2
 time
 0
-1797116130
+1797116500
 4
 0
 1
@@ -1254,11 +1873,13 @@ time
 1
 -1
 4
-2
+3
 1
-13
+14
 1
 11
+1
+15
 1
 initialize
 8
@@ -1279,9 +1900,11 @@ initialize
 1
 -1
 4
-1
+2
 1
 12
+1
+13
 1
 recycle
 8
@@ -1324,6 +1947,40 @@ recycle
 0
 0
 #13
+
+0
+8
+1
+-1
+10
+0
+4
+0
+1
+10
+4
+0
+0
+0
+0
+#14
+
+0
+8
+1
+-1
+10
+0
+4
+0
+1
+9
+4
+0
+0
+0
+0
+#15
 
 0
 8
@@ -1414,12 +2071,12 @@ player = caller_perms();
 return new_waif();
 .
 #9:0
-$oc_marks = {@$oc_marks, {"hook entered", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook entered"};
 suspend();
-$oc_marks = {@$oc_marks, {"hook continued", callers()[1][2]}};
+$oc_marks = {@$oc_marks, "hook continued"};
 .
 #10:0
-$oc_marks = {@$oc_marks, {"hook entered", "recycle"}};
+$oc_marks = {@$oc_marks, "hook entered"};
 suspend();
-$oc_marks = {@$oc_marks, {"hook continued", "recycle"}};
+$oc_marks = {@$oc_marks, "hook continued"};
 .

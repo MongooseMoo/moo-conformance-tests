@@ -16,17 +16,20 @@ Toast-written checkpoint is the Barn-red case.
   absent after `kill_task() ! ANY`, its hook never continued.
 - `server/startup_object_continuation_checkpoint.yaml` with startup fixture
   `_db/startup/ObjectContinuationCheckpoint.db` (manifest line added): a
-  Toast-written checkpoint holding all three builtin tasks (Toast state lines
-  `bf_create data: oid = 13` for create, `bf_create data: oid = 11` under
-  recreate, `bf_recycle data: oid = 12, cont = 0`) and one unrelated suspended
-  task. Same assertions.
+  Toast-written checkpoint holding five builtin tasks (create, recreate,
+  recycle, call_function("create"), call_function("recycle"); Toast state
+  lines `bf_create data: oid = N`, `bf_recycle data: oid = N, cont = 0`,
+  `bf_call_function data: fname = create|recycle` followed by the inner line)
+  and one unrelated suspended task. Same assertions.
 - Runs (managed harness, WSL Debian, Test.db sha256 1a3f23eb...,
   Toast /root/src/toaststunt/build-release/moo sha256 61dd1799...):
-  - Toast: 5/5 passed (admission + 3 restart tests + startup test).
+  - Toast: 5/5 passed (admission + 3 restart tests + startup test), final
+    fixture (sha256 1f913783...).
   - Barn at origin/master (linux build of barn origin/master): restart tests
     3/3 passed; startup test FAILED, ConnectionResetError; Barn log:
     `restore suspended tasks: suspended task ...: native frame 1: native
-    builtin continuation requires conversion` (x3), "Barn failed".
+    builtin continuation requires conversion` (one per builtin task), "Barn
+    failed".
 
 ## Decisions and why
 

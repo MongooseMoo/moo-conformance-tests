@@ -1,0 +1,29 @@
+name: range_add_varnf
+tests:
+  - name: range_add_varnf_unbound_accumulator
+    description: When both operands are unbound, the range loop reports the accumulator read first.
+    statement: |
+      n = 1;
+      try
+        for i in [0..n]
+          total = total + addend;
+        endfor
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: total", ["#-1", "total"]]
+
+  - name: range_add_varnf_unbound_addend
+    description: With an initialized accumulator, the range loop reports the unbound addend.
+    statement: |
+      total = 1;
+      try
+        for i in [0..1]
+          total = total + addend;
+        endfor
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: addend", ["#-1", "addend"]]

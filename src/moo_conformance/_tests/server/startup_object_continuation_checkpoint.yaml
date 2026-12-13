@@ -1,0 +1,52 @@
+name: startup_object_continuation_checkpoint
+description: >
+  ObjectContinuationCheckpoint.db is a checkpoint written by ToastStunt with
+  five tasks suspended inside a verb that a builtin called and continues after,
+  saved with Toast's builtin state: create's initialize, recreate's
+  initialize, the object's recycle verb under recycle(), and the same under
+  call_function("create", ...) and call_function("recycle", ...); and one
+  unrelated task suspended by suspend(). The server boots from it and answers;
+  the unrelated task resumes with the value it is given; each object-builtin
+  task, never resumed here, is gone once kill_task() has been tried on it, and
+  its verb never continues past suspend(). Resuming an object-builtin task is
+  not covered: ToastStunt does not restore the builtin's object value from this
+  state (create and recreate then return a non-object, recycle reaches
+  panic_moo). The fixture was written by the managed WSL ToastStunt oracle from
+  Test.db: one session forked the five builtin calls and the unrelated task,
+  ran dump_database() and restarted; the database ToastStunt loaded on that
+  restart is this file. #0.oc_builtin_tasks holds the five builtin task ids,
+  #0.oc_other_task the unrelated one.
+server_db: ObjectContinuationCheckpoint.db
+requires:
+  config: [managed_server, server_db_dir]
+  builtins: [queued_tasks, resume, kill_task, suspend, length]
+tests:
+  - name: boots_resumes_unrelated_task_and_leaves_builtin_tasks_unresumed
+    permission: wizard
+    steps:
+      - run: |
+          before = {};
+          for q in (queued_tasks())
+            before = {@before, q[1]};
+          endfor
+          other_listed = #0.oc_other_task in before > 0;
+          r = resume(#0.oc_other_task, 42);
+          for i in [1..5]
+            suspend(0);
+          endfor
+          for t in (#0.oc_builtin_tasks)
+            `kill_task(t) ! ANY';
+          endfor
+          after = {};
+          for q in (queued_tasks())
+            after = {@after, q[1]};
+          endfor
+          left = {};
+          for t in ({@#0.oc_builtin_tasks, #0.oc_other_task})
+            if (t in after)
+              left = {@left, t};
+            endif
+          endfor
+          return {length(#0.oc_builtin_tasks), other_listed, r, #0.oc_marks, left};
+        expect:
+          value: [5, 1, 0, ["hook entered", "hook entered", "hook entered", "hook entered", "hook entered", ["other resumed", 42]], []]

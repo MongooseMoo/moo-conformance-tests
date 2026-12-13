@@ -1,0 +1,215 @@
+name: object_continuation_checkpoint_restart
+description: >
+  A task suspended inside a verb that create(), recreate() or recycle() called
+  (initialize, the object's recycle verb) does not stop a checkpoint from
+  loading. After dump_database() and a managed restart the server answers, an
+  unrelated suspended task resumes with the value it is given, and the
+  object-builtin task, which is never resumed here, is gone once kill_task()
+  has been tried on it; its verb never continues past suspend(). Resuming that
+  task is not covered: ToastStunt does not restore the builtin's object value
+  from its own checkpoint (create and recreate then return a non-object,
+  recycle reaches panic_moo).
+requires:
+  builtins: [create, recreate, recycle, add_verb, set_verb_code, add_property, delete_property, properties, dump_database, queued_tasks, kill_task, resume, suspend, valid, verbs, delete_verb]
+  config: [managed_server]
+tests:
+  - name: create_initialize_suspended_across_checkpoint
+    permission: wizard
+    steps:
+      - run: |
+          for p in ({"oc_marks", "oc_objects", "oc_builtin_task", "oc_other_task"})
+            if (p in properties(#0))
+              delete_property(#0, p);
+            endif
+          endfor
+          add_property(#0, "oc_marks", {}, {player, "rw"});
+          add_property(#0, "oc_objects", {}, {player, "rw"});
+          add_property(#0, "oc_builtin_task", 0, {player, "rw"});
+          add_property(#0, "oc_other_task", 0, {player, "rw"});
+          p = create($nothing);
+          #0.oc_objects = {p};
+          add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"});
+          set_verb_code(p, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+          fork t (0)
+            o = create(#0.oc_objects[1]);
+            #0.oc_marks = {@#0.oc_marks, {"builtin returned", typeof(o)}};
+          endfork
+          fork u (0)
+            v = suspend();
+            #0.oc_marks = {@#0.oc_marks, {"other resumed", v}};
+          endfork
+          #0.oc_builtin_task = t;
+          #0.oc_other_task = u;
+          for i in [1..5]
+            suspend(0);
+          endfor
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {#0.oc_marks, t in ids > 0, u in ids > 0};
+        expect:
+          value: [["hook entered"], 1, 1]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          r = resume(#0.oc_other_task, 42);
+          for i in [1..5]
+            suspend(0);
+          endfor
+          `kill_task(#0.oc_builtin_task) ! ANY';
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {r, #0.oc_marks, #0.oc_builtin_task in ids, #0.oc_other_task in ids};
+        expect:
+          value: [0, ["hook entered", ["other resumed", 42]], 0, 0]
+    cleanup: &cleanup
+      - run: |
+          for p in ({"oc_builtin_task", "oc_other_task"})
+            if (p in properties(#0))
+              `kill_task(#0.(p)) ! ANY';
+            endif
+          endfor
+          if ("oc_objects" in properties(#0))
+            for x in (#0.oc_objects)
+              if (valid(x))
+                for v in (verbs(x))
+                  delete_verb(x, v);
+                endfor
+              endif
+            endfor
+            for x in (#0.oc_objects)
+              if (valid(x))
+                `recycle(x) ! ANY';
+              endif
+            endfor
+          endif
+          for p in ({"oc_marks", "oc_objects", "oc_builtin_task", "oc_other_task"})
+            if (p in properties(#0))
+              delete_property(#0, p);
+            endif
+          endfor
+          return 0;
+
+  - name: recreate_initialize_suspended_across_checkpoint
+    permission: wizard
+    steps:
+      - run: |
+          for p in ({"oc_marks", "oc_objects", "oc_builtin_task", "oc_other_task"})
+            if (p in properties(#0))
+              delete_property(#0, p);
+            endif
+          endfor
+          add_property(#0, "oc_marks", {}, {player, "rw"});
+          add_property(#0, "oc_objects", {}, {player, "rw"});
+          add_property(#0, "oc_builtin_task", 0, {player, "rw"});
+          add_property(#0, "oc_other_task", 0, {player, "rw"});
+          p = create($nothing);
+          slot = create($nothing);
+          keep = create($nothing);
+          recycle(slot);
+          #0.oc_objects = {p, slot, keep};
+          add_verb(p, {player, "rxd", "initialize"}, {"this", "none", "this"});
+          set_verb_code(p, "initialize", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+          fork t (0)
+            o = recreate(#0.oc_objects[2], #0.oc_objects[1]);
+            #0.oc_marks = {@#0.oc_marks, {"builtin returned", typeof(o)}};
+          endfork
+          fork u (0)
+            v = suspend();
+            #0.oc_marks = {@#0.oc_marks, {"other resumed", v}};
+          endfork
+          #0.oc_builtin_task = t;
+          #0.oc_other_task = u;
+          for i in [1..5]
+            suspend(0);
+          endfor
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {#0.oc_marks, t in ids > 0, u in ids > 0};
+        expect:
+          value: [["hook entered"], 1, 1]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          r = resume(#0.oc_other_task, 42);
+          for i in [1..5]
+            suspend(0);
+          endfor
+          `kill_task(#0.oc_builtin_task) ! ANY';
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {r, #0.oc_marks, #0.oc_builtin_task in ids, #0.oc_other_task in ids};
+        expect:
+          value: [0, ["hook entered", ["other resumed", 42]], 0, 0]
+    cleanup: *cleanup
+
+  - name: recycle_hook_suspended_across_checkpoint
+    permission: wizard
+    steps:
+      - run: |
+          for p in ({"oc_marks", "oc_objects", "oc_builtin_task", "oc_other_task"})
+            if (p in properties(#0))
+              delete_property(#0, p);
+            endif
+          endfor
+          add_property(#0, "oc_marks", {}, {player, "rw"});
+          add_property(#0, "oc_objects", {}, {player, "rw"});
+          add_property(#0, "oc_builtin_task", 0, {player, "rw"});
+          add_property(#0, "oc_other_task", 0, {player, "rw"});
+          p = create($nothing);
+          x = create(p);
+          #0.oc_objects = {p, x};
+          add_verb(p, {player, "rxd", "recycle"}, {"this", "none", "this"});
+          set_verb_code(p, "recycle", {"#0.oc_marks = {@#0.oc_marks, \"hook entered\"};", "suspend();", "#0.oc_marks = {@#0.oc_marks, \"hook continued\"};"});
+          fork t (0)
+            o = recycle(#0.oc_objects[2]);
+            #0.oc_marks = {@#0.oc_marks, {"builtin returned", typeof(o)}};
+          endfork
+          fork u (0)
+            v = suspend();
+            #0.oc_marks = {@#0.oc_marks, {"other resumed", v}};
+          endfork
+          #0.oc_builtin_task = t;
+          #0.oc_other_task = u;
+          for i in [1..5]
+            suspend(0);
+          endfor
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {#0.oc_marks, t in ids > 0, u in ids > 0};
+        expect:
+          value: [["hook entered"], 1, 1]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          r = resume(#0.oc_other_task, 42);
+          for i in [1..5]
+            suspend(0);
+          endfor
+          `kill_task(#0.oc_builtin_task) ! ANY';
+          ids = {};
+          for q in (queued_tasks())
+            ids = {@ids, q[1]};
+          endfor
+          return {r, #0.oc_marks, #0.oc_builtin_task in ids, #0.oc_other_task in ids};
+        expect:
+          value: [0, ["hook entered", ["other resumed", 42]], 0, 0]
+    cleanup: *cleanup

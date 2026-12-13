@@ -1,0 +1,21 @@
+name: empty_map_marker_arithmetic
+description: Arithmetic with either empty-map index marker raises a type error.
+
+requires:
+  features: [maps]
+
+tests:
+  - name: empty_map_marker_arithmetic_caret_float_subtraction
+    statement: |
+      try
+        return ([])[2.25 - ^];
+      except e (E_TYPE)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected integer or float; got unknown type)", [[0, 9], 6]]
+
+  - name: empty_map_marker_arithmetic_dollar_integer_subtraction
+    code: "[][2 - $]"
+    expect:
+      error: E_TYPE

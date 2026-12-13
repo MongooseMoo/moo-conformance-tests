@@ -134,3 +134,21 @@ connectable_listener_port:
 ephemeral_listen:
   annotate: false
   description: listen() on port 0 choosing a free port
+
+# Differences from ToastStunt that Barn keeps on purpose. Barn's profile manifest
+# reports each one true (Barn profile/manifest.go KnownDifferences); Barn's own
+# conformance files name them in skip_if on the cases that pin Toast's behaviour.
+bracketed_first_index_before_property:
+  annotate: false
+  description: >-
+    verb_code() printing the ^ index marker before a property reference inside
+    brackets as (^), so l[^.x] is printed l[(^).x]
+unfolded_double_negation:
+  annotate: false
+  description: >-
+    verb_code() printing a double negation as written, so - -5 is printed --5
+    where ToastStunt folds it to 5
+no_waif_colon_property:
+  annotate: false
+  description: >-
+    a parser that rejects the waif property spelling x.:name

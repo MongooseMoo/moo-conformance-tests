@@ -1,0 +1,47 @@
+name: empty_map_index_markers
+description: The first and last index markers yield type code 6 inside an empty map subscript.
+
+requires:
+  features: [maps]
+
+tests:
+  - name: empty_map_caret_scatter_error
+    statement: |
+      try
+        return [][{@x, l, y} = ^];
+      except e (E_TYPE)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list; got unknown type)", [[132], 6]]
+
+  - name: empty_map_dollar_scatter_error
+    statement: |
+      try
+        return [][{a} = $];
+      except e (E_TYPE)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "Type mismatch (expected list; got unknown type)", [[132], 6]]
+
+  - name: empty_map_marker_typeof
+    statement: |
+      try
+        [][marker_type = typeof(^)];
+      except (E_RANGE)
+      endtry
+      return marker_type;
+    expect:
+      value: 6
+
+  - name: empty_map_marker_assignment_leaves_variable_unbound
+    statement: |
+      x = [];
+      try
+        x[y = ^];
+      except (E_RANGE)
+      endtry
+      return y;
+    expect:
+      error: E_VARNF

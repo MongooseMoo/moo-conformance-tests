@@ -1,0 +1,69 @@
+name: map_builtins_empty_map_marker_key
+description: >
+  Inside an empty map subscript, ^ and $ yield a value of type code 6. Given
+  that value as a key, maphaskey() returns 0 and mapdelete() treats it as a key
+  that is not found (E_RANGE), rather than rejecting it with E_TYPE.
+
+requires:
+  features: [maps]
+
+tests:
+  - name: maphaskey_dollar_marker_key_is_absent
+    statement: |
+      try
+        [][r = maphaskey(["a" -> 1], $)];
+      except (E_RANGE)
+      endtry
+      return r;
+    expect:
+      value: 0
+
+  - name: maphaskey_caret_marker_key_case_sensitive_is_absent
+    statement: |
+      try
+        [][r = maphaskey([], ^, 1)];
+      except (E_RANGE)
+      endtry
+      return r;
+    expect:
+      value: 0
+
+  - name: mapdelete_dollar_marker_key_raises_range
+    statement: |
+      try
+        [][r = `mapdelete(["a" -> 1], $) ! ANY'];
+      except (ANY)
+      endtry
+      return r;
+    expect:
+      value: E_RANGE
+
+  - name: mapdelete_marker_in_key_list_not_found
+    statement: |
+      try
+        [][mapdelete(["a" -> 1], {$})];
+      except e (ANY)
+        return {e[1], e[2], typeof(e[3])};
+      endtry
+    expect:
+      value: [E_RANGE, "Key >>Unknown value<< not found in map", 6]
+
+  - name: mapdelete_marker_in_key_list_after_present_key
+    statement: |
+      try
+        [][mapdelete([1 -> 1], {1, $})];
+      except e (ANY)
+        return {e[1], e[2], typeof(e[3])};
+      endtry
+    expect:
+      value: [E_RANGE, "Key >>Unknown value<< not found in map", 6]
+
+  - name: mapdelete_marker_in_key_list_checked_before_list_key
+    statement: |
+      try
+        [][mapdelete([1 -> 1], {$, {}})];
+      except e (ANY)
+        return {e[1], e[2], typeof(e[3])};
+      endtry
+    expect:
+      value: [E_RANGE, "Key >>Unknown value<< not found in map", 6]

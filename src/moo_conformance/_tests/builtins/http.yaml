@@ -667,7 +667,7 @@ tests:
 
   - name: read_http_abrupt_close_while_pending
     requires: {builtins: [add_property, delete_property, suspend, task_stack, typeof]}
-    description: Closing a connection while read_http() is pending does not hang
+    description: Closing a connection wakes the pending HTTP reader with E_INVARG
     permission: wizard
     steps:
       - run: |
@@ -684,27 +684,36 @@ tests:
       - send:
           connection: conn1
           text: ";#0.__http_lifecycle_conn = player;"
+      - run: "return #0.__http_lifecycle_conn != #-1;"
+        poll_ms: 10000
+        expect:
+          value: 1
       - run: |
           conn = #0.__http_lifecycle_conn;
           set_connection_option(conn, "hold-input", 1);
           set_connection_option(conn, "binary", 1);
           fork task (0)
             force_input(conn, "GET /1~0D~0Aone: two~0D~0A");
-            read_http("request", conn);
-            set_connection_option(conn, "hold-input", 0);
-            set_connection_option(conn, "binary", 0);
+            try
+              read_http("request", conn);
+            except (E_INVARG)
+              #0.__http_lifecycle_conn = E_INVARG;
+            endtry
           endfork;
-          fork (0)
-            suspend();
-          endfork;
-          while (typeof(`task_stack(task) ! ANY') != LIST)
-            suspend(0);
-          endwhile
           return task;
         capture: http_task
       - run: |
+          return typeof(`task_stack({http_task}) ! E_INVARG') == LIST;
+        poll_ms: 10000
+        expect:
+          value: 1
+      - run: |
           boot_player(#0.__http_lifecycle_conn);
           return 1;
+        expect:
+          value: 1
+      - run: "return #0.__http_lifecycle_conn == E_INVARG;"
+        poll_ms: 10000
         expect:
           value: 1
       - close_connection: conn1

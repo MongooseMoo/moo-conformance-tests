@@ -194,7 +194,7 @@ POSIX_SIGNAL_NAMES = frozenset({
 STEP_FIELDS = STEP_ACTION_FIELDS | {"capture", "as", "expect", "poll_ms"}
 ACTION_PAYLOAD_FIELDS = {
     "verb_setup": frozenset({"object", "name", "args", "code"}),
-    "allocate_port": frozenset({"capture"}),
+    "allocate_port": frozenset({"capture", "reserve_before_start"}),
     "new_connection": frozenset({"capture", "port"}),
     "send": frozenset({"text", "connection"}),
     "send_bytes": frozenset({"hex", "connection", "repeat"}),
@@ -332,6 +332,7 @@ class NewConnection:
 class AllocatePort:
     """Capture an available localhost TCP port for tests that create listeners."""
     capture: str          # Variable name to store the allocated port number
+    reserve_before_start: bool = False
 
 
 @dataclass
@@ -1082,7 +1083,10 @@ def _parse_test_step(data: dict, context: str) -> TestStep:
             _reject_unknown_fields(
                 ap_data, ACTION_PAYLOAD_FIELDS['allocate_port'], f"{context} allocate_port"
             )
-            allocate_port = AllocatePort(capture=ap_data.get('capture', 'port'))
+            reserve = ap_data.get("reserve_before_start", False)
+            if type(reserve) is not bool:
+                raise ValueError(f"{context} allocate_port reserve_before_start must be a boolean")
+            allocate_port = AllocatePort(capture=ap_data.get('capture', 'port'), reserve_before_start=reserve)
         else:
             allocate_port = AllocatePort(capture=ap_data)
 

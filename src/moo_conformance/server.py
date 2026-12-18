@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import ExitStack
 from importlib import resources
 from pathlib import Path
 from typing import TextIO
@@ -301,6 +302,7 @@ class ManagedServer:
         port: int | None = None,
         host: str = "localhost",
         restart_command_template: str | None = None,
+        fixture_port_count: int = 0,
     ):
         self.command_template = command_template
         # When set, a launch that keeps the working database uses this command
@@ -312,6 +314,9 @@ class ManagedServer:
         self.host = host
         self._requested_port = port
         self._port: int | None = None
+        self._fixture_port_count = fixture_port_count
+        self._fixture_ports: list[int] = []
+        self._fixture_sockets: dict[int, socket.socket] = {}
         self._process: subprocess.Popen | None = None
         self._temp_dir: str | None = None
         self._log_path: str | None = None
@@ -327,6 +332,31 @@ class ManagedServer:
         if self._port is None:
             raise RuntimeError("Server not started")
         return self._port
+
+    def _reserve_fixture_ports(self) -> None:
+        sockets: dict[int, socket.socket] = {}
+        with ExitStack() as cleanup:
+            for _ in range(self._fixture_port_count):
+                port = find_free_port()
+                while port == self._port:
+                    port = find_free_port()
+                reservation = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                cleanup.callback(reservation.close)
+                if os.name == "nt":
+                    reservation.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                reservation.bind(("", port))
+                sockets[port] = reservation
+            cleanup.pop_all()
+        self._fixture_ports = list(sockets)
+        self._fixture_sockets = sockets
+
+    def take_fixture_port(self) -> int:
+        """Release one pre-start reservation for the test-owned listener."""
+        if not self._fixture_sockets:
+            raise RuntimeError("No reserved managed fixture port remains")
+        port = next(iter(self._fixture_sockets))
+        self._fixture_sockets.pop(port).close()
+        return port
 
     @property
     def log_path(self) -> str | None:
@@ -403,6 +433,8 @@ class ManagedServer:
                     self._port = self._requested_port
                 else:
                     self._port = self._find_free_port()
+            if self._fixture_port_count and not self._fixture_ports:
+                self._reserve_fixture_ports()
 
             # Create temp directory and copy the selected database into it.
             created_temp_dir = self._temp_dir is None
@@ -454,6 +486,7 @@ class ManagedServer:
             assert command_template is not None
             command = command_template.format(
                 port=self._port,
+                fixture_ports=",".join(map(str, self._fixture_ports)),
                 db=db_posix,
                 manifest=manifest_path.as_posix(),
                 server_dir=Path(self._temp_dir).as_posix(),
@@ -554,6 +587,12 @@ class ManagedServer:
         if self._log_file is not None:
             self._log_file.close()
             self._log_file = None
+
+        if not preserve_temp:
+            for reservation in self._fixture_sockets.values():
+                reservation.close()
+            self._fixture_sockets.clear()
+            self._fixture_ports.clear()
 
         if not preserve_temp and self._temp_dir is not None:
             shutil.rmtree(self._temp_dir, ignore_errors=True)

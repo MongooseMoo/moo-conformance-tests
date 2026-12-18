@@ -639,7 +639,11 @@ class YamlTestRunner:
 
                 # Handle allocate_port step
                 if step.allocate_port:
-                    variables[step.allocate_port.capture] = find_free_port()
+                    if step.allocate_port.reserve_before_start and self.managed_server is not None:
+                        port = self.managed_server.take_fixture_port()
+                    else:
+                        port = find_free_port()
+                    variables[step.allocate_port.capture] = port
                     continue
 
                 # Handle new_connection step

@@ -172,7 +172,7 @@ def pytest_addoption(parser):
         default=None,
         help=(
             "Shell command to start a MOO server. "
-            "Supports {port}, {db}, {manifest}, and {server_dir} placeholders. "
+            "Supports {port}, {fixture_ports}, {db}, {manifest}, and {server_dir} placeholders. "
             "When set, the server is started/stopped automatically."
         ),
     )
@@ -342,6 +342,13 @@ def managed_server(request) -> Iterator[ManagedServer | None]:
         port=port,
         host=host,
         restart_command_template=request.config.getoption("--restart-server-command"),
+        fixture_port_count=sum(
+            1
+            for item in request.session.items
+            if (case := _yaml_case(item)) is not None
+            for step in case[1].steps
+            if step.allocate_port is not None and step.allocate_port.reserve_before_start
+        ),
     )
     try:
         server.start()

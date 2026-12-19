@@ -1,0 +1,89 @@
+name: create_lowers_empty_top_slot
+description: >
+  When the highest object number is a recycled slot, an anonymous create() or
+  a create() that fails in its parent change lowers max_object() by one, so
+  that slot leaves recycled_objects() and the next create() takes its number.
+  It never lowers more than one slot, and a live top object is kept.
+requires:
+  builtins: [create, recycle, max_object, recycled_objects, toint]
+  features: [anonymous]
+
+tests:
+  - name: anonymous_create_drops_recycled_top_slot
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      recycle(o);
+      a = create($nothing, 1);
+      m = max_object();
+      holes = recycled_objects();
+      n = create($nothing);
+      result = {toint(m) - toint(o), o in holes, n == o};
+      recycle(n);
+      return result;
+    expect:
+      value: [-1, 0, 1]
+
+  - name: anonymous_create_drops_only_one_recycled_slot
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      p = create($nothing);
+      recycle(o);
+      recycle(p);
+      a = create($nothing, 1);
+      m = max_object();
+      n = create($nothing);
+      result = {toint(m) - toint(o), n == p, !!(o in recycled_objects())};
+      recycle(n);
+      return result;
+    expect:
+      value: [0, 1, 1]
+
+  - name: anonymous_create_keeps_live_top_object
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      a = create($nothing, 1);
+      result = {max_object() == o};
+      recycle(o);
+      return result;
+    expect:
+      value: [1]
+
+  - name: failed_create_with_duplicate_parents_drops_recycled_top_slot
+    permission: wizard
+    statement: |
+      p = create($nothing);
+      o = create($nothing);
+      recycle(o);
+      r = `create({p, p}) ! ANY';
+      m = max_object();
+      n = create($nothing);
+      result = {r, toint(m) - toint(o), n == o};
+      recycle(n);
+      recycle(p);
+      return result;
+    expect:
+      value: [E_INVARG, -1, 1]
+
+  - name: failed_anonymous_create_with_conflicting_parents_drops_recycled_top_slot
+    requires: {builtins: [add_property]}
+    permission: wizard
+    statement: |
+      p = create($nothing);
+      q = create($nothing);
+      add_property(p, "zz", 1, {player, ""});
+      add_property(q, "zz", 2, {player, ""});
+      o = create($nothing);
+      recycle(o);
+      r = `create({p, q}, 1) ! ANY';
+      m = max_object();
+      n = create($nothing);
+      result = {r, toint(m) - toint(o), n == o};
+      recycle(n);
+      recycle(q);
+      recycle(p);
+      return result;
+    expect:
+      value: [E_INVARG, -1, 1]

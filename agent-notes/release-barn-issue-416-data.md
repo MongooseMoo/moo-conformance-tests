@@ -1,5 +1,5 @@
 Plan: "yup, your ordering. take care of the stuff you can/should take care of, subagents for the rest"
-- [ ] Commit the network_matrix reserve_before_start rows on main (`git commit`). Done when the commit exists on release/barn-issue-416-data.
+- [x] Commit the network_matrix reserve_before_start rows on main (`git commit`). Done when the commit exists on release/barn-issue-416-data. | Evidence: commit "Reserve the network_matrix listener ports before the server starts" on release/barn-issue-416-data
 - [ ] Publish (`git push`, `gh pr create`, `gh pr merge --auto`). Done when the PR shows auto-merge enabled.
 
 # Reserve network_matrix listener ports (data for MongooseMoo/barn#416)

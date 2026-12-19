@@ -114,6 +114,13 @@ moo-conformance --server-command "./moo {db} {db}.out -p {port}" --server-db ./M
 
 The tool copies the database to a temp directory (servers write checkpoints alongside it), starts the server, waits for it to accept connections, runs the tests, and cleans everything up on exit. When `--moo-port` is omitted, a free port is selected automatically.
 
+An `allocate_port` step can set `reserve_before_start: true` to reserve its
+test-owned TCP port before a managed server starts. The command template's
+`{fixture_ports}` expands to the comma-separated reserved port numbers, or to
+an empty string when no selected step requests one. A reservation is released
+when the step captures its port so the test can start its listener. Managed
+restarts retain the same command argument and any unused reservations.
+
 ### Checkpoint and Restart Coverage
 
 Tests containing a `restart_server` step require managed server mode. Before

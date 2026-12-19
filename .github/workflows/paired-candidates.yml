@@ -280,12 +280,28 @@ jobs:
           )
           PY
 
+      - name: Select the managed Barn command
+        id: barn-command
+        env:
+          REPORTS_DIR: ${{ runner.temp }}/paired-evidence
+        run: |
+          set -euo pipefail
+          launcher="${GITHUB_WORKSPACE}/barn/scripts/managed-conformance-barn.sh"
+          args="--db {db} --outbound --profile-id=barn-linux-testdb-outbound-on --profile-manifest=${REPORTS_DIR}/target-profile.json"
+          if [[ -x "$launcher" ]]; then
+            command="$launcher --fixture-launch ${GITHUB_WORKSPACE}/barn-candidate ${REPORTS_DIR}/barn.conf {server_dir} {port} fixture_ports={fixture_ports} $args"
+          else
+            command="${GITHUB_WORKSPACE}/barn-candidate serve --port {port} --config=${REPORTS_DIR}/barn.conf $args"
+          fi
+          printf 'value=%s\n' "$command" >> "$GITHUB_OUTPUT"
+
       - name: Run canonical capability admission against Barn
         id: admission
         working-directory: controller
         env:
           REPORTS_DIR: ${{ runner.temp }}/paired-evidence
           ADMISSION_CONTEXT: ${{ steps.trust-context.outputs.admission_context }}
+          BARN_COMMAND: ${{ steps.barn-command.outputs.value }}
         run: |
           set -o pipefail
           set +e
@@ -294,7 +310,7 @@ jobs:
             -m admission \
             --candidate-root="${GITHUB_WORKSPACE}/candidate-data" \
             --moo-suite-root="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_tests" \
-            --server-command="${GITHUB_WORKSPACE}/barn-candidate serve --db {db} --port {port} --config=${REPORTS_DIR}/barn.conf --outbound --profile-id=barn-linux-testdb-outbound-on --profile-manifest=${REPORTS_DIR}/target-profile.json" \
+            --server-command="$BARN_COMMAND" \
             --server-db="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_db/Test.db" \
             --server-db-dir="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_db/startup" \
             --moo-host=127.0.0.1 \
@@ -319,6 +335,7 @@ jobs:
         env:
           REPORTS_DIR: ${{ runner.temp }}/paired-evidence
           ADMISSION_CONTEXT: ${{ steps.trust-context.outputs.admission_context }}
+          BARN_COMMAND: ${{ steps.barn-command.outputs.value }}
         run: |
           set -o pipefail
           set +e
@@ -327,7 +344,7 @@ jobs:
             -m conformance \
             --candidate-root="${GITHUB_WORKSPACE}/candidate-data" \
             --moo-suite-root="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_tests" \
-            --server-command="${GITHUB_WORKSPACE}/barn-candidate serve --db {db} --port {port} --config=${REPORTS_DIR}/barn.conf --outbound --profile-id=barn-linux-testdb-outbound-on --profile-manifest=${REPORTS_DIR}/target-profile.json" \
+            --server-command="$BARN_COMMAND" \
             --server-db="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_db/Test.db" \
             --server-db-dir="${GITHUB_WORKSPACE}/candidate-data/src/moo_conformance/_db/startup" \
             --moo-host=127.0.0.1 \

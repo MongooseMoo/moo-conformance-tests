@@ -33,3 +33,7 @@ when the candidate carries it.
 ## Next step
 
 Merge this before the Barn PR for #416, which moves Barn's suite pin to it.
+
+## Split (team lead, 2026-12-18)
+
+The suite's change_boundary.py rejects a PR that changes harness code and test data together. PR #350 keeps the harness (fixture-port reservation and {fixture_ports}); the network_matrix.yaml rows that use it are on branch release/barn-issue-416-data, to open after #350 lands.

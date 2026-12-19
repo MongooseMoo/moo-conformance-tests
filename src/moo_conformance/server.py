@@ -342,7 +342,7 @@ class ManagedServer:
                     port = find_free_port()
                 reservation = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 cleanup.callback(reservation.close)
-                if os.name == "nt":
+                if sys.platform == "win32":
                     reservation.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                 reservation.bind(("", port))
                 sockets[port] = reservation

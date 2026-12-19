@@ -1047,3 +1047,40 @@ tests:
       endtry
     expect:
       value: [E_INVARG, E_INVARG, E_INVARG, E_INVARG]
+
+  # Non-finite floats: yajl_gen_double refuses NaN and the infinities, and
+  # generate_json turns any generator failure into E_INVARG. A float map key is
+  # value_to_literal text, so an infinite key is written. SQLite's 1e999 is
+  # the one way to hold an infinity in a MOO value.
+  - name: generate_json_infinite_float_value
+    requires: {builtins: [generate_json, sqlite_open, sqlite_query, sqlite_close]}
+    permission: wizard
+    statement: |
+      db = sqlite_open(":memory:");
+      r = sqlite_query(db, "SELECT 1e999");
+      sqlite_close(db);
+      return generate_json(r);
+    expect:
+      error: E_INVARG
+
+  - name: generate_json_infinite_float_embedded_types
+    requires: {builtins: [generate_json, sqlite_open, sqlite_query, sqlite_close]}
+    permission: wizard
+    statement: |
+      db = sqlite_open(":memory:");
+      r = sqlite_query(db, "SELECT -1e999");
+      sqlite_close(db);
+      return generate_json(r[1][1], "embedded-types");
+    expect:
+      error: E_INVARG
+
+  - name: generate_json_infinite_float_key_embedded_types
+    requires: {builtins: [generate_json, sqlite_open, sqlite_query, sqlite_close]}
+    permission: wizard
+    statement: |
+      db = sqlite_open(":memory:");
+      r = sqlite_query(db, "SELECT 1e999");
+      sqlite_close(db);
+      return generate_json([r[1][1] -> 1], "embedded-types");
+    expect:
+      value: '{"inf.0|float":1}'

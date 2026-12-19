@@ -1086,7 +1086,9 @@ def _parse_test_step(data: dict, context: str) -> TestStep:
             reserve = ap_data.get("reserve_before_start", False)
             if type(reserve) is not bool:
                 raise ValueError(f"{context} allocate_port reserve_before_start must be a boolean")
-            allocate_port = AllocatePort(capture=ap_data.get('capture', 'port'), reserve_before_start=reserve)
+            allocate_port = AllocatePort(
+                capture=ap_data.get('capture', 'port'), reserve_before_start=reserve
+            )
         else:
             allocate_port = AllocatePort(capture=ap_data)
 

@@ -21,7 +21,7 @@ tests:
         recycle(t); recycle(o);
       endtry
     expect:
-      value: [["E_PERM", "E_PERM", 0, 0]]
+      value: ["E_PERM", "E_PERM", 0, 0]
 
   - name: cleared_by_callee
     description: "A callee owned by the same programmer clears the wizard flag; after it returns, the caller's wizard-only property write raises E_PERM."
@@ -40,4 +40,4 @@ tests:
         recycle(t); recycle(o);
       endtry
     expect:
-      value: [["E_PERM", "E_PERM", 0, 0]]
+      value: ["E_PERM", "E_PERM", 0, 0]

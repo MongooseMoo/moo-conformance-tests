@@ -375,3 +375,29 @@ tests:
       return toliteral(r);
     expect:
       value: '{{{"AB", "a"}}, {{"a"}}}'
+
+  - name: sqlite_open_refuses_past_sqlite_max_handles
+    description: |
+      bf_sqlite_open raises E_QUOTA "Too many database connections open." once
+      sqlite_max_handles connections are open (sqlite.cc next_handle), default
+      SQLITE_MAX_HANDLES 20 (include/sqlite.h), before resolving the path.
+    permission: wizard
+    statement: |
+      for x in (sqlite_handles())
+        sqlite_close(x);
+      endfor
+      opened = {};
+      result = 0;
+      try
+        while (length(opened) < 50)
+          opened = {@opened, sqlite_open(":memory:")};
+        endwhile
+      except e (E_QUOTA)
+        result = {e[1], e[2], e[3], length(sqlite_handles())};
+      endtry
+      for x in (opened)
+        sqlite_close(x);
+      endfor
+      return toliteral(result);
+    expect:
+      value: '{E_QUOTA, "Too many database connections open.", 0, 20}'

@@ -1,0 +1,43 @@
+# Source: ToastStunt src/db_objects.cc is_wizard (reads the programmer's
+# wizard flag at every check); src/execute.cc built-in property writes check
+# is_wizard(progr) for .wizard and .programmer.
+name: cleared_wizard_authority
+description: A programmer whose wizard flag is cleared loses wizard authority at once, inside the running verb and in a caller after a callee cleared it.
+requires:
+  builtins: [create, recycle, add_verb, set_verb_code]
+tests:
+  - name: cleared_in_same_activation
+    description: "The verb owner clears its own wizard flag, then a wizard-only property write in the same verb raises E_PERM."
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      t = create($nothing);
+      try
+        o.wizard = 1;
+        add_verb(o, {o, "rxd", "probe"}, {"this", "none", "this"});
+        set_verb_code(o, "probe", {"{t} = args;", "this.wizard = 0;", "return {`t.wizard = 1 ! ANY', `t.programmer = 1 ! ANY', t.wizard, this.wizard};"});
+        return o:probe(t);
+      finally
+        recycle(t); recycle(o);
+      endtry
+    expect:
+      value: ["E_PERM", "E_PERM", 0, 0]
+
+  - name: cleared_by_callee
+    description: "A callee owned by the same programmer clears the wizard flag; after it returns, the caller's wizard-only property write raises E_PERM."
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      t = create($nothing);
+      try
+        o.wizard = 1;
+        add_verb(o, {o, "rxd", "dewiz"}, {"this", "none", "this"});
+        set_verb_code(o, "dewiz", {"this.wizard = 0;"});
+        add_verb(o, {o, "rxd", "probe"}, {"this", "none", "this"});
+        set_verb_code(o, "probe", {"{t} = args;", "this:dewiz();", "return {`t.wizard = 1 ! ANY', `t.programmer = 1 ! ANY', t.wizard, this.wizard};"});
+        return o:probe(t);
+      finally
+        recycle(t); recycle(o);
+      endtry
+    expect:
+      value: ["E_PERM", "E_PERM", 0, 0]

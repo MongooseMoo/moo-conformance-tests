@@ -1,0 +1,62 @@
+name: recycle_owner_reset
+description: >
+  Recycling an owner sets its object, verb and property owners to #-1,
+  including inherited property slots with the chown flag.
+requires:
+  builtins: [create, recycle, valid]
+
+tests:
+  - name: recycle_clears_owners_immediately_and_in_the_next_task
+    requires: {builtins: [add_property, add_verb, property_info, verb_info]}
+    permission: wizard
+    steps:
+      - run: |
+          who = create($nothing);
+          base = create($nothing);
+          add_property(base, "shared", 42, {player, "rc"});
+          obj = create(base, who);
+          add_property(obj, "local", 7, {who, "r"});
+          add_verb(obj, {who, "rxd", "probe"}, {"this", "none", "this"});
+          return {obj, base, who};
+        capture: fixture
+      - run: |
+          {obj, base, who} = {fixture};
+          before = {obj.owner, verb_info(obj, "probe")[1], property_info(obj, "local")[1], property_info(obj, "shared")[1]};
+          recycle(who);
+          return {before == {who, who, who, who}, obj.owner, verb_info(obj, "probe")[1], property_info(obj, "local")[1], property_info(obj, "shared")[1]};
+        expect:
+          value: [1, "#-1", "#-1", "#-1", "#-1"]
+      - run: |
+          {obj, base, who} = {fixture};
+          return {obj.owner, verb_info(obj, "probe")[1], property_info(obj, "local")[1], property_info(obj, "shared")[1], property_info(base, "shared")[1] == player, obj.local, obj.shared};
+        expect:
+          value: ["#-1", "#-1", "#-1", "#-1", 1, 7, 42]
+    cleanup:
+      - run: |
+          for o in ({fixture})
+            if (valid(o)) recycle(o); endif
+          endfor
+
+  - name: recycled_programmer_cannot_recycle_formerly_owned_object
+    requires: {builtins: [set_task_perms]}
+    permission: wizard
+    steps:
+      - run: |
+          who = create($nothing);
+          who.programmer = 1;
+          who.owner = who;
+          return {create($nothing), who};
+        capture: fixture
+      - run: |
+          {obj, who} = {fixture};
+          obj.owner = who;
+          set_task_perms(who);
+          recycle(who);
+          return {obj.owner, `recycle(obj) ! ANY', valid(obj)};
+        expect:
+          value: ["#-1", E_PERM, 1]
+    cleanup:
+      - run: |
+          for o in ({fixture})
+            if (valid(o)) recycle(o); endif
+          endfor

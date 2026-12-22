@@ -1,0 +1,75 @@
+name: rmatch_anchors
+description: Reverse search keeps line boundaries and distinguishes empty matches at the end.
+
+requires:
+  builtins: [match, rmatch]
+
+tests:
+  - name: rmatch_caret_rejects_midline
+    code: '{rmatch("foo bar", "^bar"), rmatch("foo bar", "%(^bar%)"), rmatch("foo bar", "^b[a-z]*$"), rmatch("a", "^$")}'
+    expect:
+      value: [[], [], [], []]
+
+  - name: rmatch_caret_selects_line_start
+    code: '{rmatch("foo bar foo", "^foo")[1..2], rmatch("foo bar foo", "^foo", 1)[1..2], rmatch("aab", "^a")[1..2]}'
+    expect:
+      value: [[1, 3], [1, 3], [1, 1]]
+
+  - name: rmatch_caret_only_restricts_its_alternative
+    code: '{rmatch("foo bar", "foo%|^bar")[1..2], rmatch("foo bar", "^foo%|bar")[1..2]}'
+    expect:
+      value: [[1, 3], [5, 7]]
+
+  - name: rmatch_caret_before_any_character
+    code: '{rmatch("abc", "^.")[1..2], rmatch("abc", "^")[1..2]}'
+    expect:
+      value: [[1, 1], [1, 0]]
+
+  - name: rmatch_dollar_after_assertions
+    code: '{rmatch("abc", "%b$"), rmatch("abc", "%>$"), rmatch("abc", "%(x*%)$"), rmatch("abc", "%(x*%)%1$")[1..2]}'
+    expect:
+      value: [[], [], [], [4, 3]]
+
+  - name: rmatch_dollar_with_repeated_group
+    code: '{rmatch("abcabc", "%(abc%)*$")[1..3], rmatch("abc", "^x*$"), rmatch("abc", "x*$%|^ab")[1..2]}'
+    expect:
+      value: [[4, 6, [[4, 6], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1], [0, -1]]], [], [1, 2]]
+
+  - name: rmatch_anchor_offsets_across_lines
+    requires: {builtins: [chr]}
+    permission: wizard
+    statement: |
+      s = "a" + chr(10) + "ab ab";
+      hit = rmatch(s, "%(^ab%)");
+      return {hit[1..2], hit[3][1], rmatch(s, "$")[1..2]};
+    expect:
+      value: [[3, 4], [3, 4], [2, 1]]
+
+  - name: rmatch_empty_line_and_trailing_newline
+    requires: {builtins: [chr]}
+    permission: wizard
+    statement: |
+      s = "a" + chr(10) + chr(10);
+      return {rmatch(s, "^$")[1..2], rmatch(s, "$")[1..2], rmatch(s, "^")[1..2]};
+    expect:
+      value: [[3, 2], [3, 2], [4, 3]]
+
+  - name: rmatch_dollar_selects_last_character
+    code: '{rmatch("abc  ", " *$")[1..2], rmatch("abc", "[a-z]*$")[1..2], rmatch("abcc", "c*$")[1..2]}'
+    expect:
+      value: [[5, 5], [3, 3], [4, 4]]
+
+  - name: rmatch_dollar_without_matching_character
+    code: '{rmatch("abc", " *$"), rmatch("abc", "x?$"), rmatch("abc", "$"), rmatch("abc", "%(x%|$%)")}'
+    expect:
+      value: [[], [], [], []]
+
+  - name: rmatch_empty_and_forward_controls
+    code: '{rmatch("abc", "x*")[1..2], rmatch("", "x*$")[1..2], rmatch("", "$")[1..2], match("abc", "x*$")[1..2], rmatch("abc", "x*$")}'
+    expect:
+      value: [[4, 3], [1, 0], [1, 0], [4, 3], []]
+
+  - name: rmatch_end_permitted_by_other_paths
+    code: '{rmatch("abc", ".*$")[1..2], rmatch("abc", "[^x]*$")[1..2], rmatch("abc", "x*%|$")[1..2]}'
+    expect:
+      value: [[4, 3], [4, 3], [4, 3]]

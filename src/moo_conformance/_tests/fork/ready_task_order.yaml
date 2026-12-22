@@ -99,7 +99,7 @@ tests:
         poll_ms: 10000
 
   - name: resumed_tasks_run_before_tasks_the_resumer_forked
-    description: do_resume queues a task with start time zero, ahead of forks that wait to start.
+    description: do_resume puts a task straight on the ready queue, ahead of forks that wait to be moved to it.
     permission: wizard
     steps:
       - run: |

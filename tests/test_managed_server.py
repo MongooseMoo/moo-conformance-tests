@@ -31,6 +31,7 @@ from moo_conformance.server import (
     ManagedServer,
     ManagedServerLifecycleError,
     normalize_process_termination,
+    port_is_bindable,
     snapshot_regular_files,
 )
 from moo_conformance.transport import SocketTransport
@@ -121,6 +122,46 @@ def test_restart_preserves_db_and_records_fresh_process_log_boundary(
     assert len(created) == 2
     assert server.process_log_offset == previous_log_size
     assert server.process_file_snapshot["baseline.db"][2] == len("checkpointed")
+
+
+def test_reserved_fixture_ports_are_visible_before_launch_and_stable_across_restart(
+    monkeypatch, tmp_path: Path,
+):
+    baseline = tmp_path / "baseline.db"
+    baseline.touch()
+    launches = []
+
+    def fake_popen(argv, **kwargs):
+        launches.append(argv)
+        process = _FakeProcess()
+        process.pid = 1
+        return process
+
+    monkeypatch.setattr("moo_conformance.server.subprocess.Popen", fake_popen)
+    monkeypatch.setattr("moo_conformance.server.subprocess.run", lambda *args, **kwargs: None)
+    server = ManagedServer(
+        "fake-server {port} --fixtures={fixture_ports}", baseline, fixture_port_count=2,
+    )
+    try:
+        server.start(wait_for_port=False)
+        ports = [int(port) for port in launches[0][2].split("=", 1)[1].split(",")]
+        assert len(set(ports)) == 2
+        assert server.port not in ports
+        assert not any(port_is_bindable(port) for port in ports)
+
+        taken = server.take_fixture_port()
+        assert taken == ports[0]
+        assert port_is_bindable(taken)
+
+        monkeypatch.setattr(ManagedServer, "_wait_for_port_release", lambda *args, **kwargs: None)
+        server.restart(wait_for_port=False)
+        assert launches[1][2] == launches[0][2]
+        assert not port_is_bindable(ports[1])
+        assert server.take_fixture_port() == ports[1]
+        with pytest.raises(RuntimeError, match="No reserved managed fixture port"):
+            server.take_fixture_port()
+    finally:
+        server.stop()
 
 
 def _listening_socket() -> socket.socket:

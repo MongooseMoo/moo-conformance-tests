@@ -1,0 +1,74 @@
+name: verb_prep_spellings
+description: Verb creation and argument changes canonicalize preposition names and numbers.
+requires:
+  builtins: [create, recycle, add_verb, set_verb_args, verb_args]
+
+tests:
+  - name: verb_prep_spellings_accept_{kind}
+    permission: wizard
+    table:
+      columns: [kind, prep, canonical]
+      rows:
+        - [hash_zero, '"#0"', with/using]
+        - [hash_one, '"#1"', at/to]
+        - [hash_five, '"#5"', out of/from inside/from]
+        - [hash_last, '"#14"', off/off of]
+        - [hash_name, '"#at"', at/to]
+        - [hash_aliases, '"#with/using"', with/using]
+        - [unknown_suffix, '"at/zzz"', at/to]
+        - [empty_suffix, '"with/"', with/using]
+        - [repeated_spaces, '"in  front  of"', in front of]
+        - [quoted_word, '"\"at\""', at/to]
+        - [escaped_letter, '"a\\t"', at/to]
+        - [mixed_case, '"  FrOm  InSiDe "', out of/from inside/from]
+        - [three, '"3"', in/inside/into]
+        - [zero, '"0"', with/using]
+        - [last, '"14"', off/off of]
+        - [leading_zero, '"03"', in/inside/into]
+    steps:
+      - run: create($nothing)
+        capture: obj
+      - run: add_verb({obj}, {player, "rx", "t"}, {"this", "none", "this"})
+      - run: set_verb_args({obj}, "t", {"this", {prep}, "this"})
+      - run: verb_args({obj}, "t")[2]
+        expect:
+          value: '{canonical}'
+      - run: add_verb({obj}, {player, "rx", "u"}, {"this", {prep}, "this"})
+      - run: verb_args({obj}, "u")[2]
+        expect:
+          value: '{canonical}'
+    cleanup:
+      - run: recycle({obj})
+
+  - name: verb_prep_spellings_reject_{kind}
+    permission: wizard
+    table:
+      columns: [kind, prep]
+      rows:
+        - [past_last, '"15"']
+        - [hash_past_last, '"#15"']
+        - [hash_large, '"#99"']
+        - [plus, '"+3"']
+        - [hash_plus, '"#+3"']
+        - [hash_only, '"#"']
+        - [double_hash, '"##3"']
+        - [trailing_space, '"3 "']
+        - [leading_space, '" 3"']
+        - [empty_alias, '"/with"']
+        - [numeric_alias, '"3/with"']
+        - [quoted_phrase, '"\"in front of\""']
+        - [extra_word, '"at home"']
+        - [hash_any, '"#any"']
+        - [none_suffix, '"none/with"']
+    steps:
+      - run: create($nothing)
+        capture: obj
+      - run: add_verb({obj}, {player, "rx", "t"}, {"this", "none", "this"})
+      - run: set_verb_args({obj}, "t", {"this", {prep}, "this"})
+        expect:
+          error: E_INVARG
+      - run: add_verb({obj}, {player, "rx", "u"}, {"this", {prep}, "this"})
+        expect:
+          error: E_INVARG
+    cleanup:
+      - run: recycle({obj})

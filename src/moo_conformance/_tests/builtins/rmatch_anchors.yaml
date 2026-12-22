@@ -45,6 +45,15 @@ tests:
     expect:
       value: [[3, 4], [3, 4], [2, 1]]
 
+  - name: rmatch_empty_line_and_trailing_newline
+    requires: {builtins: [chr]}
+    permission: wizard
+    statement: |
+      s = "a" + chr(10) + chr(10);
+      return {rmatch(s, "^$")[1..2], rmatch(s, "$")[1..2], rmatch(s, "^")[1..2]};
+    expect:
+      value: [[3, 2], [3, 2], [4, 3]]
+
   - name: rmatch_dollar_selects_last_character
     code: '{rmatch("abc  ", " *$")[1..2], rmatch("abc", "[a-z]*$")[1..2], rmatch("abcc", "c*$")[1..2]}'
     expect:
@@ -56,9 +65,9 @@ tests:
       value: [[], [], [], []]
 
   - name: rmatch_empty_and_forward_controls
-    code: '{rmatch("abc", "x*")[1..2], rmatch("", "x*$")[1..2], rmatch("", "$")[1..2], match("abc", "x*$")[1..2]}'
+    code: '{rmatch("abc", "x*")[1..2], rmatch("", "x*$")[1..2], rmatch("", "$")[1..2], match("abc", "x*$")[1..2], rmatch("abc", "x*$")}'
     expect:
-      value: [[4, 3], [1, 0], [1, 0], [4, 3]]
+      value: [[4, 3], [1, 0], [1, 0], [4, 3], []]
 
   - name: rmatch_end_permitted_by_other_paths
     code: '{rmatch("abc", ".*$")[1..2], rmatch("abc", "[^x]*$")[1..2], rmatch("abc", "x*%|$")[1..2]}'

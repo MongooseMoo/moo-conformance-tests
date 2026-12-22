@@ -895,7 +895,13 @@ class YamlTestRunner:
 
                 if cleanup_step.run is None:
                     raise AssertionError(f"Test '{test.name}' has a cleanup step without run code")
-                cleanup_code = self._substitute_variables(cleanup_step.run, variables)
+                cleanup_code = self._substitute_variables(cleanup_step.run, variables).strip()
+                # eval() compiles statements: a bare expression needs its ";",
+                # or the ignored compile error leaves the cleanup undone.
+                if not cleanup_code.endswith(
+                    (";", "endif", "endfor", "endwhile", "endfork", "endtry")
+                ):
+                    cleanup_code += ";"
                 # Best effort - don't fail on cleanup errors
                 self._ensure_transport_connected()
                 self.transport.execute(cleanup_code)

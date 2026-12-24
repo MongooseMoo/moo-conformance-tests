@@ -1,0 +1,911 @@
+name: callback_endings
+description: >
+  What move(), create(), recreate(), recycle(), eval(), pass() and
+  call_function() do when the verb they call returns, raises, suspends, runs out
+  of ticks, kills its task, is killed by another task, or changes the objects
+  being worked on. When the verb raises, runs out of ticks or kills its own
+  task, the built-in still finishes its work with zero as the verb's answer and
+  the verb's programmer as its own, calls no further verbs, and its own errors
+  are dropped: an error in :recycle still destroys the object, and an error in
+  :accept still lets a wizard's move happen. When another task kills it while it
+  is suspended, the built-in stops where it was. The result is the steps taken,
+  then where the thing, the item and the room ended up, then whether the object
+  made is valid. (ToastStunt execute.cc unwind_stack; objects.cc do_move,
+  bf_create, bf_recreate, bf_recycle.)
+requires:
+  builtins: [add_property, add_verb, call_function, create, delete_property, delete_verb, eval, set_verb_info, kill_task, move, queued_tasks, raise, recreate, recycle, set_verb_code, suspend, task_id, valid, verbs]
+  features: [fork]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "cb", 0, {player, "rw"});
+    add_verb(#0, {player, "rxd", "handle_task_timeout"}, {"this", "none", "this"});
+    set_verb_code(#0, "handle_task_timeout", {"#0.cb.trace = {@#0.cb.trace, {\"timeout\", args[1]}};", "return 1;"});
+teardown:
+  permission: wizard
+  code: |
+    delete_verb(#0, "handle_task_timeout");
+    delete_property(#0, "cb");
+tests:
+  - name: "callback_{case}"
+    permission: wizard
+    table:
+      columns: [case, runner, run_perms, call, target, hook, hook_owner, hook_perms, body, result]
+      rows:
+        - case: move_accept_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["accept", "room"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["accept", "room"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["accept", "room"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["accept", "room"], "resumed"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], ["timeout", "ticks"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], "resumed", ["timeout", "ticks"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("move", #0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["accept", "room"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("move", #0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["accept", "room"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_kills_its_task_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("move", #0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["accept", "room"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_runs_out_of_ticks_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("move", #0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], ["timeout", "ticks"]], ["room", "thing", "nowhere"], 0]
+        - case: recycle_recycle_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_suspends_then_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_suspends_then_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], "resumed"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_suspends_then_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], "resumed", ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_suspends_then_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_kills_its_task_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_recycle_runs_out_of_ticks_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", ""]], ["start", "thing", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_suspends_then_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["recycle", ""], "resumed"], ["start", "thing", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", ""], ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_suspends_then_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["recycle", ""], "resumed", ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_kills_its_task_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", ""]], ["start", "thing", "nowhere"], 0]
+        - case: recycle_anonymous_recycle_runs_out_of_ticks_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.made)'
+          target: kind
+          hook: recycle
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", ""], ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_suspends_then_raises
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_suspends_then_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], "resumed"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_suspends_then_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], "resumed", ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_suspends_then_raises_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_kills_its_task_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_contents_exitfunc_runs_out_of_ticks_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: thing
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_suspends_then_kills_its_task
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"], "resumed"], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_suspends_then_runs_out_of_ticks
+          runner: wizard
+          run_perms: rxd
+          call: 'recycle(#0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"], "resumed", ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_kills_its_task_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: recycle_location_exitfunc_runs_out_of_ticks_through_call_function
+          runner: wizard
+          run_perms: rxd
+          call: 'call_function("recycle", #0.cb.thing)'
+          target: start
+          hook: exitfunc
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["recycle", "thing"], ["exitfunc", "thing"], ["exitfunc", "start"], ["timeout", "ticks"]], ["recycled", "nowhere", "nowhere"], 0]
+        - case: move_accept_raises_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["accept", "room"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_raises_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["accept", "room"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_kills_its_task_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["accept", "room"]], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_kills_its_task_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            kill_task(task_id());
+          result: [[["accept", "room"], "resumed"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_runs_out_of_ticks_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_runs_out_of_ticks_for_programmer
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], "resumed", ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_returns_zero_for_nondebug_programmer
+          runner: programmer
+          run_perms: rx
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            return 0;
+          result: [[["accept", "room"], ["returned", "E_NACC"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_returns_zero_for_nondebug_programmer
+          runner: programmer
+          run_perms: rx
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            return 0;
+          result: [[["accept", "room"], "resumed", ["returned", "E_NACC"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_raises_for_wizard_in_programmer_verb
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["accept", "room"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_raises_for_programmer_in_wizard_verb
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            raise(E_RANGE);
+          result: [[["accept", "room"], ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_raises_for_wizard_in_programmer_verb
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["accept", "room"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_suspends_then_raises_for_programmer_in_wizard_verb
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            suspend(0);
+            #0.cb.trace = {@#0.cb.trace, "resumed"};
+            raise(E_RANGE);
+          result: [[["accept", "room"], "resumed", ["caught", "E_RANGE"], "finally", "after", "finished"], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_kills_its_task_for_wizard_in_programmer_verb
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["accept", "room"]], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_kills_its_task_for_programmer_in_wizard_verb
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            kill_task(task_id());
+          result: [[["accept", "room"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_runs_out_of_ticks_for_wizard_in_programmer_verb
+          runner: wizard
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: programmer
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], ["timeout", "ticks"]], ["start", "thing", "nowhere"], 0]
+        - case: move_accept_runs_out_of_ticks_for_programmer_in_wizard_verb
+          runner: programmer
+          run_perms: rxd
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            while (1)
+            endwhile
+          result: [[["accept", "room"], ["timeout", "ticks"]], ["room", "thing", "nowhere"], 0]
+        - case: move_accept_moves_room_into_thing_for_nondebug_caller
+          runner: wizard
+          run_perms: rx
+          call: 'move(#0.cb.thing, #0.cb.room)'
+          target: room
+          hook: accept
+          hook_owner: wizard
+          hook_perms: rxd
+          body: |-
+            #0.cb.trace = {@#0.cb.trace, {verb, this.name}};
+            if (!#0.cb.once)
+              #0.cb.once = 1;
+              move(#0.cb.room, #0.cb.thing);
+            endif
+            return 1;
+          result: [[["accept", "room"], ["accept", "thing"], ["enterfunc", "thing"], ["returned", "E_RECMOVE"], "finally", "after", "finished"], ["start", "thing", "thing"], 0]
+    steps:
+      - run: |
+          wizard = player;
+          programmer = create($nothing);
+          programmer.programmer = 1;
+          cb = #0.cb = create($nothing);
+          for name in ({"trace", "once", "made"})
+            add_property(cb, name, 0, {wizard, "rw"});
+          endfor
+          base = create($nothing, programmer);
+          for name in ({"accept", "exitfunc", "enterfunc", "initialize", "recycle"})
+            add_verb(base, {wizard, "rxd", name}, {"this", "none", "this"});
+            set_verb_code(base, name, {"#0.cb.trace = {@#0.cb.trace, {verb, this.name}};", "return 1;"});
+          endfor
+          cb.trace = {};
+          objects = {};
+          for name in ({"thing", "item", "room", "start", "elsewhere", "kind", "gone"})
+            o = create(base, programmer);
+            o.name = name;
+            add_property(cb, name, o, {wizard, "r"});
+            objects = {o, @objects};
+          endfor
+          add_property(cb, "sample", create(cb.kind, programmer), {wizard, "r"});
+          add_property(cb, "objects", {cb.sample, @objects, base, programmer}, {wizard, "r"});
+          add_verb(cb.sample, {wizard, "rxd", "hook"}, {"this", "none", "this"});
+          set_verb_code(cb.sample, "hook", {"return args[1] ? call_function(\"pass\") | pass();"});
+          move(cb.thing, cb.start);
+          move(cb.item, cb.thing);
+          recycle(cb.gone);
+          cb.made = "{hook}" == "recycle" && "{target}" == "kind" ? create(cb.kind, 1) | #-1;
+          add_property(cb, "as_wizard", wizard, {wizard, "r"});
+          add_property(cb, "as_programmer", programmer, {wizard, "r"});
+          return length(cb.objects);
+        expect:
+          value: 10
+      - verb_setup:
+          object: "#0.cb"
+          name: run
+          args: [this, none, this]
+          code: |-
+            try
+              try
+                result = {call};
+                #0.cb.trace = {@#0.cb.trace, {"returned", result}};
+              except e (ANY)
+                #0.cb.trace = {@#0.cb.trace, {"caught", e[1]}};
+              endtry
+            finally
+              #0.cb.trace = {@#0.cb.trace, "finally"};
+            endtry
+            #0.cb.trace = {@#0.cb.trace, "after"};
+      - verb_setup:
+          object: '#0.cb.("{target}")'
+          name: "{hook}"
+          args: [this, none, this]
+          code: "{body}"
+      - run: |
+          cb = #0.cb;
+          set_verb_info(cb, "run", {cb.("as_{runner}"), "{run_perms}", "run"});
+          set_verb_info(cb.("{target}"), "{hook}", {cb.("as_{hook_owner}"), "{hook_perms}", "{hook}"});
+          cb.trace = {};
+          fork task (0)
+            #0.cb:run();
+            #0.cb.trace = {@#0.cb.trace, "finished"};
+          endfork
+          for turn in [1..100]
+            suspend(0);
+            running = 0;
+            for entry in (queued_tasks())
+              running = running || entry[1] == task;
+            endfor
+            if (!running)
+              break;
+            elseif ("waiting" in cb.trace)
+              kill_task(task);
+              break;
+            endif
+          endfor
+          state = {};
+          for o in ({cb.thing, cb.item, cb.room})
+            state = {@state, !valid(o) ? "recycled" | (valid(o.location) ? o.location.name | "nowhere")};
+          endfor
+          return {cb.trace, state, valid(cb.made)};
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: |
+          cb = #0.cb;
+          created = cb.made;
+          cb.made = 0;
+          for o in ({@cb.objects, created})
+            if (typeof(o) == OBJ && valid(o))
+              while (verbs(o))
+                delete_verb(o, 1);
+              endwhile
+            endif
+          endfor
+          for o in ({created, @cb.objects, cb})
+            if (typeof(o) == OBJ && valid(o))
+              recycle(o);
+            endif
+          endfor

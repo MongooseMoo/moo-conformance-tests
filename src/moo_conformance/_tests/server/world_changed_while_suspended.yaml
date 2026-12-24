@@ -1,0 +1,305 @@
+name: world_changed_while_suspended
+description: >
+  What a task finds when it runs again after the objects, verbs, properties or
+  permissions it was using have changed. Verb :inner suspends, called by
+  :outer; :branch forks a task that has not started. The change is made, then
+  the tasks go on. Each frame keeps its own code, verb name and programmer, and
+  looks everything else up again: pass() goes to the present parent of the
+  object the verb was defined on, and whether the programmer is a wizard is
+  asked each time. Each report is {verb, valid(this), this.value, this.given,
+  this:helper(), pass(), a new call of the same verb, whether task_perms() is
+  the same, whether task_local() allows a wizard-only call}. (ToastStunt
+  execute.cc call_verb2; db_objects.cc is_wizard.)
+requires:
+  builtins: [add_property, add_verb, chparent, chparents, create, delete_property, delete_verb, dump_database, pass, queued_tasks, recreate, recycle, renumber, resume, set_property_info, set_verb_code, set_verb_info, suspend, task_local, task_perms]
+  features: [fork, maps]
+  config: [managed_server]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "wc", 0, {player, "rw"});
+teardown:
+  permission: wizard
+  code: |
+    delete_property(#0, "wc");
+tests:
+  - name: "world_changed_{case}_while_suspended"
+    permission: wizard
+    table:
+      columns: [case, start, change, result]
+      rows:
+        - case: verb_given_away
+          start: ""
+          change: |-
+            for name in ({"inner", "outer", "branch"})
+              set_verb_info(o, name, {player, "rxd", name});
+            endfor
+          result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 1], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 1]]
+        - case: object_recycled
+          start: ""
+          change: |-
+            recycle(o);
+          result: [["inner", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1], ["outer", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: object_renumbered
+          start: ""
+          change: |-
+            #0.wc.moved = renumber(o);
+          result: [["inner", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1], ["outer", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: programmer_recycled
+          start: ""
+          change: |-
+            recycle(keeper);
+          result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 0], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 0]]
+    steps:
+      - run: |
+          wc = #0.wc = create($nothing);
+          keeper = create($nothing);
+          keeper.wizard = keeper.programmer = 1;
+          base = create($nothing);
+          middle = create(base);
+          other = create($nothing);
+          o = create(middle);
+          for name in ({"trace", "id", "moved"})
+            add_property(wc, name, 0, {player, "rw"});
+          endfor
+          for pair in ({{"keeper", keeper}, {"base", base}, {"middle", middle}, {"other", other}, {"o", o}})
+            add_property(wc, pair[1], pair[2], {player, "r"});
+          endfor
+          add_property(base, "given", "base given", {player, "r"});
+          add_property(other, "given", "other given", {player, "r"});
+          add_property(o, "value", "old value", {player, "r"});
+          report = "#0.wc.trace = {@#0.wc.trace, {verb, valid(this), `this.value ! ANY', `this.given ! ANY', `this:helper() ! ANY', `pass(1) ! ANY', `this:(verb)(1) ! ANY', task_perms() == #0.wc.keeper, typeof(`task_local() ! ANY') == MAP}};";
+          code = ["inner" -> {"suspend();", report}, "outer" -> {"this:inner();", report}, "branch" -> {"fork (0)", report, "endfork"}];
+          for name in ({"inner", "outer", "branch", "helper"})
+            for pair in ({{base, "base "}, {other, "other "}, {o, "old "}})
+              add_verb(pair[1], {keeper, "rxd", name}, {"this", "none", "this"});
+              answer = "return \"" + pair[2] + name + "\";";
+              set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
+            endfor
+          endfor
+          wc.trace = {};
+          fork id (0)
+            #0.wc.o:outer();
+          endfork
+          wc.id = id;
+          suspend(0);
+          while (queued_tasks()[$][7] != "inner")
+            suspend(0);
+          endwhile
+          return wc.trace;
+        expect:
+          value: []
+      - run: |
+          {keeper, base, middle, other, o} = {#0.wc.keeper, #0.wc.base, #0.wc.middle, #0.wc.other, #0.wc.o};
+          {start}
+          try
+            {change}
+          except e (ANY)
+            return e;
+          endtry
+          return "changed";
+        expect:
+          value: "changed"
+      - run: "return resume(#0.wc.id);"
+        expect:
+          value: 0
+      - run: "return #0.wc.trace;"
+        expect:
+          value: "{result}"
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          wc = #0.wc;
+          for o in ({wc.o, wc.moved, wc.middle, wc.base, wc.other, wc.keeper, wc})
+            if (typeof(o) == OBJ && valid(o))
+              recycle(o);
+            endif
+          endfor
+
+  - name: "world_changed_{case}_before_fork_starts"
+    permission: wizard
+    table:
+      columns: [case, start, change, result]
+      rows:
+        - case: verb_given_away
+          start: "o:branch();"
+          change: |-
+            for name in ({"inner", "outer", "branch"})
+              set_verb_info(o, name, {player, "rxd", name});
+            endfor
+          result: [["branch", 1, "old value", "base given", "old helper", "base branch", "old branch", 1, 1]]
+        - case: object_recycled
+          start: "o:branch();"
+          change: |-
+            recycle(o);
+          result: [["branch", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: object_renumbered
+          start: "o:branch();"
+          change: |-
+            #0.wc.moved = renumber(o);
+          result: [["branch", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: programmer_recycled
+          start: "o:branch();"
+          change: |-
+            recycle(keeper);
+          result: [["branch", 1, "old value", "base given", "old helper", "base branch", "old branch", 1, 0]]
+    steps:
+      - run: |
+          wc = #0.wc = create($nothing);
+          keeper = create($nothing);
+          keeper.wizard = keeper.programmer = 1;
+          base = create($nothing);
+          middle = create(base);
+          other = create($nothing);
+          o = create(middle);
+          for name in ({"trace", "id", "moved"})
+            add_property(wc, name, 0, {player, "rw"});
+          endfor
+          for pair in ({{"keeper", keeper}, {"base", base}, {"middle", middle}, {"other", other}, {"o", o}})
+            add_property(wc, pair[1], pair[2], {player, "r"});
+          endfor
+          add_property(base, "given", "base given", {player, "r"});
+          add_property(other, "given", "other given", {player, "r"});
+          add_property(o, "value", "old value", {player, "r"});
+          report = "#0.wc.trace = {@#0.wc.trace, {verb, valid(this), `this.value ! ANY', `this.given ! ANY', `this:helper() ! ANY', `pass(1) ! ANY', `this:(verb)(1) ! ANY', task_perms() == #0.wc.keeper, typeof(`task_local() ! ANY') == MAP}};";
+          code = ["inner" -> {"suspend();", report}, "outer" -> {"this:inner();", report}, "branch" -> {"fork (0)", report, "endfork"}];
+          for name in ({"inner", "outer", "branch", "helper"})
+            for pair in ({{base, "base "}, {other, "other "}, {o, "old "}})
+              add_verb(pair[1], {keeper, "rxd", name}, {"this", "none", "this"});
+              answer = "return \"" + pair[2] + name + "\";";
+              set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
+            endfor
+          endfor
+          wc.trace = {};
+          fork id (0)
+            #0.wc.o:outer();
+          endfork
+          wc.id = id;
+          suspend(0);
+          while (queued_tasks()[$][7] != "inner")
+            suspend(0);
+          endwhile
+          return wc.trace;
+        expect:
+          value: []
+      - run: |
+          {keeper, base, middle, other, o} = {#0.wc.keeper, #0.wc.base, #0.wc.middle, #0.wc.other, #0.wc.o};
+          {start}
+          try
+            {change}
+          except e (ANY)
+            return e;
+          endtry
+          return "changed";
+        expect:
+          value: "changed"
+      - run: "return #0.wc.trace;"
+        expect:
+          value: "{result}"
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          wc = #0.wc;
+          for o in ({wc.o, wc.moved, wc.middle, wc.base, wc.other, wc.keeper, wc})
+            if (typeof(o) == OBJ && valid(o))
+              recycle(o);
+            endif
+          endfor
+
+  - name: "world_changed_{case}_while_suspended_then_restart"
+    permission: wizard
+    table:
+      columns: [case, start, change, result]
+      rows:
+        - case: verb_given_away
+          start: ""
+          change: |-
+            for name in ({"inner", "outer", "branch"})
+              set_verb_info(o, name, {player, "rxd", name});
+            endfor
+          result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 1], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 1]]
+        - case: object_recycled
+          start: ""
+          change: |-
+            recycle(o);
+          result: [["inner", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1], ["outer", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: object_renumbered
+          start: ""
+          change: |-
+            #0.wc.moved = renumber(o);
+          result: [["inner", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1], ["outer", 0, "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", "E_INVIND", 1, 1]]
+        - case: programmer_recycled
+          start: ""
+          change: |-
+            recycle(keeper);
+          result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 0], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 0]]
+    steps:
+      - run: |
+          wc = #0.wc = create($nothing);
+          keeper = create($nothing);
+          keeper.wizard = keeper.programmer = 1;
+          base = create($nothing);
+          middle = create(base);
+          other = create($nothing);
+          o = create(middle);
+          for name in ({"trace", "id", "moved"})
+            add_property(wc, name, 0, {player, "rw"});
+          endfor
+          for pair in ({{"keeper", keeper}, {"base", base}, {"middle", middle}, {"other", other}, {"o", o}})
+            add_property(wc, pair[1], pair[2], {player, "r"});
+          endfor
+          add_property(base, "given", "base given", {player, "r"});
+          add_property(other, "given", "other given", {player, "r"});
+          add_property(o, "value", "old value", {player, "r"});
+          report = "#0.wc.trace = {@#0.wc.trace, {verb, valid(this), `this.value ! ANY', `this.given ! ANY', `this:helper() ! ANY', `pass(1) ! ANY', `this:(verb)(1) ! ANY', task_perms() == #0.wc.keeper, typeof(`task_local() ! ANY') == MAP}};";
+          code = ["inner" -> {"suspend();", report}, "outer" -> {"this:inner();", report}, "branch" -> {"fork (0)", report, "endfork"}];
+          for name in ({"inner", "outer", "branch", "helper"})
+            for pair in ({{base, "base "}, {other, "other "}, {o, "old "}})
+              add_verb(pair[1], {keeper, "rxd", name}, {"this", "none", "this"});
+              answer = "return \"" + pair[2] + name + "\";";
+              set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
+            endfor
+          endfor
+          wc.trace = {};
+          fork id (0)
+            #0.wc.o:outer();
+          endfork
+          wc.id = id;
+          suspend(0);
+          while (queued_tasks()[$][7] != "inner")
+            suspend(0);
+          endwhile
+          return wc.trace;
+        expect:
+          value: []
+      - run: |
+          {keeper, base, middle, other, o} = {#0.wc.keeper, #0.wc.base, #0.wc.middle, #0.wc.other, #0.wc.o};
+          {start}
+          try
+            {change}
+          except e (ANY)
+            return e;
+          endtry
+          return "changed";
+        expect:
+          value: "changed"
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: "return resume(#0.wc.id);"
+        expect:
+          value: 0
+      - run: "return #0.wc.trace;"
+        expect:
+          value: "{result}"
+        poll_ms: 5000
+    cleanup:
+      - run: |
+          wc = #0.wc;
+          for o in ({wc.o, wc.moved, wc.middle, wc.base, wc.other, wc.keeper, wc})
+            if (typeof(o) == OBJ && valid(o))
+              recycle(o);
+            endif
+          endfor

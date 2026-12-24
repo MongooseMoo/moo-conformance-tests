@@ -1,0 +1,263 @@
+name: loop_and_waif_edges
+description: >
+  Ranges of integers and objects that reach the largest value, what loop
+  variables hold during and after a loop, what a loop does when its body
+  changes what it runs over, and what reading and writing WAIF properties
+  gives when the property, the class or the permission is missing or has
+  changed. The largest integer is worked out by doubling, so the cases are the
+  same with 32-bit and 64-bit integers. (ToastStunt execute.cc OP_FOR_RANGE,
+  EOP_FOR_LIST_1, EOP_FOR_LIST_2 and EOP_WHILE_ID; waif.cc waif_get_prop,
+  waif_put_prop and update_waif_propdefs.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, length, recycle, set_verb_code, suspend, toint, toobj, valid]
+  features: [fork, maps, waifs]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "le", {}, {player, "rw"});
+teardown:
+  permission: wizard
+  code: |
+    delete_property(#0, "le");
+tests:
+  - name: "loop_and_waif_edge_{case}"
+    permission: wizard
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: integer_range_ends_at_the_largest_integer
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = {};
+            for i in [top - 2..top]
+              x = {@x, top - i};
+            endfor
+            return {x, top - i};
+          result: [[2, 1, 0], 0]
+        - case: integer_range_of_only_the_largest_integer
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = 0;
+            for i in [top..top]
+              x = x + 1;
+            endfor
+            return {x, i == top};
+          result: [1, 1]
+        - case: continue_at_the_largest_integer
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = {};
+            for i in [top - 2..top]
+              if (i == top - 1)
+                continue;
+              endif
+              x = {@x, top - i};
+            endfor
+            return x;
+          result: [2, 0]
+        - case: suspend_at_the_largest_integer
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = {};
+            for i in [top - 1..top]
+              suspend(0);
+              x = {@x, top - i};
+            endfor
+            return x;
+          result: [1, 0]
+        - case: object_range_ends_at_the_largest_object
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = {};
+            for o in [toobj(top - 2)..toobj(top)]
+              x = {@x, top - toint(o)};
+            endfor
+            return {x, top - toint(o)};
+          result: [[2, 1, 0], 0]
+        - case: object_range_of_only_the_largest_object
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = 0;
+            for o in [toobj(top)..toobj(top)]
+              x = x + 1;
+            endfor
+            return {x, typeof(o) == OBJ};
+          result: [1, 1]
+        - case: continue_at_the_largest_object
+          program: |-
+            top = 1;
+            while (top * 2 > top)
+              top = top * 2;
+            endwhile
+            top = top - 1 + top;
+            x = {};
+            for o in [toobj(top - 1)..toobj(top)]
+              if (o == toobj(top - 1))
+                continue;
+              endif
+              x = {@x, top - toint(o)};
+            endfor
+            return x;
+          result: [0]
+        - case: object_range
+          program: |-
+            x = {};
+            for o in [#1..#4]
+              x = {@x, o};
+            endfor
+            return x == {#1, #2, #3, #4};
+          result: 1
+        - case: object_range_of_one
+          program: |-
+            x = {};
+            for o in [#3..#3]
+              x = {@x, o};
+            endfor
+            return x == {#3};
+          result: 1
+        - case: empty_object_range
+          program: |-
+            o = "before";
+            x = 0;
+            for o in [#4..#3]
+              x = x + 1;
+            endfor
+            return {x, o};
+          result: [0, "before"]
+        - case: object_range_from_negative_numbers
+          program: |-
+            x = {};
+            for o in [#-3..#1]
+              x = {@x, toint(o)};
+            endfor
+            return x;
+          result: [-3, -2, -1, 0, 1]
+        - case: suspend_inside_object_range
+          program: |-
+            x = {};
+            for o in [#1..#3]
+              suspend(0);
+              x = {@x, toint(o)};
+            endfor
+            return x;
+          result: [1, 2, 3]
+        - case: object_range_bounds_are_read_once
+          program: |-
+            last = #3;
+            x = {};
+            for o in [#1..last]
+              last = #1;
+              x = {@x, toint(o)};
+            endfor
+            return x;
+          result: [1, 2, 3]
+        - case: assigning_the_object_loop_variable
+          program: |-
+            x = {};
+            for o in [#1..#3]
+              x = {@x, toint(o)};
+              o = #9;
+            endfor
+            return {x, toint(o)};
+          result: [[1, 2, 3], 9]
+        - case: variable_after_a_finished_range
+          program: |-
+            for i in [1..3]
+            endfor
+            return i;
+          result: 3
+        - case: variable_after_an_empty_range
+          program: |-
+            i = "before";
+            for i in [3..1]
+            endfor
+            return i;
+          result: "before"
+        - case: nested_ranges_share_a_variable
+          program: |-
+            x = {};
+            for i in [1..2]
+              for i in [5..6]
+              endfor
+              x = {@x, i};
+            endfor
+            return {x, i};
+          result: [[6, 6], 6]
+        - case: fork_in_a_range_keeps_its_own_variable
+          program: |-
+            #0.le = {};
+            for o in [#1..#3]
+              fork (0)
+                #0.le = {@#0.le, toint(o)};
+              endfork
+            endfor
+            while (length(#0.le) < 3)
+              suspend(0);
+            endwhile
+            return #0.le;
+          result: [1, 2, 3]
+        - case: waif_programmer_writes
+          program: |-
+            class = create($waif);
+            user = create($nothing);
+            user.programmer = 1;
+            add_property(class, ":open", "open default", {player, "rw"});
+            add_property(class, ":shown", "shown default", {player, "r"});
+            add_property(class, ":hidden", "hidden default", {player, ""});
+            w = class:new();
+            add_verb(class, {user, "rxd", "attempt"}, {"this", "none", "this"});
+            set_verb_code(class, "attempt", {"w = args[1];", "return {`w.open = 1 ! ANY', `w.shown = 1 ! ANY', `w.hidden = 1 ! ANY', `w.missing = 1 ! ANY'};"});
+            x = class:attempt(w);
+            result = {@x, w.open, w.shown, w.hidden};
+            if (valid(class))
+              recycle(class);
+            endif
+            recycle(user);
+            return result;
+          result: [1, "E_PERM", "E_PERM", "E_PROPNF", 1, "shown default", "hidden default"]
+        - case: waif_property_deleted_and_added_again_is_clear
+          program: |-
+            class = create($waif);
+            user = create($nothing);
+            user.programmer = 1;
+            add_property(class, ":open", "open default", {player, "rw"});
+            add_property(class, ":shown", "shown default", {player, "r"});
+            add_property(class, ":hidden", "hidden default", {player, ""});
+            w = class:new();
+            w.open = "own";
+            delete_property(class, ":open");
+            add_property(class, ":open", "second default", {player, "rw"});
+            result = {w.open};
+            if (valid(class))
+              recycle(class);
+            endif
+            recycle(user);
+            return result;
+          result: ["second default"]
+    statement: "{program}"
+    expect:
+      value: "{result}"

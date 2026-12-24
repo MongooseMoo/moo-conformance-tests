@@ -1,0 +1,1574 @@
+name: task_schedules
+description: >
+  Small programs of up to six tasks that fork, suspend, resume, kill and list
+  one another, all run by one programmer. Tasks run one at a time, first come,
+  first served: a task that calls suspend(0) or is forked with no delay goes to
+  the end of the waiting list and joins the ready queue before the next task
+  runs; resume() puts a task on the ready queue at once, ahead of those; tasks
+  suspended for good stay in the order they suspended. Task a starts first. A
+  plan lists each task's steps: yield is suspend(0), wait is suspend(), fork
+  names a task and its delay, and list names the tasks queued_tasks() shows, in
+  order. The result is what each task saw, then the tasks still queued at the
+  end. (ToastStunt tasks.cc enqueue_waiting, enqueue_bg_task, do_resume,
+  kill_task and run_ready_tasks.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, kill_task, queued_tasks, recycle, resume, set_verb_code, set_verb_info, suspend]
+  features: [fork, maps]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "ts", create($nothing), {player, "rw"});
+    add_property(#0.ts, "plan", 0, {player, "rw"});
+    add_property(#0.ts, "ids", 0, {player, "rw"});
+    add_property(#0.ts, "trace", 0, {player, "rw"});
+    add_property(#0.ts, "user", create($nothing), {player, "rw"});
+    #0.ts.user.programmer = 1;
+    add_verb(#0.ts, {#0.ts.user, "rxd", "log"}, {"this", "none", "this"});
+    set_verb_code(#0.ts, "log", {"this.trace = {@this.trace, args};"});
+    add_verb(#0.ts, {#0.ts.user, "rxd", "listing"}, {"this", "none", "this"});
+    set_verb_code(#0.ts, "listing", {"names = {};", "for row in (queued_tasks())", "for id, name in (this.ids)", "if (id == row[1])", "names = {@names, name};", "endif", "endfor", "endfor", "return names;"});
+    add_verb(#0.ts, {#0.ts.user, "rxd", "task"}, {"this", "none", "this"});
+    set_verb_code(#0.ts, "task", {"me = args[1];", "this:log(me, \"starts\");", "for step in (this.plan[me])", "{what, ?who = 0, ?delay = 0} = step;", "if (what == \"yield\")", "value = suspend(0);", "this:log(me, value || \"goes on\");", "elseif (what == \"wait\")", "this:log(me, suspend());", "elseif (what == \"fork\")", "fork id (delay)", "this:task(who);", "endfork", "this.ids[who] = id;", "elseif (what == \"list\")", "this:log(me, \"sees\", this:listing());", "elseif (what == \"kill\")", "this:log(me, \"kill\", who, `kill_task(this.ids[who]) ! ANY');", "else", "this:log(me, \"resume\", who, `resume(this.ids[who], me) ! ANY');", "endif", "endfor", "this:log(me, \"ends\");"});
+    add_verb(#0.ts, {#0.ts.user, "rxd", "start"}, {"this", "none", "this"});
+    set_verb_code(#0.ts, "start", {"fork id (0)", "this:task(\"a\");", "endfork", "this.ids[\"a\"] = id;"});
+    add_verb(#0.ts, {#0.ts.user, "rxd", "clear"}, {"this", "none", "this"});
+    set_verb_code(#0.ts, "clear", {"for row in (queued_tasks())", "kill_task(row[1]);", "endfor"});
+teardown:
+  permission: wizard
+  code: |
+    recycle(#0.ts.user);
+    recycle(#0.ts);
+    delete_property(#0, "ts");
+tests:
+  - name: "task_schedule_{case}"
+    permission: wizard
+    table:
+      columns: [case, plan, result]
+      rows:
+        - case: 2
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"resume", "d"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"yield"}, {"resume", "e"}},
+              "b" -> {{"resume", "e"}},
+              "c" -> {{"kill", "a"}, {"fork", "e", 0}, {"fork", "f", 0}, {"resume", "a"}, {"list"}, {"kill", "c"}},
+              "d" -> {{"resume", "c"}, {"kill", "e"}, {"resume", "c"}, {"resume", "c"}},
+              "e" -> {{"resume", "b"}, {"wait"}},
+              "f" -> {{"resume", "f"}, {"resume", "a"}, {"resume", "f"}, {"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "kill", "a", 0], ["c", "resume", "a", "E_INVARG"], ["c", "sees", ["d", "e", "f"]], ["d", "starts"], ["d", "resume", "c", "E_INVARG"], ["d", "kill", "e", 0], ["d", "resume", "c", "E_INVARG"], ["d", "resume", "c", "E_INVARG"], ["d", "ends"], ["f", "starts"], ["f", "resume", "f", "E_INVARG"], ["f", "resume", "a", "E_INVARG"], ["f", "resume", "f", "E_INVARG"], ["f", "resume", "b", "E_INVARG"], ["f", "ends"]], []]
+        - case: 3
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"resume", "b"}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "f", 0}, {"yield"}, {"yield"}, {"yield"}, {"resume", "c"}},
+              "c" -> {{"kill", "f"}, {"fork", "d", 0}, {"resume", "b"}, {"yield"}, {"resume", "d"}},
+              "d" -> {{"fork", "e", 0}, {"kill", "b"}, {"resume", "a"}, {"resume", "e"}, {"resume", "f"}},
+              "e" -> {{"resume", "d"}},
+              "f" -> {{"yield"}, {"kill", "f"}, {"kill", "f"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["c", "kill", "f", 0], ["c", "resume", "b", 0], ["b", "c"], ["d", "starts"], ["d", "kill", "b", 0], ["d", "resume", "a", 0], ["d", "resume", "e", "E_INVARG"], ["d", "resume", "f", "E_INVARG"], ["d", "ends"], ["c", "goes on"], ["c", "resume", "d", "E_INVARG"], ["c", "ends"], ["a", "d"], ["a", "resume", "b", "E_INVARG"], ["e", "starts"], ["e", "resume", "d", "E_INVARG"], ["e", "ends"], ["a", "goes on"], ["a", "ends"]], []]
+        - case: 4
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"resume", "c"}, {"wait"}},
+              "b" -> {{"list"}, {"resume", "c"}, {"resume", "d"}, {"wait"}, {"fork", "c", 2000}},
+              "c" -> {{"kill", "a"}, {"resume", "d"}, {"yield"}},
+              "d" -> {{"kill", "c"}, {"yield"}, {"fork", "e", 0}, {"resume", "e"}, {"yield"}},
+              "e" -> {{"resume", "b"}, {"resume", "b"}, {"kill", "d"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "sees", ["d", "a"]], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "d", "E_INVARG"], ["d", "starts"], ["d", "kill", "c", "E_INVARG"], ["d", "goes on"], ["d", "resume", "e", "E_INVARG"], ["e", "starts"], ["e", "resume", "b", 0], ["e", "resume", "b", 0], ["e", "kill", "d", 0], ["b", "e"], ["b", "ends"]], ["c", "a"]]
+        - case: 5
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"yield"}, {"fork", "f", 0}, {"wait"}, {"list"}},
+              "b" -> {{"fork", "c", 1000}, {"fork", "d", 0}, {"yield"}, {"fork", "e", 0}, {"resume", "a"}},
+              "c" -> {{"kill", "d"}, {"resume", "e"}, {"yield"}, {"resume", "f"}},
+              "d" -> {{"kill", "a"}, {"resume", "c"}, {"kill", "d"}},
+              "e" -> {{"resume", "f"}, {"list"}, {"wait"}},
+              "f" -> {{"kill", "d"}, {"yield"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["b", "starts"], ["a", "goes on"], ["d", "starts"], ["d", "kill", "a", 0], ["d", "resume", "c", "E_INVARG"], ["b", "goes on"], ["b", "resume", "a", "E_INVARG"], ["b", "ends"], ["f", "starts"], ["f", "kill", "d", "E_INVARG"], ["e", "starts"], ["e", "resume", "f", 0], ["e", "sees", ["f", "c"]], ["f", "e"]], ["c", "e", "f"]]
+        - case: 6
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"yield"}, {"fork", "f", 0}, {"yield"}, {"resume", "f"}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "e", 0}, {"resume", "b"}, {"yield"}, {"kill", "d"}},
+              "c" -> {{"resume", "c"}, {"wait"}},
+              "d" -> {{"wait"}},
+              "e" -> {{"kill", "a"}, {"resume", "c"}, {"yield"}, {"wait"}},
+              "f" -> {{"list"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["d", "starts"], ["a", "goes on"], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["e", "starts"], ["e", "kill", "a", 0], ["e", "resume", "c", 0], ["b", "goes on"], ["b", "kill", "d", 0], ["b", "ends"], ["f", "starts"], ["f", "sees", ["c", "e"]], ["f", "resume", "c", 0], ["f", "ends"], ["c", "f"], ["c", "ends"], ["e", "goes on"]], ["e"]]
+        - case: 7
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"yield"}, {"kill", "d"}, {"resume", "f"}, {"fork", "e", 0}, {"wait"}},
+              "b" -> {{"list"}, {"fork", "f", 2000}},
+              "c" -> {{"kill", "d"}, {"fork", "d", 0}, {"kill", "d"}, {"wait"}},
+              "d" -> {{"kill", "f"}, {"resume", "f"}},
+              "e" -> {{"kill", "d"}, {"resume", "c"}, {"list"}, {"resume", "d"}},
+              "f" -> {{"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["c", "a"]], ["b", "ends"], ["c", "starts"], ["c", "kill", "d", "E_INVARG"], ["c", "kill", "d", 0], ["a", "goes on"], ["a", "kill", "d", "E_INVARG"], ["a", "resume", "f", "E_INVARG"], ["e", "starts"], ["e", "kill", "d", "E_INVARG"], ["e", "resume", "c", 0], ["e", "sees", ["c", "f", "a"]], ["e", "resume", "d", "E_INVARG"], ["e", "ends"], ["c", "e"], ["c", "ends"]], ["f", "a"]]
+        - case: 8
+          plan: |-
+            [
+              "a" -> {{"kill", "c"}, {"fork", "b", 0}, {"fork", "c", 0}, {"yield"}, {"fork", "e", 1000}, {"fork", "f", 0}},
+              "b" -> {{"resume", "f"}, {"fork", "d", 0}, {"resume", "f"}, {"resume", "a"}},
+              "c" -> {{"resume", "a"}, {"resume", "e"}, {"kill", "b"}, {"yield"}},
+              "d" -> {{"list"}, {"kill", "e"}, {"list"}},
+              "e" -> {{"yield"}, {"yield"}, {"wait"}, {"kill", "b"}},
+              "f" -> {{"kill", "f"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "a", 0], ["b", "ends"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "resume", "e", "E_INVARG"], ["c", "kill", "b", "E_INVARG"], ["a", "c"], ["a", "ends"], ["d", "starts"], ["d", "sees", ["c", "f", "e"]], ["d", "kill", "e", 0], ["d", "sees", ["c", "f"]], ["d", "ends"], ["c", "goes on"], ["c", "ends"], ["f", "starts"]], []]
+        - case: 9
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"kill", "f"}, {"kill", "d"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 2000}, {"list"}, {"resume", "e"}, {"resume", "a"}, {"fork", "f", 2000}, {"resume", "c"}},
+              "c" -> {{"list"}},
+              "d" -> {{"kill", "e"}, {"yield"}, {"kill", "a"}, {"kill", "e"}},
+              "e" -> {{"list"}},
+              "f" -> {{"yield"}, {"yield"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "f", "E_INVARG"], ["a", "kill", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", ["c", "d", "e"]], ["b", "resume", "e", "E_INVARG"], ["b", "resume", "a", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "sees", ["d", "e", "f"]], ["c", "ends"], ["d", "starts"], ["d", "kill", "e", 0], ["d", "goes on"], ["d", "kill", "a", "E_INVARG"], ["d", "kill", "e", "E_INVARG"], ["d", "ends"]], ["f"]]
+        - case: 10
+          plan: |-
+            [
+              "a" -> {{"resume", "c"}, {"fork", "b", 0}, {"resume", "f"}, {"fork", "d", 0}, {"wait"}, {"kill", "a"}},
+              "b" -> {{"fork", "c", 0}, {"list"}, {"fork", "e", 0}, {"kill", "f"}, {"fork", "f", 2000}},
+              "c" -> {{"yield"}},
+              "d" -> {{"resume", "f"}, {"resume", "c"}, {"kill", "f"}, {"wait"}},
+              "e" -> {{"yield"}, {"list"}, {"list"}, {"resume", "e"}},
+              "f" -> {{"yield"}, {"resume", "f"}, {"wait"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "c", "E_INVARG"], ["a", "resume", "f", "E_INVARG"], ["b", "starts"], ["b", "sees", ["d", "c", "a"]], ["b", "kill", "f", "E_INVARG"], ["b", "ends"], ["d", "starts"], ["d", "resume", "f", "E_INVARG"], ["d", "resume", "c", "E_INVARG"], ["d", "kill", "f", 0], ["c", "starts"], ["e", "starts"], ["c", "goes on"], ["c", "ends"], ["e", "goes on"], ["e", "sees", ["a", "d"]], ["e", "sees", ["a", "d"]], ["e", "resume", "e", "E_INVARG"], ["e", "ends"]], ["a", "d"]]
+        - case: 11
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"resume", "a"}, {"fork", "d", 0}, {"kill", "a"}, {"resume", "c"}},
+              "b" -> {{"resume", "a"}, {"yield"}, {"resume", "d"}, {"fork", "c", 0}, {"resume", "e"}},
+              "c" -> {{"resume", "d"}, {"yield"}, {"kill", "e"}},
+              "d" -> {{"fork", "e", 0}, {"resume", "c"}, {"list"}, {"yield"}},
+              "e" -> {{"wait"}, {"resume", "a"}, {"kill", "d"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "a", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", "E_INVARG"], ["d", "starts"], ["d", "resume", "c", "E_INVARG"], ["d", "sees", ["b", "e"]], ["b", "goes on"], ["b", "resume", "d", 0], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["e", "starts"], ["d", "b"], ["d", "ends"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["c", "goes on"], ["c", "kill", "e", 0], ["c", "ends"]], []]
+        - case: 12
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "c", 0}, {"fork", "d", 0}, {"kill", "b"}, {"wait"}, {"yield"}},
+              "b" -> {{"wait"}, {"yield"}, {"resume", "d"}},
+              "c" -> {{"fork", "e", 0}, {"resume", "e"}, {"resume", "a"}, {"fork", "f", 0}, {"kill", "b"}, {"yield"}},
+              "d" -> {{"yield"}, {"kill", "a"}, {"resume", "d"}, {"list"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"resume", "d"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "b", 0], ["c", "starts"], ["c", "resume", "e", "E_INVARG"], ["c", "resume", "a", 0], ["c", "kill", "b", "E_INVARG"], ["d", "starts"], ["a", "c"], ["e", "starts"], ["f", "starts"], ["f", "resume", "d", 0], ["c", "goes on"], ["c", "ends"], ["d", "f"], ["d", "kill", "a", 0], ["d", "resume", "d", "E_INVARG"], ["d", "sees", ["e", "f"]], ["d", "ends"], ["e", "goes on"], ["e", "ends"], ["f", "goes on"], ["f", "ends"]], []]
+        - case: 14
+          plan: |-
+            [
+              "a" -> {{"kill", "e"}, {"fork", "b", 0}, {"resume", "b"}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"yield"}},
+              "b" -> {{"wait"}, {"yield"}, {"kill", "f"}, {"kill", "b"}},
+              "c" -> {{"yield"}, {"list"}, {"resume", "c"}},
+              "d" -> {{"fork", "f", 1000}, {"kill", "f"}, {"resume", "c"}},
+              "e" -> {{"resume", "f"}, {"resume", "a"}, {"list"}},
+              "f" -> {{"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", "E_INVARG"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["d", "starts"], ["d", "kill", "f", 0], ["d", "resume", "c", 0], ["d", "ends"], ["e", "starts"], ["e", "resume", "f", "E_INVARG"], ["e", "resume", "a", 0], ["e", "sees", ["a", "c", "b"]], ["e", "ends"], ["a", "e"], ["a", "ends"], ["c", "d"], ["c", "sees", ["b"]], ["c", "resume", "c", "E_INVARG"], ["c", "ends"]], ["b"]]
+        - case: 15
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "f", 0}, {"yield"}},
+              "c" -> {{"fork", "d", 0}, {"resume", "e"}, {"fork", "e", 2000}, {"wait"}, {"list"}},
+              "d" -> {{"resume", "e"}, {"resume", "b"}, {"wait"}},
+              "e" -> {{"kill", "b"}, {"resume", "f"}},
+              "f" -> {{"list"}, {"yield"}, {"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["c", "starts"], ["c", "resume", "e", "E_INVARG"], ["f", "starts"], ["f", "sees", ["b", "d", "e", "a", "c"]], ["b", "goes on"], ["b", "ends"], ["d", "starts"], ["d", "resume", "e", "E_INVARG"], ["d", "resume", "b", "E_INVARG"], ["f", "goes on"], ["f", "resume", "e", "E_INVARG"], ["f", "ends"]], ["e", "a", "c", "d"]]
+        - case: 16
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"kill", "b"}, {"list"}},
+              "b" -> {{"list"}},
+              "c" -> {{"resume", "d"}, {"wait"}, {"kill", "a"}},
+              "d" -> {{"resume", "e"}, {"resume", "a"}, {"resume", "c"}, {"resume", "d"}},
+              "e" -> {{"resume", "d"}, {"list"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "kill", "b", 0], ["a", "sees", ["c", "d", "e"]], ["a", "ends"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["d", "starts"], ["d", "resume", "e", "E_INVARG"], ["d", "resume", "a", "E_INVARG"], ["d", "resume", "c", 0], ["d", "resume", "d", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "resume", "d", "E_INVARG"], ["e", "sees", ["c"]], ["c", "d"], ["c", "kill", "a", "E_INVARG"], ["c", "ends"]], ["e"]]
+        - case: 17
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"yield"}},
+              "b" -> {{"kill", "e"}, {"fork", "c", 0}, {"yield"}, {"fork", "d", 0}, {"yield"}, {"yield"}},
+              "c" -> {{"resume", "d"}, {"fork", "e", 0}, {"wait"}, {"wait"}, {"wait"}},
+              "d" -> {{"yield"}, {"kill", "b"}, {"kill", "e"}, {"resume", "f"}},
+              "e" -> {{"kill", "a"}, {"list"}, {"fork", "f", 0}},
+              "f" -> {{"list"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "e", "E_INVARG"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["b", "goes on"], ["e", "starts"], ["e", "kill", "a", 0], ["e", "sees", ["d", "b", "c"]], ["e", "ends"], ["d", "starts"], ["b", "goes on"], ["f", "starts"], ["f", "sees", ["d", "b", "c"]], ["d", "goes on"], ["d", "kill", "b", 0], ["d", "kill", "e", "E_INVARG"], ["d", "resume", "f", 0], ["d", "ends"], ["f", "d"], ["f", "ends"]], ["c"]]
+        - case: 20
+          plan: |-
+            [
+              "a" -> {{"resume", "b"}, {"resume", "d"}, {"fork", "b", 0}, {"fork", "d", 0}, {"resume", "d"}, {"fork", "e", 0}},
+              "b" -> {{"fork", "c", 0}, {"list"}, {"fork", "f", 2000}, {"list"}, {"yield"}},
+              "c" -> {{"resume", "a"}, {"kill", "d"}, {"resume", "f"}, {"list"}},
+              "d" -> {{"kill", "f"}, {"yield"}, {"list"}, {"resume", "b"}},
+              "e" -> {{"wait"}},
+              "f" -> {{"kill", "a"}, {"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["a", "resume", "d", "E_INVARG"], ["a", "resume", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", ["d", "e", "c"]], ["b", "sees", ["d", "e", "c", "f"]], ["d", "starts"], ["d", "kill", "f", 0], ["e", "starts"], ["c", "starts"], ["c", "resume", "a", "E_INVARG"], ["c", "kill", "d", 0], ["c", "resume", "f", "E_INVARG"], ["c", "sees", ["b", "e"]], ["c", "ends"], ["b", "goes on"], ["b", "ends"]], ["e"]]
+        - case: 22
+          plan: |-
+            [
+              "a" -> {{"resume", "e"}, {"fork", "b", 0}, {"resume", "c"}, {"fork", "d", 0}, {"wait"}, {"list"}, {"fork", "e", 0}},
+              "b" -> {{"kill", "d"}, {"fork", "c", 0}, {"resume", "a"}, {"fork", "f", 2000}, {"list"}},
+              "c" -> {{"kill", "e"}, {"resume", "a"}, {"resume", "e"}, {"list"}},
+              "d" -> {{"yield"}, {"kill", "e"}, {"yield"}},
+              "e" -> {{"resume", "b"}},
+              "f" -> {{"wait"}, {"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "e", "E_INVARG"], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "kill", "d", 0], ["b", "resume", "a", 0], ["b", "sees", ["a", "c", "f"]], ["b", "ends"], ["a", "b"], ["a", "sees", ["c", "f"]], ["a", "ends"], ["c", "starts"], ["c", "kill", "e", 0], ["c", "resume", "a", "E_INVARG"], ["c", "resume", "e", "E_INVARG"], ["c", "sees", ["f"]], ["c", "ends"]], ["f"]]
+        - case: 24
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "d", 0}, {"resume", "f"}, {"fork", "e", 0}, {"kill", "b"}, {"kill", "b"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "a"}, {"list"}, {"yield"}, {"yield"}},
+              "c" -> {{"yield"}, {"wait"}},
+              "d" -> {{"fork", "f", 0}, {"resume", "d"}, {"resume", "e"}, {"list"}},
+              "e" -> {{"list"}, {"yield"}, {"resume", "d"}, {"kill", "a"}},
+              "f" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["a", "kill", "b", 0], ["a", "kill", "b", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["d", "resume", "d", "E_INVARG"], ["d", "resume", "e", "E_INVARG"], ["d", "sees", ["e", "f"]], ["d", "ends"], ["e", "starts"], ["e", "sees", ["f"]], ["f", "starts"], ["f", "sees", ["e"]], ["f", "ends"], ["e", "goes on"], ["e", "resume", "d", "E_INVARG"], ["e", "kill", "a", "E_INVARG"], ["e", "ends"]], []]
+        - case: 25
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"fork", "e", 0}, {"list"}, {"kill", "e"}, {"list"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"fork", "f", 0}, {"yield"}, {"yield"}, {"kill", "d"}, {"resume", "a"}},
+              "c" -> {{"kill", "a"}, {"resume", "d"}, {"yield"}, {"kill", "c"}},
+              "d" -> {{"list"}},
+              "e" -> {{"wait"}, {"list"}},
+              "f" -> {{"wait"}, {"list"}, {"resume", "b"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["a", "goes on"], ["a", "sees", ["c", "d", "f", "b", "e"]], ["a", "kill", "e", 0], ["a", "sees", ["c", "d", "f", "b"]], ["a", "ends"], ["c", "starts"], ["c", "kill", "a", "E_INVARG"], ["c", "resume", "d", "E_INVARG"], ["d", "starts"], ["d", "sees", ["f", "b", "c"]], ["d", "ends"], ["f", "starts"], ["b", "goes on"], ["c", "goes on"], ["b", "goes on"], ["b", "kill", "d", "E_INVARG"], ["b", "resume", "a", "E_INVARG"], ["b", "ends"]], ["f"]]
+        - case: 26
+          plan: |-
+            [
+              "a" -> {{"resume", "c"}, {"fork", "b", 0}, {"fork", "c", 0}, {"wait"}, {"resume", "a"}},
+              "b" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"resume", "e"}, {"yield"}},
+              "c" -> {{"list"}, {"kill", "e"}, {"resume", "f"}, {"fork", "f", 0}, {"resume", "a"}},
+              "d" -> {{"resume", "b"}},
+              "e" -> {{"kill", "a"}, {"list"}},
+              "f" -> {{"yield"}, {"resume", "d"}, {"wait"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["c", "starts"], ["c", "sees", ["d", "e", "b", "a"]], ["c", "kill", "e", 0], ["c", "resume", "f", "E_INVARG"], ["c", "resume", "a", 0], ["c", "ends"], ["d", "starts"], ["d", "resume", "b", 0], ["d", "ends"], ["b", "d"], ["b", "ends"], ["a", "c"], ["a", "resume", "a", "E_INVARG"], ["a", "ends"], ["f", "starts"], ["f", "goes on"], ["f", "resume", "d", "E_INVARG"]], ["f"]]
+        - case: 27
+          plan: |-
+            [
+              "a" -> {{"kill", "c"}, {"fork", "b", 0}, {"wait"}, {"fork", "d", 0}, {"resume", "a"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "d"}, {"fork", "e", 0}, {"resume", "d"}, {"kill", "b"}, {"fork", "f", 2000}, {"yield"}},
+              "c" -> {{"kill", "d"}, {"yield"}, {"wait"}, {"resume", "e"}},
+              "d" -> {{"yield"}, {"resume", "d"}},
+              "e" -> {{"list"}, {"kill", "a"}},
+              "f" -> {{"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "resume", "d", "E_INVARG"], ["c", "starts"], ["c", "kill", "d", "E_INVARG"], ["e", "starts"], ["e", "sees", ["c", "a"]], ["e", "kill", "a", 0], ["e", "ends"], ["c", "goes on"]], ["c"]]
+        - case: 28
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "e", 0}, {"resume", "f"}, {"fork", "f", 0}, {"wait"}},
+              "b" -> {{"resume", "e"}, {"fork", "d", 0}, {"kill", "d"}, {"resume", "f"}, {"resume", "a"}},
+              "c" -> {{"list"}, {"resume", "a"}},
+              "d" -> {{"kill", "e"}, {"kill", "e"}, {"yield"}, {"list"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"resume", "c"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "kill", "d", 0], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "a", 0], ["b", "ends"], ["c", "starts"], ["c", "sees", ["e", "f", "a"]], ["c", "resume", "a", 0], ["c", "ends"], ["e", "starts"], ["f", "starts"], ["f", "resume", "c", "E_INVARG"], ["a", "c"], ["a", "ends"], ["e", "goes on"], ["e", "ends"]], ["f"]]
+        - case: 30
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"wait"}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"yield"}},
+              "c" -> {{"fork", "e", 0}, {"fork", "f", 0}, {"resume", "d"}, {"resume", "f"}, {"yield"}, {"list"}},
+              "d" -> {{"yield"}},
+              "e" -> {{"wait"}, {"kill", "c"}, {"kill", "c"}, {"list"}},
+              "f" -> {{"resume", "e"}, {"kill", "f"}, {"yield"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["c", "resume", "f", "E_INVARG"], ["d", "starts"], ["b", "goes on"], ["b", "ends"], ["e", "starts"], ["f", "starts"], ["f", "resume", "e", 0], ["c", "goes on"], ["c", "sees", ["d", "e", "a"]], ["c", "ends"], ["d", "goes on"], ["d", "ends"], ["e", "f"], ["e", "kill", "c", "E_INVARG"], ["e", "kill", "c", "E_INVARG"], ["e", "sees", ["a"]], ["e", "ends"]], ["a"]]
+        - case: 33
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "f"}, {"resume", "d"}, {"fork", "e", 2000}, {"list"}, {"fork", "f", 0}},
+              "c" -> {{"list"}, {"yield"}},
+              "d" -> {{"resume", "f"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"yield"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "d", "E_INVARG"], ["b", "sees", ["a", "c", "d", "e"]], ["b", "ends"], ["a", "goes on"], ["a", "ends"], ["c", "starts"], ["c", "sees", ["d", "f", "e"]], ["d", "starts"], ["d", "resume", "f", "E_INVARG"], ["d", "ends"], ["f", "starts"], ["c", "goes on"], ["c", "ends"], ["f", "goes on"], ["f", "resume", "d", "E_INVARG"], ["f", "ends"]], ["e"]]
+        - case: 35
+          plan: |-
+            [
+              "a" -> {{"list"}, {"kill", "b"}, {"yield"}, {"fork", "b", 0}, {"fork", "e", 0}, {"fork", "f", 1000}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"yield"}, {"resume", "a"}, {"wait"}},
+              "c" -> {{"list"}},
+              "d" -> {{"kill", "e"}, {"kill", "a"}, {"wait"}},
+              "e" -> {{"yield"}, {"kill", "a"}},
+              "f" -> {{"yield"}, {"kill", "a"}, {"resume", "f"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["a", "kill", "b", "E_INVARG"], ["a", "goes on"], ["a", "ends"], ["b", "starts"], ["e", "starts"], ["c", "starts"], ["c", "sees", ["d", "e", "f", "b"]], ["c", "ends"], ["d", "starts"], ["d", "kill", "e", 0], ["d", "kill", "a", "E_INVARG"]], ["f", "b", "d"]]
+        - case: 38
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "e"}, {"fork", "c", 0}, {"resume", "b"}, {"kill", "d"}, {"wait"}},
+              "b" -> {{"yield"}, {"wait"}},
+              "c" -> {{"fork", "d", 0}, {"list"}, {"kill", "d"}, {"fork", "e", 0}, {"kill", "d"}, {"kill", "b"}},
+              "d" -> {{"list"}, {"yield"}},
+              "e" -> {{"list"}, {"fork", "f", 0}},
+              "f" -> {{"wait"}, {"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "e", "E_INVARG"], ["a", "resume", "b", "E_INVARG"], ["a", "kill", "d", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["c", "sees", ["b", "d", "a"]], ["c", "kill", "d", 0], ["c", "kill", "d", "E_INVARG"], ["c", "kill", "b", 0], ["c", "ends"], ["e", "starts"], ["e", "sees", ["a"]], ["e", "ends"], ["f", "starts"]], ["a", "f"]]
+        - case: 39
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"wait"}},
+              "b" -> {{"fork", "f", 0}, {"wait"}, {"yield"}},
+              "c" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"yield"}},
+              "d" -> {{"wait"}},
+              "e" -> {{"resume", "f"}, {"wait"}},
+              "f" -> {{"kill", "f"}, {"resume", "a"}, {"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["f", "starts"], ["d", "starts"], ["e", "starts"], ["e", "resume", "f", "E_INVARG"], ["c", "goes on"], ["c", "ends"]], ["a", "b", "d", "e"]]
+        - case: 40
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 1000}, {"fork", "e", 0}, {"yield"}, {"fork", "f", 2000}},
+              "b" -> {{"fork", "d", 0}, {"wait"}},
+              "c" -> {{"resume", "c"}},
+              "d" -> {{"kill", "c"}, {"list"}, {"wait"}, {"wait"}},
+              "e" -> {{"list"}, {"resume", "d"}, {"yield"}, {"resume", "d"}},
+              "f" -> {{"resume", "a"}, {"list"}, {"kill", "c"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["e", "starts"], ["e", "sees", ["a", "d", "c", "b"]], ["e", "resume", "d", "E_INVARG"], ["a", "goes on"], ["a", "ends"], ["d", "starts"], ["d", "kill", "c", 0], ["d", "sees", ["e", "f", "b"]], ["e", "goes on"], ["e", "resume", "d", 0], ["e", "ends"], ["d", "e"]], ["f", "b", "d"]]
+        - case: 41
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"list"}, {"fork", "e", 0}, {"yield"}, {"resume", "e"}},
+              "b" -> {{"list"}, {"fork", "d", 0}, {"list"}, {"kill", "b"}},
+              "c" -> {{"resume", "a"}},
+              "d" -> {{"list"}, {"kill", "e"}, {"wait"}},
+              "e" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "c"]], ["b", "starts"], ["b", "sees", ["c", "e", "a"]], ["b", "sees", ["c", "e", "a", "d"]], ["c", "starts"], ["c", "resume", "a", 0], ["c", "ends"], ["e", "starts"], ["a", "c"], ["a", "resume", "e", 0], ["a", "ends"], ["d", "starts"], ["d", "sees", ["e"]], ["d", "kill", "e", 0]], ["d"]]
+        - case: 42
+          plan: |-
+            [
+              "a" -> {{"list"}, {"kill", "d"}, {"fork", "b", 0}, {"fork", "c", 2000}, {"fork", "d", 0}, {"resume", "c"}, {"wait"}},
+              "b" -> {{"fork", "e", 0}, {"kill", "f"}, {"resume", "a"}, {"resume", "c"}, {"fork", "f", 0}},
+              "c" -> {{"kill", "d"}},
+              "d" -> {{"resume", "d"}, {"list"}, {"kill", "f"}},
+              "e" -> {{"resume", "b"}, {"kill", "e"}, {"resume", "d"}},
+              "f" -> {{"yield"}, {"resume", "a"}, {"yield"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["a", "kill", "d", "E_INVARG"], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "kill", "f", "E_INVARG"], ["b", "resume", "a", 0], ["b", "resume", "c", "E_INVARG"], ["b", "ends"], ["d", "starts"], ["d", "resume", "d", "E_INVARG"], ["d", "sees", ["a", "e", "f", "c"]], ["d", "kill", "f", 0], ["d", "ends"], ["a", "b"], ["a", "ends"], ["e", "starts"], ["e", "resume", "b", "E_INVARG"]], ["c"]]
+        - case: 43
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"list"}, {"yield"}, {"fork", "c", 0}, {"resume", "d"}},
+              "b" -> {{"fork", "d", 0}, {"resume", "a"}, {"resume", "e"}, {"resume", "a"}, {"wait"}},
+              "c" -> {{"wait"}, {"fork", "f", 0}, {"kill", "d"}},
+              "d" -> {{"fork", "e", 0}, {"resume", "a"}, {"list"}},
+              "e" -> {{"resume", "f"}, {"yield"}, {"wait"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["a", "sees", ["b"]], ["b", "starts"], ["b", "resume", "a", 0], ["b", "resume", "e", "E_INVARG"], ["b", "resume", "a", 0], ["a", "b"], ["a", "resume", "d", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["d", "resume", "a", "E_INVARG"], ["d", "sees", ["c", "e", "b"]], ["d", "ends"], ["c", "starts"], ["e", "starts"], ["e", "resume", "f", "E_INVARG"], ["e", "goes on"]], ["b", "c", "e"]]
+        - case: 45
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "f", 0}, {"wait"}, {"resume", "e"}},
+              "b" -> {{"list"}, {"fork", "c", 0}, {"fork", "d", 0}, {"resume", "a"}},
+              "c" -> {{"resume", "d"}},
+              "d" -> {{"kill", "e"}, {"fork", "e", 0}, {"kill", "b"}, {"resume", "c"}, {"resume", "d"}},
+              "e" -> {{"kill", "b"}, {"wait"}},
+              "f" -> {{"resume", "b"}, {"kill", "c"}, {"kill", "a"}, {"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["f", "a"]], ["b", "resume", "a", 0], ["b", "ends"], ["f", "starts"], ["f", "resume", "b", "E_INVARG"], ["f", "kill", "c", 0], ["f", "kill", "a", 0], ["f", "resume", "b", "E_INVARG"], ["f", "ends"], ["d", "starts"], ["d", "kill", "e", "E_INVARG"], ["d", "kill", "b", "E_INVARG"], ["d", "resume", "c", "E_INVARG"], ["d", "resume", "d", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "kill", "b", "E_INVARG"]], ["e"]]
+        - case: 46
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"wait"}, {"resume", "a"}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"yield"}, {"resume", "f"}, {"fork", "f", 0}},
+              "c" -> {{"wait"}, {"fork", "e", 2000}, {"list"}},
+              "d" -> {{"yield"}, {"list"}, {"resume", "a"}, {"list"}},
+              "e" -> {{"resume", "e"}, {"kill", "d"}},
+              "f" -> {{"list"}, {"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["d", "starts"], ["c", "starts"], ["b", "goes on"], ["b", "resume", "f", "E_INVARG"], ["b", "ends"], ["d", "goes on"], ["d", "sees", ["f", "a", "c"]], ["d", "resume", "a", 0], ["d", "sees", ["f", "a", "c"]], ["d", "ends"], ["f", "starts"], ["f", "sees", ["a", "c"]], ["f", "resume", "e", "E_INVARG"], ["f", "ends"], ["a", "d"], ["a", "resume", "a", "E_INVARG"]], ["c", "a"]]
+        - case: 47
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "b"}, {"fork", "c", 0}, {"fork", "e", 0}, {"list"}, {"yield"}},
+              "b" -> {{"resume", "e"}, {"yield"}, {"fork", "d", 0}, {"resume", "c"}, {"list"}},
+              "c" -> {{"kill", "a"}, {"list"}, {"yield"}},
+              "d" -> {{"resume", "a"}, {"yield"}},
+              "e" -> {{"resume", "d"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["a", "sees", ["b", "c", "e"]], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["c", "starts"], ["c", "kill", "a", 0], ["c", "sees", ["e", "b"]], ["e", "starts"], ["e", "resume", "d", "E_INVARG"], ["b", "goes on"], ["b", "resume", "c", 0], ["b", "sees", ["c", "e", "d"]], ["b", "ends"], ["c", "b"], ["c", "ends"], ["e", "goes on"], ["e", "ends"], ["d", "starts"], ["d", "resume", "a", "E_INVARG"], ["d", "goes on"], ["d", "ends"]], []]
+        - case: 48
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"list"}, {"resume", "b"}, {"fork", "e", 0}, {"wait"}, {"resume", "b"}, {"fork", "f", 0}},
+              "b" -> {{"resume", "a"}, {"resume", "f"}, {"fork", "c", 0}, {"resume", "e"}, {"list"}},
+              "c" -> {{"wait"}, {"resume", "d"}, {"wait"}},
+              "d" -> {{"kill", "b"}, {"list"}, {"kill", "a"}, {"yield"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"resume", "c"}, {"resume", "b"}, {"resume", "f"}, {"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "d"]], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", 0], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "e", "E_INVARG"], ["b", "sees", ["d", "e", "a", "c"]], ["b", "ends"], ["d", "starts"], ["d", "kill", "b", "E_INVARG"], ["d", "sees", ["e", "a", "c"]], ["d", "kill", "a", 0], ["e", "starts"], ["c", "starts"], ["d", "goes on"], ["d", "ends"], ["e", "goes on"], ["e", "ends"]], ["c"]]
+        - case: 50
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"resume", "b"}, {"yield"}, {"kill", "f"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"fork", "f", 1000}, {"resume", "d"}, {"resume", "d"}, {"resume", "f"}, {"resume", "c"}},
+              "c" -> {{"wait"}, {"yield"}, {"wait"}, {"kill", "c"}},
+              "d" -> {{"list"}, {"yield"}, {"fork", "e", 0}, {"kill", "b"}},
+              "e" -> {{"resume", "a"}},
+              "f" -> {{"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "resume", "d", "E_INVARG"], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["d", "starts"], ["d", "sees", ["f", "a", "c"]], ["d", "goes on"], ["d", "kill", "b", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "resume", "a", 0], ["e", "ends"], ["a", "e"], ["a", "resume", "b", "E_INVARG"], ["a", "goes on"], ["a", "kill", "f", 0], ["a", "ends"]], ["c"]]
+        - case: 52
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"list"}, {"wait"}, {"wait"}},
+              "c" -> {{"yield"}, {"wait"}, {"fork", "e", 1000}, {"yield"}, {"resume", "c"}},
+              "d" -> {{"kill", "f"}, {"list"}, {"resume", "a"}, {"fork", "f", 0}, {"resume", "d"}},
+              "e" -> {{"list"}, {"resume", "a"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["d", "a", "c"]], ["d", "starts"], ["d", "kill", "f", "E_INVARG"], ["d", "sees", ["a", "c", "b"]], ["d", "resume", "a", 0], ["d", "resume", "d", "E_INVARG"], ["d", "ends"], ["a", "d"], ["a", "ends"], ["c", "starts"], ["f", "starts"], ["c", "goes on"], ["f", "goes on"], ["f", "ends"]], ["b", "c"]]
+        - case: 53
+          plan: |-
+            [
+              "a" -> {{"resume", "d"}, {"resume", "f"}, {"fork", "b", 0}, {"resume", "e"}, {"fork", "c", 0}, {"wait"}},
+              "b" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"resume", "f"}, {"kill", "d"}, {"yield"}},
+              "c" -> {{"list"}, {"fork", "f", 0}, {"kill", "e"}, {"list"}, {"resume", "e"}},
+              "d" -> {{"kill", "c"}},
+              "e" -> {{"yield"}, {"yield"}, {"resume", "d"}, {"kill", "f"}},
+              "f" -> {{"resume", "e"}, {"resume", "f"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["a", "resume", "f", "E_INVARG"], ["a", "resume", "e", "E_INVARG"], ["b", "starts"], ["b", "resume", "f", "E_INVARG"], ["b", "kill", "d", 0], ["c", "starts"], ["c", "sees", ["e", "b", "a"]], ["c", "kill", "e", 0], ["c", "sees", ["b", "f", "a"]], ["c", "resume", "e", "E_INVARG"], ["c", "ends"], ["b", "goes on"], ["b", "ends"], ["f", "starts"], ["f", "resume", "e", "E_INVARG"], ["f", "resume", "f", "E_INVARG"], ["f", "goes on"], ["f", "ends"]], ["a"]]
+        - case: 54
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"kill", "d"}, {"kill", "b"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}},
+              "b" -> {{"resume", "e"}, {"list"}, {"fork", "e", 0}, {"wait"}},
+              "c" -> {{"wait"}},
+              "d" -> {{"fork", "f", 0}, {"yield"}, {"resume", "f"}, {"resume", "e"}},
+              "e" -> {{"yield"}, {"list"}, {"resume", "d"}},
+              "f" -> {{"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "kill", "d", "E_INVARG"], ["a", "kill", "b", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "sees", ["c", "d"]], ["c", "starts"], ["d", "starts"], ["e", "starts"], ["f", "starts"], ["f", "resume", "f", "E_INVARG"], ["f", "ends"], ["d", "goes on"], ["d", "resume", "f", "E_INVARG"], ["d", "resume", "e", 0], ["d", "ends"], ["e", "d"], ["e", "sees", ["b", "c"]], ["e", "resume", "d", "E_INVARG"], ["e", "ends"]], ["b", "c"]]
+        - case: 55
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"resume", "b"}, {"kill", "a"}, {"fork", "f", 2000}},
+              "b" -> {{"fork", "c", 0}, {"resume", "d"}, {"fork", "d", 0}, {"list"}, {"fork", "e", 1000}, {"kill", "b"}, {"kill", "a"}},
+              "c" -> {{"kill", "e"}},
+              "d" -> {{"list"}, {"yield"}, {"kill", "b"}},
+              "e" -> {{"yield"}, {"yield"}},
+              "f" -> {{"wait"}, {"resume", "a"}, {"resume", "d"}, {"kill", "c"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "sees", ["a", "c", "d"]], ["a", "goes on"], ["a", "resume", "b", "E_INVARG"], ["c", "starts"], ["c", "kill", "e", 0], ["c", "ends"], ["d", "starts"], ["d", "sees", []], ["d", "goes on"], ["d", "kill", "b", "E_INVARG"], ["d", "ends"]], []]
+        - case: 59
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"yield"}, {"fork", "d", 0}, {"fork", "e", 0}, {"resume", "b"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "e"}, {"fork", "f", 0}},
+              "c" -> {{"list"}, {"wait"}, {"wait"}, {"yield"}},
+              "d" -> {{"kill", "b"}},
+              "e" -> {{"resume", "c"}},
+              "f" -> {{"wait"}, {"resume", "c"}, {"wait"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["a", "goes on"], ["a", "resume", "b", "E_INVARG"], ["a", "ends"], ["c", "starts"], ["c", "sees", ["f", "d", "e"]], ["f", "starts"], ["d", "starts"], ["d", "kill", "b", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "resume", "c", 0], ["e", "ends"], ["c", "e"]], ["f", "c"]]
+        - case: 60
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "d"}, {"fork", "d", 0}, {"wait"}},
+              "b" -> {{"yield"}, {"list"}, {"fork", "c", 2000}},
+              "c" -> {{"list"}, {"list"}, {"yield"}},
+              "d" -> {{"fork", "e", 1000}, {"kill", "f"}, {"list"}, {"fork", "f", 0}, {"resume", "e"}},
+              "e" -> {{"kill", "b"}, {"resume", "f"}},
+              "f" -> {{"resume", "e"}, {"kill", "e"}, {"kill", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["d", "starts"], ["d", "kill", "f", "E_INVARG"], ["d", "sees", ["b", "e", "a"]], ["d", "resume", "e", "E_INVARG"], ["d", "ends"], ["b", "goes on"], ["b", "sees", ["f", "e", "a"]], ["b", "ends"], ["f", "starts"], ["f", "resume", "e", "E_INVARG"], ["f", "kill", "e", 0]], ["c", "a"]]
+        - case: 61
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"yield"}, {"fork", "d", 0}, {"resume", "b"}},
+              "b" -> {{"fork", "c", 0}, {"wait"}, {"kill", "b"}, {"resume", "d"}},
+              "c" -> {{"list"}, {"list"}, {"fork", "e", 0}, {"list"}, {"resume", "d"}, {"fork", "f", 0}},
+              "d" -> {{"yield"}, {"kill", "f"}},
+              "e" -> {{"list"}, {"wait"}, {"resume", "e"}},
+              "f" -> {{"yield"}, {"resume", "e"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["b", "starts"], ["a", "goes on"], ["a", "resume", "b", 0], ["a", "ends"], ["c", "starts"], ["c", "sees", ["b", "d"]], ["c", "sees", ["b", "d"]], ["c", "sees", ["b", "d", "e"]], ["c", "resume", "d", "E_INVARG"], ["c", "ends"], ["b", "a"], ["d", "starts"], ["e", "starts"], ["e", "sees", ["f", "d"]], ["f", "starts"], ["d", "goes on"], ["d", "kill", "f", 0], ["d", "ends"]], ["e"]]
+        - case: 62
+          plan: |-
+            [
+              "a" -> {{"kill", "d"}, {"fork", "b", 0}, {"yield"}, {"yield"}, {"list"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "b"}, {"wait"}},
+              "c" -> {{"fork", "e", 0}, {"yield"}, {"kill", "b"}, {"wait"}},
+              "d" -> {{"wait"}, {"resume", "a"}, {"yield"}},
+              "e" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "d", "E_INVARG"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["a", "goes on"], ["c", "starts"], ["d", "starts"], ["a", "goes on"], ["a", "sees", ["e", "c", "b", "d"]], ["a", "ends"], ["e", "starts"], ["c", "goes on"], ["c", "kill", "b", 0], ["e", "goes on"], ["e", "ends"]], ["d", "c"]]
+        - case: 63
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"fork", "c", 0}, {"list"}, {"wait"}},
+              "b" -> {{"wait"}},
+              "c" -> {{"list"}, {"fork", "d", 2000}, {"fork", "e", 0}, {"resume", "a"}, {"list"}, {"resume", "a"}},
+              "d" -> {{"list"}, {"kill", "e"}, {"yield"}, {"resume", "d"}},
+              "e" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["a", "sees", ["b", "c"]], ["b", "starts"], ["c", "starts"], ["c", "sees", ["a", "b"]], ["c", "resume", "a", 0], ["c", "sees", ["a", "e", "d", "b"]], ["c", "resume", "a", 0], ["c", "ends"], ["a", "c"], ["a", "ends"], ["e", "starts"], ["e", "goes on"], ["e", "ends"]], ["d", "b"]]
+        - case: 66
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "e", 0}, {"wait"}, {"list"}, {"resume", "a"}},
+              "b" -> {{"fork", "d", 0}, {"kill", "f"}, {"resume", "a"}},
+              "c" -> {{"fork", "f", 0}, {"resume", "b"}},
+              "d" -> {{"kill", "a"}},
+              "e" -> {{"wait"}, {"kill", "a"}},
+              "f" -> {{"wait"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "f", "E_INVARG"], ["b", "resume", "a", 0], ["b", "ends"], ["c", "starts"], ["c", "resume", "b", "E_INVARG"], ["c", "ends"], ["e", "starts"], ["a", "b"], ["a", "sees", ["d", "f", "e"]], ["a", "resume", "a", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["d", "kill", "a", "E_INVARG"], ["d", "ends"], ["f", "starts"]], ["e", "f"]]
+        - case: 67
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"yield"}, {"fork", "d", 0}, {"list"}},
+              "b" -> {{"fork", "f", 0}, {"yield"}},
+              "c" -> {{"list"}, {"fork", "e", 0}, {"kill", "f"}, {"wait"}, {"kill", "a"}},
+              "d" -> {{"resume", "c"}, {"kill", "a"}, {"resume", "a"}, {"yield"}},
+              "e" -> {{"wait"}, {"wait"}, {"wait"}, {"resume", "e"}},
+              "f" -> {{"yield"}, {"resume", "d"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["c", "sees", ["a", "f", "b"]], ["c", "kill", "f", 0], ["a", "goes on"], ["a", "sees", ["b", "e", "d", "c"]], ["a", "ends"], ["b", "goes on"], ["b", "ends"], ["e", "starts"], ["d", "starts"], ["d", "resume", "c", 0], ["d", "kill", "a", "E_INVARG"], ["d", "resume", "a", "E_INVARG"], ["c", "d"], ["c", "kill", "a", "E_INVARG"], ["c", "ends"], ["d", "goes on"], ["d", "ends"]], ["e"]]
+        - case: 68
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 2000}, {"fork", "d", 1000}, {"fork", "e", 0}, {"fork", "f", 0}, {"resume", "a"}, {"yield"}, {"yield"}, {"kill", "c"}},
+              "b" -> {{"wait"}, {"yield"}, {"resume", "a"}, {"yield"}},
+              "c" -> {{"resume", "a"}, {"kill", "d"}, {"wait"}},
+              "d" -> {{"resume", "a"}, {"kill", "f"}},
+              "e" -> {{"list"}},
+              "f" -> {{"resume", "f"}, {"list"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "a", "E_INVARG"], ["b", "starts"], ["e", "starts"], ["e", "sees", ["f", "a", "d", "c", "b"]], ["e", "ends"], ["f", "starts"], ["f", "resume", "f", "E_INVARG"], ["f", "sees", ["a", "d", "c", "b"]], ["f", "resume", "c", "E_INVARG"], ["f", "ends"], ["a", "goes on"], ["a", "goes on"], ["a", "kill", "c", 0], ["a", "ends"]], ["d", "b"]]
+        - case: 69
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"resume", "b"}, {"fork", "d", 1000}, {"fork", "f", 0}, {"wait"}},
+              "b" -> {{"fork", "e", 0}, {"resume", "d"}, {"wait"}},
+              "c" -> {{"resume", "b"}, {"list"}},
+              "d" -> {{"resume", "f"}, {"wait"}, {"resume", "d"}},
+              "e" -> {{"kill", "c"}},
+              "f" -> {{"kill", "b"}, {"kill", "b"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["c", "starts"], ["c", "resume", "b", 0], ["c", "sees", ["f", "e", "b", "d", "a"]], ["c", "ends"], ["f", "starts"], ["f", "kill", "b", 0], ["f", "kill", "b", "E_INVARG"], ["f", "kill", "e", 0], ["f", "ends"]], ["d", "a"]]
+        - case: 70
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"resume", "f"}, {"wait"}},
+              "b" -> {{"resume", "d"}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"yield"}},
+              "c" -> {{"yield"}, {"fork", "f", 0}},
+              "d" -> {{"wait"}, {"resume", "e"}, {"kill", "a"}, {"resume", "a"}},
+              "e" -> {{"list"}, {"resume", "f"}},
+              "f" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "f", "E_INVARG"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["c", "starts"], ["d", "starts"], ["e", "starts"], ["e", "sees", ["b", "c", "a", "d"]], ["e", "resume", "f", "E_INVARG"], ["e", "ends"], ["b", "goes on"], ["b", "ends"], ["c", "goes on"], ["c", "ends"], ["f", "starts"], ["f", "sees", ["a", "d"]], ["f", "ends"]], ["a", "d"]]
+        - case: 71
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"kill", "c"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"fork", "e", 1000}, {"resume", "c"}},
+              "b" -> {{"resume", "a"}, {"yield"}, {"resume", "a"}, {"list"}},
+              "c" -> {{"resume", "c"}, {"wait"}, {"list"}},
+              "d" -> {{"yield"}, {"list"}, {"kill", "c"}},
+              "e" -> {{"kill", "e"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "kill", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", 0], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["d", "starts"], ["a", "b"], ["a", "resume", "c", 0], ["a", "ends"], ["b", "goes on"], ["b", "resume", "a", "E_INVARG"], ["b", "sees", ["d", "c", "e"]], ["b", "ends"], ["d", "goes on"], ["d", "sees", ["c", "e"]], ["d", "kill", "c", 0], ["d", "ends"]], ["e"]]
+        - case: 72
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "e", 1000}, {"kill", "e"}, {"kill", "e"}},
+              "b" -> {{"list"}, {"fork", "c", 0}, {"resume", "b"}, {"fork", "d", 0}, {"list"}, {"fork", "f", 0}, {"wait"}},
+              "c" -> {{"yield"}, {"resume", "e"}, {"resume", "e"}},
+              "d" -> {{"list"}},
+              "e" -> {{"list"}},
+              "f" -> {{"kill", "f"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", 0], ["a", "kill", "e", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", []], ["b", "resume", "b", "E_INVARG"], ["b", "sees", ["c", "d"]], ["c", "starts"], ["d", "starts"], ["d", "sees", ["f", "c", "b"]], ["d", "ends"], ["f", "starts"], ["c", "goes on"], ["c", "resume", "e", "E_INVARG"], ["c", "resume", "e", "E_INVARG"], ["c", "ends"]], ["b"]]
+        - case: 73
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "c", 0}, {"fork", "d", 2000}, {"list"}, {"yield"}},
+              "b" -> {{"resume", "d"}, {"resume", "d"}},
+              "c" -> {{"list"}, {"resume", "c"}, {"resume", "a"}},
+              "d" -> {{"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["c", "b", "d"]], ["c", "starts"], ["c", "sees", ["a", "b", "d"]], ["c", "resume", "c", "E_INVARG"], ["c", "resume", "a", 0], ["c", "ends"], ["a", "c"], ["a", "ends"]], ["b", "d"]]
+        - case: 74
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 1000}, {"fork", "c", 0}, {"fork", "d", 0}, {"yield"}, {"kill", "e"}, {"resume", "a"}, {"yield"}},
+              "b" -> {{"wait"}},
+              "c" -> {{"fork", "e", 2000}, {"fork", "f", 0}, {"wait"}, {"resume", "e"}},
+              "d" -> {{"wait"}, {"kill", "d"}, {"wait"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"kill", "a"}}
+            ]
+          result: [[["a", "starts"], ["c", "starts"], ["d", "starts"], ["a", "goes on"], ["a", "kill", "e", 0], ["a", "resume", "a", "E_INVARG"], ["f", "starts"], ["f", "kill", "a", 0], ["f", "ends"]], ["b", "c", "d"]]
+        - case: 75
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 2000}, {"kill", "e"}, {"resume", "c"}, {"resume", "b"}, {"fork", "e", 0}},
+              "b" -> {{"fork", "c", 0}, {"list"}, {"resume", "d"}, {"resume", "c"}, {"yield"}},
+              "c" -> {{"yield"}, {"kill", "d"}, {"list"}, {"wait"}},
+              "d" -> {{"yield"}, {"kill", "b"}, {"list"}},
+              "e" -> {{"list"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", "E_INVARG"], ["a", "resume", "c", "E_INVARG"], ["a", "resume", "b", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", ["e", "c", "d"]], ["b", "resume", "d", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["e", "starts"], ["e", "sees", ["c", "b", "d"]], ["c", "starts"], ["b", "goes on"], ["b", "ends"], ["c", "goes on"], ["c", "kill", "d", 0], ["c", "sees", []]], ["c"]]
+        - case: 77
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"yield"}},
+              "b" -> {{"fork", "f", 0}, {"kill", "e"}, {"kill", "f"}, {"yield"}},
+              "c" -> {{"wait"}},
+              "d" -> {{"fork", "e", 0}, {"list"}, {"kill", "c"}},
+              "e" -> {{"resume", "c"}, {"resume", "b"}, {"kill", "c"}, {"kill", "d"}},
+              "f" -> {{"kill", "d"}, {"wait"}, {"kill", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "e", "E_INVARG"], ["b", "kill", "f", 0], ["c", "starts"], ["d", "starts"], ["d", "sees", ["a", "b", "e", "c"]], ["d", "kill", "c", 0], ["d", "ends"], ["a", "goes on"], ["a", "ends"], ["b", "goes on"], ["b", "ends"], ["e", "starts"], ["e", "resume", "c", "E_INVARG"], ["e", "resume", "b", "E_INVARG"], ["e", "kill", "c", "E_INVARG"], ["e", "kill", "d", "E_INVARG"], ["e", "ends"]], []]
+        - case: 78
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "c"}, {"kill", "e"}, {"fork", "f", 0}, {"resume", "b"}, {"kill", "d"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "d"}, {"fork", "d", 0}},
+              "c" -> {{"yield"}, {"fork", "e", 0}, {"resume", "c"}, {"wait"}, {"kill", "d"}},
+              "d" -> {{"resume", "f"}, {"yield"}, {"kill", "e"}, {"list"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"yield"}, {"wait"}, {"kill", "b"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "c", "E_INVARG"], ["a", "kill", "e", "E_INVARG"], ["a", "resume", "b", "E_INVARG"], ["a", "kill", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "ends"], ["f", "starts"], ["c", "starts"], ["d", "starts"], ["d", "resume", "f", 0], ["f", "d"], ["c", "goes on"], ["c", "resume", "c", "E_INVARG"], ["d", "goes on"], ["d", "kill", "e", 0], ["d", "sees", ["f", "c"]], ["d", "ends"]], ["f", "c"]]
+        - case: 79
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"fork", "c", 0}},
+              "b" -> {{"fork", "d", 0}, {"wait"}},
+              "c" -> {{"fork", "e", 0}, {"fork", "f", 2000}, {"list"}, {"yield"}},
+              "d" -> {{"yield"}},
+              "e" -> {{"list"}, {"kill", "f"}, {"kill", "d"}},
+              "f" -> {{"resume", "e"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["a", "goes on"], ["a", "ends"], ["d", "starts"], ["c", "starts"], ["c", "sees", ["d", "e", "f", "b"]], ["d", "goes on"], ["d", "ends"], ["e", "starts"], ["e", "sees", ["c", "f", "b"]], ["e", "kill", "f", 0], ["e", "kill", "d", "E_INVARG"], ["e", "ends"], ["c", "goes on"], ["c", "ends"]], ["b"]]
+        - case: 83
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 2000}, {"fork", "d", 0}, {"yield"}, {"fork", "e", 0}},
+              "b" -> {{"resume", "d"}, {"resume", "b"}, {"yield"}, {"list"}},
+              "c" -> {{"kill", "d"}},
+              "d" -> {{"list"}, {"resume", "f"}, {"fork", "f", 0}, {"yield"}},
+              "e" -> {{"resume", "c"}, {"yield"}, {"resume", "d"}},
+              "f" -> {{"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "resume", "b", "E_INVARG"], ["d", "starts"], ["d", "sees", ["a", "b", "c"]], ["d", "resume", "f", "E_INVARG"], ["a", "goes on"], ["a", "ends"], ["b", "goes on"], ["b", "sees", ["f", "d", "e", "c"]], ["b", "ends"], ["f", "starts"], ["f", "resume", "b", "E_INVARG"], ["f", "ends"], ["d", "goes on"], ["d", "ends"], ["e", "starts"], ["e", "resume", "c", "E_INVARG"], ["e", "goes on"], ["e", "resume", "d", "E_INVARG"], ["e", "ends"]], ["c"]]
+        - case: 84
+          plan: |-
+            [
+              "a" -> {{"kill", "f"}, {"fork", "b", 0}, {"fork", "e", 2000}, {"yield"}, {"wait"}, {"yield"}},
+              "b" -> {{"resume", "d"}, {"kill", "f"}, {"fork", "c", 0}, {"kill", "d"}, {"wait"}},
+              "c" -> {{"fork", "d", 0}, {"resume", "c"}, {"yield"}},
+              "d" -> {{"list"}, {"fork", "f", 1000}, {"resume", "b"}, {"resume", "e"}, {"resume", "e"}},
+              "e" -> {{"yield"}, {"resume", "b"}},
+              "f" -> {{"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "f", "E_INVARG"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "kill", "f", "E_INVARG"], ["b", "kill", "d", "E_INVARG"], ["a", "goes on"], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["d", "starts"], ["d", "sees", ["c", "e", "b", "a"]], ["d", "resume", "b", 0], ["d", "resume", "e", "E_INVARG"], ["d", "resume", "e", "E_INVARG"], ["d", "ends"], ["c", "goes on"], ["c", "ends"], ["b", "d"], ["b", "ends"]], ["f", "e", "a"]]
+        - case: 86
+          plan: |-
+            [
+              "a" -> {{"kill", "e"}, {"resume", "a"}, {"fork", "b", 0}, {"resume", "d"}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"resume", "d"}, {"list"}},
+              "c" -> {{"list"}, {"fork", "e", 0}, {"resume", "e"}, {"kill", "b"}, {"kill", "b"}},
+              "d" -> {{"list"}, {"list"}},
+              "e" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", "E_INVARG"], ["a", "resume", "a", "E_INVARG"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["a", "goes on"], ["a", "ends"], ["c", "starts"], ["c", "sees", ["d", "b"]], ["c", "resume", "e", "E_INVARG"], ["c", "kill", "b", 0], ["c", "kill", "b", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["d", "sees", ["e"]], ["d", "sees", ["e"]], ["d", "ends"], ["e", "starts"], ["e", "sees", []], ["e", "ends"]], []]
+        - case: 87
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"yield"}},
+              "b" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"resume", "d"}},
+              "c" -> {{"list"}, {"resume", "b"}, {"yield"}},
+              "d" -> {{"resume", "d"}, {"resume", "c"}, {"list"}},
+              "e" -> {{"kill", "d"}, {"resume", "a"}, {"resume", "a"}, {"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "sees", ["a", "d", "e"]], ["c", "resume", "b", "E_INVARG"], ["a", "goes on"], ["a", "ends"], ["d", "starts"], ["d", "resume", "d", "E_INVARG"], ["d", "resume", "c", 0], ["d", "sees", ["e", "c"]], ["d", "ends"], ["e", "starts"], ["e", "kill", "d", "E_INVARG"], ["e", "resume", "a", "E_INVARG"], ["e", "resume", "a", "E_INVARG"], ["e", "resume", "a", "E_INVARG"], ["e", "ends"], ["c", "d"], ["c", "ends"]], []]
+        - case: 89
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"list"}},
+              "b" -> {{"fork", "c", 1000}, {"fork", "d", 0}, {"fork", "e", 0}, {"resume", "c"}, {"yield"}, {"resume", "c"}, {"resume", "a"}},
+              "c" -> {{"kill", "a"}},
+              "d" -> {{"yield"}, {"resume", "e"}},
+              "e" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["a", "goes on"], ["a", "sees", ["d", "e", "b", "c"]], ["a", "ends"], ["d", "starts"], ["e", "starts"], ["b", "goes on"], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "a", "E_INVARG"], ["b", "ends"], ["d", "goes on"], ["d", "resume", "e", 0], ["d", "ends"], ["e", "d"], ["e", "ends"]], ["c"]]
+        - case: 91
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"resume", "d"}, {"fork", "b", 0}, {"yield"}, {"yield"}},
+              "b" -> {{"list"}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"list"}, {"kill", "a"}},
+              "c" -> {{"fork", "e", 0}, {"resume", "a"}, {"list"}},
+              "d" -> {{"wait"}, {"yield"}, {"resume", "a"}, {"kill", "b"}},
+              "e" -> {{"resume", "c"}, {"yield"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["b", "sees", ["a"]], ["a", "goes on"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "sees", ["d", "a", "e", "b"]], ["c", "ends"], ["d", "starts"], ["a", "c"], ["a", "ends"], ["e", "starts"], ["e", "resume", "c", "E_INVARG"], ["e", "goes on"], ["e", "resume", "c", "E_INVARG"], ["e", "ends"]], ["b", "d"]]
+        - case: 92
+          plan: |-
+            [
+              "a" -> {{"kill", "e"}, {"list"}, {"fork", "b", 0}, {"fork", "c", 0}, {"wait"}, {"yield"}},
+              "b" -> {{"yield"}, {"yield"}},
+              "c" -> {{"resume", "a"}, {"fork", "d", 0}, {"fork", "e", 0}, {"list"}, {"kill", "c"}},
+              "d" -> {{"resume", "b"}, {"list"}},
+              "e" -> {{"wait"}, {"yield"}, {"kill", "c"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", "E_INVARG"], ["a", "sees", []], ["b", "starts"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "sees", ["b", "a", "d", "e"]], ["b", "goes on"], ["a", "c"], ["d", "starts"], ["d", "resume", "b", 0], ["d", "sees", ["e", "b", "a"]], ["d", "ends"], ["e", "starts"], ["b", "d"], ["b", "ends"], ["a", "goes on"], ["a", "ends"]], ["e"]]
+        - case: 95
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"fork", "c", 0}, {"wait"}},
+              "b" -> {{"list"}, {"list"}, {"wait"}},
+              "c" -> {{"yield"}, {"fork", "d", 0}, {"wait"}},
+              "d" -> {{"list"}, {"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["b", "starts"], ["b", "sees", ["c", "a"]], ["b", "sees", ["c", "a"]], ["c", "starts"], ["c", "goes on"], ["d", "starts"], ["d", "sees", ["a", "b", "c"]], ["d", "kill", "b", 0], ["d", "ends"]], ["a", "c"]]
+        - case: 96
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "d", 0}, {"yield"}, {"list"}, {"fork", "f", 2000}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "e", 0}, {"list"}},
+              "c" -> {{"list"}, {"yield"}, {"wait"}, {"yield"}},
+              "d" -> {{"resume", "b"}, {"resume", "e"}, {"yield"}, {"list"}},
+              "e" -> {{"kill", "d"}},
+              "f" -> {{"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["b", "sees", ["d", "a", "c", "e"]], ["b", "ends"], ["d", "starts"], ["d", "resume", "b", "E_INVARG"], ["d", "resume", "e", "E_INVARG"], ["a", "goes on"], ["a", "sees", ["c", "e", "d"]], ["c", "starts"], ["c", "sees", ["e", "d", "a", "f"]], ["e", "starts"], ["e", "kill", "d", 0], ["e", "ends"], ["a", "goes on"], ["a", "ends"], ["c", "goes on"]], ["f", "c"]]
+        - case: 98
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 2000}, {"fork", "e", 0}, {"resume", "e"}, {"yield"}},
+              "b" -> {{"resume", "f"}, {"fork", "c", 0}, {"resume", "c"}, {"kill", "a"}, {"kill", "d"}},
+              "c" -> {{"resume", "e"}, {"fork", "f", 0}, {"list"}},
+              "d" -> {{"wait"}, {"resume", "d"}},
+              "e" -> {{"kill", "b"}, {"yield"}},
+              "f" -> {{"resume", "a"}, {"wait"}, {"resume", "e"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "e", "E_INVARG"], ["b", "starts"], ["b", "resume", "f", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["b", "kill", "a", 0], ["b", "kill", "d", 0], ["b", "ends"], ["e", "starts"], ["e", "kill", "b", "E_INVARG"], ["c", "starts"], ["c", "resume", "e", 0], ["c", "sees", ["e", "f"]], ["c", "ends"], ["e", "c"], ["e", "ends"], ["f", "starts"], ["f", "resume", "a", "E_INVARG"]], ["f"]]
+        - case: 99
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 1000}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "f", 2000}, {"kill", "a"}, {"resume", "f"}},
+              "b" -> {{"kill", "b"}, {"kill", "c"}, {"list"}, {"yield"}},
+              "c" -> {{"fork", "e", 2000}, {"resume", "d"}, {"list"}, {"list"}, {"resume", "d"}},
+              "d" -> {{"yield"}, {"yield"}, {"yield"}, {"list"}},
+              "e" -> {{"resume", "b"}},
+              "f" -> {{"kill", "c"}, {"kill", "d"}}
+            ]
+          result: [[["a", "starts"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["c", "sees", ["d", "b", "f", "e"]], ["c", "sees", ["d", "b", "f", "e"]], ["c", "resume", "d", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["d", "goes on"], ["d", "goes on"], ["d", "goes on"], ["d", "sees", ["b", "f", "e"]], ["d", "ends"]], ["b", "f", "e"]]
+        - case: 100
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"kill", "e"}, {"resume", "c"}, {"fork", "f", 0}, {"wait"}},
+              "b" -> {{"resume", "c"}},
+              "c" -> {{"resume", "b"}, {"yield"}, {"list"}, {"kill", "e"}},
+              "d" -> {{"wait"}, {"kill", "c"}, {"yield"}},
+              "e" -> {{"wait"}},
+              "f" -> {{"resume", "c"}, {"yield"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "kill", "e", 0], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "resume", "b", "E_INVARG"], ["d", "starts"], ["f", "starts"], ["f", "resume", "c", 0], ["c", "f"], ["c", "sees", ["f", "a", "d"]], ["c", "kill", "e", "E_INVARG"], ["c", "ends"], ["f", "goes on"]], ["a", "d", "f"]]
+        - case: 101
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "c", 0}, {"wait"}, {"wait"}, {"wait"}},
+              "b" -> {{"yield"}, {"resume", "b"}},
+              "c" -> {{"resume", "a"}, {"list"}, {"kill", "a"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "sees", ["b", "a"]], ["c", "kill", "a", 0], ["c", "resume", "c", "E_INVARG"], ["c", "ends"], ["b", "goes on"], ["b", "resume", "b", "E_INVARG"], ["b", "ends"]], []]
+        - case: 103
+          plan: |-
+            [
+              "a" -> {{"resume", "b"}, {"resume", "d"}, {"fork", "b", 0}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "c"}, {"resume", "a"}, {"list"}, {"fork", "d", 0}, {"resume", "a"}},
+              "c" -> {{"list"}, {"kill", "c"}, {"list"}, {"wait"}},
+              "d" -> {{"kill", "c"}, {"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "a", 0], ["b", "sees", ["a", "c"]], ["b", "resume", "a", 0], ["b", "ends"], ["a", "b"], ["a", "ends"], ["c", "starts"], ["c", "sees", ["d"]], ["d", "starts"], ["d", "kill", "c", "E_INVARG"], ["d", "resume", "b", "E_INVARG"], ["d", "ends"]], []]
+        - case: 104
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"wait"}},
+              "b" -> {{"yield"}, {"fork", "c", 0}, {"fork", "d", 0}, {"resume", "b"}, {"yield"}, {"yield"}},
+              "c" -> {{"resume", "a"}, {"list"}},
+              "d" -> {{"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "goes on"], ["b", "resume", "b", "E_INVARG"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "sees", ["d", "b", "a"]], ["c", "ends"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "ends"], ["b", "goes on"], ["a", "d"], ["a", "ends"], ["b", "goes on"], ["b", "ends"]], []]
+        - case: 105
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "a"}, {"wait"}, {"wait"}, {"resume", "d"}},
+              "b" -> {{"fork", "c", 0}, {"yield"}, {"wait"}},
+              "c" -> {{"fork", "d", 0}, {"resume", "d"}, {"list"}, {"fork", "e", 0}, {"resume", "b"}, {"list"}},
+              "d" -> {{"yield"}, {"yield"}, {"yield"}, {"resume", "a"}},
+              "e" -> {{"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "a", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["c", "sees", ["b", "d", "a"]], ["c", "resume", "b", 0], ["c", "sees", ["b", "d", "e", "a"]], ["c", "ends"], ["b", "c"], ["d", "starts"], ["e", "starts"], ["d", "goes on"], ["d", "goes on"], ["d", "goes on"], ["d", "resume", "a", 0], ["d", "ends"], ["a", "d"]], ["b", "e", "a"]]
+        - case: 106
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "d", 0}, {"yield"}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"wait"}, {"yield"}},
+              "c" -> {{"fork", "e", 2000}, {"resume", "b"}, {"list"}},
+              "d" -> {{"resume", "a"}, {"list"}, {"yield"}},
+              "e" -> {{"yield"}, {"kill", "d"}, {"kill", "a"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "sees", ["a", "c", "b"]], ["a", "d"], ["c", "starts"], ["c", "resume", "b", 0], ["c", "sees", ["d", "b", "e", "a"]], ["c", "ends"], ["d", "goes on"], ["d", "ends"], ["b", "c"], ["b", "goes on"], ["b", "ends"]], ["e", "a"]]
+        - case: 109
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "f", 1000}, {"wait"}, {"resume", "e"}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "e", 0}, {"yield"}},
+              "c" -> {{"yield"}, {"fork", "d", 0}},
+              "d" -> {{"resume", "a"}},
+              "e" -> {{"list"}, {"resume", "e"}},
+              "f" -> {{"kill", "b"}, {"yield"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["e", "starts"], ["e", "sees", ["b", "c", "f", "a"]], ["e", "resume", "e", "E_INVARG"], ["e", "ends"], ["b", "goes on"], ["b", "ends"], ["c", "goes on"], ["c", "ends"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "ends"], ["a", "d"], ["a", "resume", "e", "E_INVARG"], ["a", "goes on"], ["a", "ends"]], ["f"]]
+        - case: 111
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 0}, {"kill", "e"}, {"list"}, {"resume", "a"}},
+              "b" -> {{"list"}},
+              "c" -> {{"yield"}, {"kill", "f"}},
+              "d" -> {{"wait"}},
+              "e" -> {{"wait"}},
+              "f" -> {{"kill", "e"}, {"resume", "b"}, {"yield"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["a", "kill", "e", 0], ["a", "sees", ["b", "c", "d", "f"]], ["a", "resume", "a", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", ["c", "d", "f"]], ["b", "ends"], ["c", "starts"], ["d", "starts"], ["f", "starts"], ["f", "kill", "e", "E_INVARG"], ["f", "resume", "b", "E_INVARG"], ["c", "goes on"], ["c", "kill", "f", 0], ["c", "ends"]], ["d"]]
+        - case: 113
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"kill", "f"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "c"}, {"fork", "f", 0}, {"resume", "a"}, {"resume", "b"}},
+              "c" -> {{"list"}, {"resume", "d"}, {"kill", "f"}},
+              "d" -> {{"yield"}, {"yield"}, {"fork", "e", 0}, {"yield"}},
+              "e" -> {{"wait"}},
+              "f" -> {{"resume", "d"}, {"yield"}, {"yield"}, {"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "a", 0], ["b", "resume", "b", "E_INVARG"], ["b", "ends"], ["a", "b"], ["a", "kill", "f", 0], ["a", "ends"], ["c", "starts"], ["c", "sees", ["d"]], ["c", "resume", "d", "E_INVARG"], ["c", "kill", "f", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["d", "goes on"], ["d", "goes on"], ["e", "starts"], ["d", "goes on"], ["d", "ends"]], ["e"]]
+        - case: 114
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"fork", "c", 0}, {"resume", "a"}, {"kill", "a"}},
+              "b" -> {{"list"}, {"wait"}, {"yield"}},
+              "c" -> {{"resume", "c"}, {"kill", "b"}, {"kill", "c"}, {"resume", "c"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["a"]], ["a", "goes on"], ["a", "resume", "a", "E_INVARG"], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["c", "kill", "b", 0]], []]
+        - case: 115
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"resume", "a"}, {"wait"}, {"yield"}},
+              "b" -> {{"resume", "a"}, {"fork", "c", 0}, {"kill", "a"}, {"fork", "f", 0}, {"list"}},
+              "c" -> {{"list"}, {"fork", "d", 0}, {"fork", "e", 2000}},
+              "d" -> {{"kill", "d"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"resume", "b"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["a", "resume", "a", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", 0], ["b", "kill", "a", 0], ["b", "sees", ["c", "f"]], ["b", "ends"], ["c", "starts"], ["c", "sees", ["f"]], ["c", "ends"], ["f", "starts"], ["f", "resume", "b", "E_INVARG"], ["d", "starts"], ["f", "goes on"], ["f", "ends"]], ["e"]]
+        - case: 116
+          plan: |-
+            [
+              "a" -> {{"kill", "c"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 1000}, {"yield"}, {"yield"}, {"list"}},
+              "b" -> {{"fork", "e", 0}, {"list"}, {"wait"}},
+              "c" -> {{"yield"}, {"yield"}, {"yield"}},
+              "d" -> {{"resume", "e"}},
+              "e" -> {{"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "c", "E_INVARG"], ["b", "starts"], ["b", "sees", ["c", "a", "e", "d"]], ["c", "starts"], ["a", "goes on"], ["e", "starts"], ["e", "resume", "a", 0], ["e", "ends"], ["c", "goes on"], ["a", "e"], ["a", "sees", ["c", "d", "b"]], ["a", "ends"], ["c", "goes on"], ["c", "goes on"], ["c", "ends"]], ["d", "b"]]
+        - case: 118
+          plan: |-
+            [
+              "a" -> {{"resume", "f"}, {"list"}, {"kill", "c"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}},
+              "b" -> {{"wait"}, {"resume", "b"}, {"kill", "c"}, {"kill", "b"}},
+              "c" -> {{"wait"}, {"resume", "a"}, {"resume", "a"}},
+              "d" -> {{"kill", "d"}, {"list"}, {"resume", "b"}},
+              "e" -> {{"resume", "b"}, {"resume", "e"}, {"fork", "f", 0}, {"resume", "b"}, {"list"}},
+              "f" -> {{"resume", "f"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["a", "sees", []], ["a", "kill", "c", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["c", "starts"], ["d", "starts"], ["e", "starts"], ["e", "resume", "b", 0], ["e", "resume", "e", "E_INVARG"], ["e", "resume", "b", 0], ["e", "sees", ["b", "f", "c"]], ["e", "ends"], ["b", "e"], ["b", "resume", "b", "E_INVARG"], ["b", "kill", "c", 0], ["f", "starts"], ["f", "resume", "f", "E_INVARG"]], ["f"]]
+        - case: 119
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "f"}, {"yield"}, {"fork", "e", 0}, {"kill", "c"}, {"yield"}},
+              "b" -> {{"fork", "c", 2000}, {"fork", "d", 2000}, {"fork", "f", 0}, {"wait"}},
+              "c" -> {{"list"}, {"resume", "d"}, {"wait"}},
+              "d" -> {{"resume", "c"}, {"resume", "f"}, {"wait"}},
+              "e" -> {{"resume", "e"}, {"resume", "f"}},
+              "f" -> {{"list"}, {"resume", "b"}, {"resume", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["b", "starts"], ["a", "goes on"], ["a", "kill", "c", 0], ["f", "starts"], ["f", "sees", ["e", "a", "d", "b"]], ["f", "resume", "b", 0], ["f", "resume", "b", 0], ["f", "ends"], ["e", "starts"], ["e", "resume", "e", "E_INVARG"], ["e", "resume", "f", "E_INVARG"], ["e", "ends"], ["a", "goes on"], ["a", "ends"], ["b", "f"], ["b", "ends"]], ["d"]]
+        - case: 120
+          plan: |-
+            [
+              "a" -> {{"kill", "d"}, {"fork", "b", 0}, {"list"}, {"fork", "d", 0}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "e", 0}, {"resume", "c"}, {"yield"}},
+              "c" -> {{"resume", "c"}, {"resume", "e"}},
+              "d" -> {{"resume", "b"}, {"wait"}, {"fork", "f", 0}, {"resume", "e"}},
+              "e" -> {{"resume", "f"}, {"wait"}, {"resume", "a"}, {"resume", "e"}},
+              "f" -> {{"yield"}, {"resume", "e"}, {"yield"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "d", "E_INVARG"], ["a", "sees", ["b"]], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["d", "starts"], ["d", "resume", "b", 0], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["c", "resume", "e", "E_INVARG"], ["c", "ends"], ["e", "starts"], ["e", "resume", "f", "E_INVARG"], ["b", "d"], ["b", "ends"]], ["a", "d", "e"]]
+        - case: 121
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 2000}, {"yield"}, {"fork", "e", 1000}, {"resume", "f"}},
+              "b" -> {{"fork", "d", 0}, {"resume", "b"}, {"list"}},
+              "c" -> {{"resume", "c"}, {"kill", "c"}, {"resume", "e"}, {"kill", "f"}},
+              "d" -> {{"yield"}, {"wait"}, {"resume", "c"}, {"wait"}},
+              "e" -> {{"resume", "e"}, {"fork", "f", 0}},
+              "f" -> {{"kill", "f"}, {"kill", "f"}, {"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["b", "sees", ["a", "d", "c"]], ["b", "ends"], ["a", "goes on"], ["a", "resume", "f", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["d", "goes on"]], ["e", "c", "d"]]
+        - case: 123
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"kill", "e"}, {"wait"}, {"fork", "e", 0}, {"yield"}, {"kill", "f"}},
+              "b" -> {{"list"}, {"fork", "c", 0}, {"wait"}, {"yield"}, {"list"}},
+              "c" -> {{"fork", "d", 0}, {"resume", "f"}, {"list"}},
+              "d" -> {{"wait"}, {"resume", "c"}, {"resume", "b"}},
+              "e" -> {{"wait"}, {"fork", "f", 0}, {"yield"}, {"resume", "e"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "e", "E_INVARG"], ["b", "starts"], ["b", "sees", ["a"]], ["c", "starts"], ["c", "resume", "f", "E_INVARG"], ["c", "sees", ["d", "a", "b"]], ["c", "ends"], ["d", "starts"]], ["a", "b", "d"]]
+        - case: 124
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 1000}, {"resume", "e"}, {"wait"}, {"list"}},
+              "b" -> {{"resume", "e"}, {"fork", "c", 0}, {"fork", "e", 0}},
+              "c" -> {{"resume", "a"}, {"yield"}, {"resume", "c"}, {"kill", "c"}},
+              "d" -> {{"list"}, {"kill", "d"}, {"list"}},
+              "e" -> {{"list"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "e", "E_INVARG"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "resume", "a", 0], ["e", "starts"], ["e", "sees", ["a", "c", "d"]], ["a", "c"], ["a", "sees", ["c", "d", "e"]], ["a", "ends"], ["c", "goes on"], ["c", "resume", "c", "E_INVARG"]], ["d", "e"]]
+        - case: 125
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"fork", "e", 0}, {"resume", "d"}},
+              "b" -> {{"fork", "c", 0}, {"kill", "e"}},
+              "c" -> {{"yield"}, {"resume", "d"}, {"yield"}, {"yield"}},
+              "d" -> {{"yield"}, {"list"}, {"resume", "b"}, {"yield"}},
+              "e" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "kill", "e", 0], ["b", "ends"], ["d", "starts"], ["c", "starts"], ["d", "goes on"], ["d", "sees", ["c"]], ["d", "resume", "b", "E_INVARG"], ["c", "goes on"], ["c", "resume", "d", 0], ["d", "c"], ["d", "ends"], ["c", "goes on"], ["c", "goes on"], ["c", "ends"]], []]
+        - case: 128
+          plan: |-
+            [
+              "a" -> {{"resume", "b"}, {"fork", "b", 0}, {"fork", "c", 0}, {"yield"}, {"list"}, {"yield"}, {"fork", "e", 0}},
+              "b" -> {{"fork", "d", 0}, {"yield"}},
+              "c" -> {{"fork", "f", 0}, {"kill", "e"}, {"resume", "c"}},
+              "d" -> {{"kill", "d"}, {"yield"}, {"yield"}, {"list"}},
+              "e" -> {{"list"}, {"yield"}, {"wait"}, {"kill", "c"}},
+              "f" -> {{"resume", "b"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["c", "kill", "e", "E_INVARG"], ["c", "resume", "c", "E_INVARG"], ["c", "ends"], ["a", "goes on"], ["a", "sees", ["d", "b", "f"]], ["d", "starts"], ["b", "goes on"], ["b", "ends"], ["f", "starts"], ["f", "resume", "b", "E_INVARG"], ["a", "goes on"], ["a", "ends"], ["f", "goes on"], ["f", "ends"], ["e", "starts"], ["e", "sees", []], ["e", "goes on"]], ["e"]]
+        - case: 129
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"resume", "b"}},
+              "b" -> {{"resume", "a"}, {"yield"}, {"resume", "d"}, {"resume", "b"}},
+              "c" -> {{"list"}},
+              "d" -> {{"yield"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "a", 0], ["c", "starts"], ["c", "sees", ["d", "a", "b"]], ["c", "ends"], ["d", "starts"], ["a", "b"], ["a", "resume", "b", 0], ["a", "ends"], ["b", "a"], ["b", "resume", "d", 0], ["b", "resume", "b", "E_INVARG"], ["b", "ends"], ["d", "b"], ["d", "resume", "d", "E_INVARG"], ["d", "ends"]], []]
+        - case: 130
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"kill", "c"}, {"fork", "c", 0}, {"fork", "e", 0}, {"list"}, {"wait"}, {"wait"}},
+              "b" -> {{"fork", "d", 0}, {"resume", "c"}, {"yield"}},
+              "c" -> {{"list"}, {"yield"}},
+              "d" -> {{"resume", "b"}, {"resume", "b"}, {"kill", "d"}, {"wait"}},
+              "e" -> {{"wait"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "c", "E_INVARG"], ["a", "sees", ["b", "c", "e"]], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["c", "starts"], ["c", "sees", ["e", "d", "b", "a"]], ["e", "starts"], ["d", "starts"], ["d", "resume", "b", 0], ["d", "resume", "b", 0], ["b", "d"], ["b", "ends"], ["c", "goes on"], ["c", "ends"]], ["a", "e"]]
+        - case: 131
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"yield"}, {"resume", "a"}, {"fork", "d", 0}, {"fork", "e", 0}, {"resume", "c"}, {"resume", "f"}, {"fork", "f", 0}},
+              "b" -> {{"wait"}, {"list"}, {"yield"}, {"yield"}},
+              "c" -> {{"resume", "e"}, {"kill", "c"}},
+              "d" -> {{"wait"}},
+              "e" -> {{"list"}},
+              "f" -> {{"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["c", "resume", "e", "E_INVARG"], ["a", "goes on"], ["a", "resume", "a", "E_INVARG"], ["a", "resume", "c", "E_INVARG"], ["a", "resume", "f", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["e", "starts"], ["e", "sees", ["f", "b", "d"]], ["e", "ends"], ["f", "starts"], ["f", "resume", "e", "E_INVARG"], ["f", "ends"]], ["b", "d"]]
+        - case: 132
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"kill", "f"}, {"fork", "e", 0}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"kill", "a"}, {"wait"}, {"fork", "f", 0}, {"yield"}},
+              "c" -> {{"yield"}},
+              "d" -> {{"resume", "e"}, {"list"}, {"resume", "e"}},
+              "e" -> {{"yield"}, {"yield"}},
+              "f" -> {{"yield"}, {"resume", "f"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "f", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "kill", "a", "E_INVARG"], ["e", "starts"], ["c", "starts"], ["d", "starts"], ["d", "resume", "e", 0], ["d", "sees", ["e", "c", "b"]], ["d", "resume", "e", 0], ["d", "ends"], ["e", "d"], ["c", "goes on"], ["c", "ends"], ["e", "goes on"], ["e", "ends"]], ["b"]]
+        - case: 133
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"resume", "e"}},
+              "b" -> {{"fork", "c", 1000}, {"list"}, {"fork", "d", 1000}, {"fork", "e", 2000}, {"resume", "c"}, {"resume", "f"}, {"fork", "f", 0}, {"list"}},
+              "c" -> {{"yield"}},
+              "d" -> {{"list"}, {"kill", "a"}},
+              "e" -> {{"resume", "e"}},
+              "f" -> {{"wait"}, {"resume", "e"}, {"resume", "b"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["a", "c"]], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "f", "E_INVARG"], ["b", "sees", ["a", "f", "c", "d", "e"]], ["b", "ends"], ["a", "goes on"], ["a", "resume", "e", "E_INVARG"], ["a", "ends"], ["f", "starts"]], ["c", "d", "e", "f"]]
+        - case: 134
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "e", 0}, {"yield"}},
+              "b" -> {{"fork", "d", 0}, {"resume", "a"}, {"wait"}, {"kill", "f"}},
+              "c" -> {{"list"}},
+              "d" -> {{"fork", "f", 2000}, {"yield"}, {"yield"}, {"yield"}},
+              "e" -> {{"yield"}, {"kill", "f"}, {"yield"}},
+              "f" -> {{"resume", "d"}, {"wait"}, {"yield"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["b", "resume", "a", 0], ["c", "starts"], ["c", "sees", ["e", "a", "d", "b"]], ["c", "ends"], ["e", "starts"], ["a", "b"], ["a", "ends"], ["d", "starts"], ["e", "goes on"], ["e", "kill", "f", 0], ["d", "goes on"], ["e", "goes on"], ["e", "ends"], ["d", "goes on"], ["d", "goes on"], ["d", "ends"]], ["b"]]
+        - case: 135
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"resume", "b"}, {"fork", "b", 0}, {"yield"}, {"fork", "c", 0}, {"fork", "d", 2000}, {"wait"}},
+              "b" -> {{"yield"}, {"yield"}, {"fork", "f", 2000}, {"resume", "e"}, {"resume", "e"}},
+              "c" -> {{"resume", "a"}, {"resume", "f"}, {"fork", "e", 2000}, {"list"}},
+              "d" -> {{"wait"}, {"list"}},
+              "e" -> {{"kill", "e"}, {"yield"}, {"resume", "f"}, {"resume", "c"}},
+              "f" -> {{"kill", "c"}, {"kill", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["a", "goes on"], ["b", "goes on"], ["c", "starts"], ["c", "resume", "a", 0], ["c", "resume", "f", "E_INVARG"], ["c", "sees", ["b", "a", "d", "e"]], ["c", "ends"], ["b", "goes on"], ["b", "resume", "e", "E_INVARG"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["a", "c"], ["a", "ends"]], ["d", "e", "f"]]
+        - case: 136
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"resume", "d"}, {"fork", "c", 0}, {"fork", "f", 1000}, {"yield"}, {"kill", "d"}, {"yield"}},
+              "b" -> {{"yield"}, {"kill", "a"}, {"list"}},
+              "c" -> {{"resume", "b"}, {"fork", "d", 0}, {"list"}},
+              "d" -> {{"resume", "e"}, {"yield"}, {"resume", "b"}, {"fork", "e", 0}},
+              "e" -> {{"kill", "f"}, {"yield"}},
+              "f" -> {{"yield"}, {"kill", "d"}, {"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["c", "resume", "b", 0], ["c", "sees", ["a", "b", "d", "f"]], ["c", "ends"], ["a", "goes on"], ["a", "kill", "d", 0], ["b", "c"], ["b", "kill", "a", 0], ["b", "sees", ["f"]], ["b", "ends"]], ["f"]]
+        - case: 138
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"fork", "c", 0}, {"yield"}, {"kill", "e"}, {"fork", "e", 0}},
+              "b" -> {{"resume", "d"}, {"yield"}, {"yield"}, {"resume", "e"}},
+              "c" -> {{"resume", "f"}, {"fork", "d", 0}, {"fork", "f", 1000}, {"yield"}},
+              "d" -> {{"list"}},
+              "e" -> {{"resume", "f"}, {"list"}},
+              "f" -> {{"resume", "b"}, {"kill", "f"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["c", "starts"], ["c", "resume", "f", "E_INVARG"], ["a", "goes on"], ["a", "kill", "e", "E_INVARG"], ["a", "ends"], ["b", "goes on"], ["d", "starts"], ["d", "sees", ["c", "e", "b", "f"]], ["d", "ends"], ["c", "goes on"], ["c", "ends"], ["e", "starts"], ["e", "resume", "f", "E_INVARG"], ["e", "sees", ["b", "f"]], ["e", "ends"], ["b", "goes on"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"]], ["f"]]
+        - case: 139
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "d", 0}, {"fork", "f", 0}, {"wait"}},
+              "b" -> {{"resume", "b"}, {"fork", "c", 0}, {"kill", "f"}, {"list"}, {"yield"}, {"fork", "e", 0}},
+              "c" -> {{"resume", "b"}, {"yield"}},
+              "d" -> {{"kill", "c"}, {"resume", "f"}, {"yield"}, {"yield"}},
+              "e" -> {{"yield"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["b", "kill", "f", 0], ["b", "sees", ["d", "c", "a"]], ["d", "starts"], ["d", "kill", "c", 0], ["d", "resume", "f", "E_INVARG"], ["b", "goes on"], ["b", "ends"], ["d", "goes on"], ["e", "starts"], ["d", "goes on"], ["d", "ends"], ["e", "goes on"], ["e", "ends"]], ["a"]]
+        - case: 141
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "d", 0}, {"wait"}, {"yield"}},
+              "b" -> {{"resume", "b"}, {"fork", "c", 0}},
+              "c" -> {{"wait"}, {"list"}},
+              "d" -> {{"resume", "a"}, {"resume", "d"}, {"list"}, {"kill", "c"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["b", "ends"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "resume", "d", "E_INVARG"], ["d", "sees", ["c", "a"]], ["d", "kill", "c", 0], ["d", "ends"], ["a", "d"], ["a", "goes on"], ["a", "ends"]], []]
+        - case: 143
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"fork", "c", 0}, {"wait"}, {"kill", "b"}},
+              "b" -> {{"yield"}, {"resume", "a"}, {"fork", "d", 2000}, {"resume", "c"}, {"resume", "b"}, {"fork", "e", 0}},
+              "c" -> {{"list"}, {"resume", "c"}, {"yield"}},
+              "d" -> {{"list"}, {"resume", "e"}, {"yield"}},
+              "e" -> {{"wait"}, {"resume", "b"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["a", "goes on"], ["b", "goes on"], ["b", "resume", "a", 0], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "b", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "sees", ["a", "e", "d"]], ["c", "resume", "c", "E_INVARG"], ["a", "b"], ["a", "kill", "b", "E_INVARG"], ["a", "ends"], ["e", "starts"], ["c", "goes on"], ["c", "ends"]], ["d", "e"]]
+        - case: 144
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"resume", "b"}, {"fork", "d", 0}, {"fork", "e", 0}},
+              "b" -> {{"resume", "e"}, {"fork", "f", 0}, {"list"}},
+              "c" -> {{"resume", "e"}},
+              "d" -> {{"resume", "a"}},
+              "e" -> {{"kill", "f"}, {"list"}, {"kill", "c"}, {"wait"}},
+              "f" -> {{"yield"}, {"yield"}, {"yield"}, {"kill", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "sees", ["c", "d", "e", "f"]], ["b", "ends"], ["c", "starts"], ["c", "resume", "e", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["d", "resume", "a", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "kill", "f", 0], ["e", "sees", []], ["e", "kill", "c", "E_INVARG"]], ["e"]]
+        - case: 145
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 1000}, {"list"}, {"fork", "d", 2000}, {"kill", "e"}, {"yield"}, {"list"}},
+              "b" -> {{"fork", "f", 0}, {"yield"}, {"yield"}, {"wait"}},
+              "c" -> {{"wait"}, {"fork", "e", 1000}},
+              "d" -> {{"wait"}, {"wait"}},
+              "e" -> {{"wait"}, {"yield"}, {"yield"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "c"]], ["a", "kill", "e", "E_INVARG"], ["b", "starts"], ["a", "goes on"], ["a", "sees", ["f", "b", "c", "d"]], ["a", "ends"], ["f", "starts"], ["b", "goes on"], ["f", "goes on"], ["f", "ends"], ["b", "goes on"]], ["c", "d", "b"]]
+        - case: 146
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"resume", "e"}, {"fork", "d", 1000}, {"list"}, {"resume", "a"}, {"fork", "e", 0}},
+              "b" -> {{"kill", "e"}, {"yield"}, {"resume", "d"}, {"fork", "c", 0}, {"fork", "f", 0}, {"wait"}},
+              "c" -> {{"kill", "a"}, {"list"}, {"resume", "a"}},
+              "d" -> {{"list"}, {"resume", "d"}, {"kill", "b"}, {"kill", "a"}},
+              "e" -> {{"wait"}, {"yield"}},
+              "f" -> {{"resume", "f"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "e", "E_INVARG"], ["a", "goes on"], ["a", "resume", "e", "E_INVARG"], ["a", "sees", ["b", "d"]], ["a", "resume", "a", "E_INVARG"], ["a", "ends"], ["b", "goes on"], ["b", "resume", "d", "E_INVARG"], ["e", "starts"], ["c", "starts"], ["c", "kill", "a", "E_INVARG"], ["c", "sees", ["f", "d", "b", "e"]], ["c", "resume", "a", "E_INVARG"], ["c", "ends"], ["f", "starts"], ["f", "resume", "f", "E_INVARG"], ["f", "resume", "d", "E_INVARG"], ["f", "ends"]], ["d", "b", "e"]]
+        - case: 147
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 1000}, {"yield"}},
+              "b" -> {{"resume", "d"}, {"fork", "c", 2000}, {"fork", "e", 0}, {"list"}, {"wait"}, {"list"}},
+              "c" -> {{"resume", "d"}},
+              "d" -> {{"resume", "c"}, {"fork", "f", 0}},
+              "e" -> {{"list"}, {"wait"}},
+              "f" -> {{"kill", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "d", "E_INVARG"], ["b", "sees", ["a", "e", "d", "c"]], ["a", "goes on"], ["a", "ends"], ["e", "starts"], ["e", "sees", ["d", "c", "b"]]], ["d", "c", "b", "e"]]
+        - case: 149
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "a"}, {"fork", "e", 0}, {"yield"}, {"list"}, {"resume", "b"}},
+              "c" -> {{"yield"}, {"kill", "a"}, {"wait"}, {"wait"}},
+              "d" -> {{"resume", "b"}, {"kill", "c"}},
+              "e" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "resume", "a", 0], ["a", "b"], ["a", "ends"], ["c", "starts"], ["d", "starts"], ["d", "resume", "b", 0], ["d", "kill", "c", 0], ["d", "ends"], ["e", "starts"], ["e", "sees", ["b"]], ["e", "ends"], ["b", "d"], ["b", "sees", []], ["b", "resume", "b", "E_INVARG"], ["b", "ends"]], []]
+        - case: 151
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"list"}, {"fork", "c", 0}},
+              "b" -> {{"resume", "b"}, {"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 1000}, {"yield"}, {"kill", "a"}, {"yield"}},
+              "c" -> {{"yield"}, {"kill", "b"}, {"list"}},
+              "d" -> {{"yield"}, {"kill", "a"}, {"list"}},
+              "e" -> {{"list"}, {"kill", "e"}, {"wait"}, {"list"}},
+              "f" -> {{"list"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["a", "sees", ["b"]], ["a", "ends"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["c", "starts"], ["d", "starts"], ["e", "starts"], ["e", "sees", ["b", "c", "d", "f"]], ["b", "goes on"], ["b", "kill", "a", "E_INVARG"], ["c", "goes on"], ["c", "kill", "b", 0], ["c", "sees", ["d", "f"]], ["c", "ends"], ["d", "goes on"], ["d", "kill", "a", "E_INVARG"], ["d", "sees", ["f"]], ["d", "ends"]], ["f"]]
+        - case: 152
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"yield"}, {"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 2000}},
+              "b" -> {{"resume", "a"}, {"resume", "e"}, {"wait"}, {"wait"}, {"fork", "c", 1000}},
+              "c" -> {{"yield"}},
+              "d" -> {{"wait"}, {"kill", "c"}, {"yield"}},
+              "e" -> {{"kill", "c"}, {"list"}, {"resume", "e"}, {"kill", "c"}},
+              "f" -> {{"resume", "a"}, {"resume", "d"}, {"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["b", "resume", "a", 0], ["b", "resume", "e", "E_INVARG"], ["a", "b"], ["a", "ends"], ["d", "starts"], ["e", "starts"], ["e", "kill", "c", "E_INVARG"], ["e", "sees", ["f", "b", "d"]], ["e", "resume", "e", "E_INVARG"], ["e", "kill", "c", "E_INVARG"], ["e", "ends"]], ["f", "b", "d"]]
+        - case: 154
+          plan: |-
+            [
+              "a" -> {{"list"}, {"yield"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"resume", "b"}, {"fork", "f", 2000}},
+              "b" -> {{"wait"}, {"kill", "a"}, {"kill", "c"}, {"kill", "b"}, {"fork", "e", 2000}},
+              "c" -> {{"resume", "f"}, {"resume", "b"}, {"list"}, {"kill", "d"}},
+              "d" -> {{"resume", "e"}, {"wait"}, {"kill", "a"}},
+              "e" -> {{"resume", "c"}, {"resume", "a"}, {"list"}},
+              "f" -> {{"kill", "e"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["a", "goes on"], ["a", "resume", "b", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["c", "starts"], ["c", "resume", "f", "E_INVARG"], ["c", "resume", "b", 0], ["c", "sees", ["d", "b", "f"]], ["c", "kill", "d", 0], ["c", "ends"], ["b", "c"], ["b", "kill", "a", "E_INVARG"], ["b", "kill", "c", "E_INVARG"]], ["f"]]
+        - case: 155
+          plan: |-
+            [
+              "a" -> {{"resume", "d"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "f", 0}},
+              "b" -> {{"wait"}},
+              "c" -> {{"fork", "d", 0}, {"list"}, {"fork", "e", 0}, {"kill", "c"}},
+              "d" -> {{"resume", "f"}},
+              "e" -> {{"resume", "f"}, {"yield"}, {"kill", "f"}, {"resume", "b"}},
+              "f" -> {{"kill", "c"}, {"resume", "a"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["c", "starts"], ["c", "sees", ["f", "d", "b"]], ["f", "starts"], ["f", "kill", "c", "E_INVARG"], ["f", "resume", "a", "E_INVARG"], ["d", "starts"], ["d", "resume", "f", 0], ["d", "ends"], ["e", "starts"], ["e", "resume", "f", 0], ["f", "e"], ["f", "ends"], ["e", "goes on"], ["e", "kill", "f", "E_INVARG"], ["e", "resume", "b", 0], ["e", "ends"], ["b", "e"], ["b", "ends"]], []]
+        - case: 156
+          plan: |-
+            [
+              "a" -> {{"resume", "e"}, {"fork", "b", 0}, {"resume", "e"}, {"yield"}, {"resume", "c"}, {"fork", "e", 0}, {"fork", "f", 1000}},
+              "b" -> {{"fork", "c", 0}, {"kill", "f"}, {"fork", "d", 0}, {"wait"}},
+              "c" -> {{"resume", "a"}},
+              "d" -> {{"yield"}},
+              "e" -> {{"list"}},
+              "f" -> {{"resume", "f"}, {"kill", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "e", "E_INVARG"], ["a", "resume", "e", "E_INVARG"], ["b", "starts"], ["b", "kill", "f", "E_INVARG"], ["a", "goes on"], ["a", "resume", "c", "E_INVARG"], ["a", "ends"], ["c", "starts"], ["c", "resume", "a", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["e", "starts"], ["e", "sees", ["d", "f", "b"]], ["e", "ends"], ["d", "goes on"], ["d", "ends"]], ["f", "b"]]
+        - case: 158
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"kill", "a"}, {"fork", "c", 0}, {"resume", "a"}},
+              "b" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 0}, {"list"}},
+              "c" -> {{"wait"}, {"list"}, {"kill", "f"}},
+              "d" -> {{"kill", "f"}, {"resume", "e"}},
+              "e" -> {{"resume", "d"}, {"resume", "a"}, {"kill", "c"}},
+              "f" -> {{"list"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "sees", ["a", "d", "e", "f"]], ["b", "ends"], ["a", "goes on"], ["d", "starts"], ["d", "kill", "f", 0], ["d", "resume", "e", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "resume", "d", "E_INVARG"], ["e", "resume", "a", "E_INVARG"], ["e", "kill", "c", "E_INVARG"], ["e", "ends"]], []]
+        - case: 161
+          plan: |-
+            [
+              "a" -> {{"resume", "f"}, {"kill", "c"}, {"resume", "a"}, {"fork", "b", 0}},
+              "b" -> {{"fork", "c", 2000}, {"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 0}, {"wait"}, {"yield"}, {"resume", "a"}},
+              "c" -> {{"resume", "f"}, {"resume", "c"}, {"resume", "a"}, {"yield"}},
+              "d" -> {{"list"}, {"yield"}, {"kill", "d"}, {"kill", "b"}},
+              "e" -> {{"kill", "a"}},
+              "f" -> {{"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["a", "kill", "c", "E_INVARG"], ["a", "resume", "a", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["d", "starts"], ["d", "sees", ["e", "f", "c", "b"]], ["e", "starts"], ["e", "kill", "a", "E_INVARG"], ["e", "ends"], ["f", "starts"], ["f", "resume", "a", "E_INVARG"], ["f", "ends"], ["d", "goes on"]], ["c", "b"]]
+        - case: 163
+          plan: |-
+            [
+              "a" -> {{"list"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}},
+              "b" -> {{"list"}, {"resume", "c"}, {"fork", "e", 0}, {"kill", "b"}},
+              "c" -> {{"resume", "d"}, {"kill", "c"}, {"list"}},
+              "d" -> {{"resume", "b"}, {"yield"}, {"wait"}, {"resume", "a"}},
+              "e" -> {{"resume", "e"}, {"list"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", []], ["b", "starts"], ["b", "sees", ["c", "d", "a"]], ["b", "resume", "c", "E_INVARG"], ["c", "starts"], ["c", "resume", "d", "E_INVARG"], ["d", "starts"], ["d", "resume", "b", "E_INVARG"], ["e", "starts"], ["e", "resume", "e", "E_INVARG"], ["e", "sees", ["d", "a"]], ["e", "sees", ["d", "a"]], ["e", "ends"], ["d", "goes on"]], ["a", "d"]]
+        - case: 164
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 1000}, {"fork", "d", 0}, {"yield"}, {"fork", "e", 2000}, {"list"}, {"fork", "f", 0}, {"yield"}, {"wait"}},
+              "b" -> {{"yield"}, {"wait"}},
+              "c" -> {{"yield"}},
+              "d" -> {{"yield"}, {"yield"}, {"resume", "c"}},
+              "e" -> {{"list"}, {"resume", "f"}, {"yield"}, {"yield"}},
+              "f" -> {{"resume", "c"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["d", "starts"], ["a", "goes on"], ["a", "sees", ["b", "d", "c", "e"]], ["b", "goes on"], ["d", "goes on"], ["f", "starts"], ["f", "resume", "c", "E_INVARG"], ["a", "goes on"], ["d", "goes on"], ["d", "resume", "c", "E_INVARG"], ["d", "ends"]], ["c", "e", "b", "f", "a"]]
+        - case: 165
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "c", 0}, {"yield"}, {"wait"}},
+              "b" -> {{"list"}, {"yield"}, {"kill", "d"}},
+              "c" -> {{"kill", "d"}, {"fork", "d", 2000}, {"fork", "e", 1000}, {"resume", "e"}, {"list"}},
+              "d" -> {{"kill", "b"}, {"kill", "b"}, {"yield"}, {"kill", "d"}},
+              "e" -> {{"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["c", "starts"], ["c", "kill", "d", "E_INVARG"], ["c", "resume", "e", "E_INVARG"], ["c", "sees", ["a", "e", "b", "d"]], ["c", "ends"], ["a", "goes on"]], ["e", "b", "d", "a"]]
+        - case: 166
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"wait"}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "e"}, {"fork", "e", 0}},
+              "c" -> {{"fork", "f", 0}, {"resume", "b"}},
+              "d" -> {{"kill", "c"}, {"kill", "f"}, {"wait"}, {"wait"}},
+              "e" -> {{"kill", "c"}, {"wait"}, {"yield"}},
+              "f" -> {{"kill", "b"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["c", "starts"], ["c", "resume", "b", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["d", "kill", "c", "E_INVARG"], ["d", "kill", "f", 0], ["e", "starts"], ["e", "kill", "c", "E_INVARG"]], ["a", "d", "e"]]
+        - case: 167
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"list"}, {"fork", "e", 0}, {"resume", "a"}, {"yield"}, {"kill", "a"}},
+              "b" -> {{"resume", "a"}, {"list"}, {"resume", "e"}, {"yield"}},
+              "c" -> {{"list"}, {"resume", "a"}, {"kill", "c"}, {"kill", "e"}},
+              "d" -> {{"wait"}, {"wait"}},
+              "e" -> {{"yield"}, {"list"}, {"resume", "b"}, {"kill", "e"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "c", "d"]], ["a", "resume", "a", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", 0], ["b", "sees", ["c", "d", "e", "a"]], ["b", "resume", "e", "E_INVARG"], ["c", "starts"], ["c", "sees", ["d", "e", "a", "b"]], ["c", "resume", "a", 0], ["d", "starts"], ["e", "starts"], ["a", "c"], ["b", "goes on"], ["b", "ends"], ["e", "goes on"], ["e", "sees", ["d"]], ["e", "resume", "b", "E_INVARG"]], ["d"]]
+        - case: 168
+          plan: |-
+            [
+              "a" -> {{"kill", "b"}, {"fork", "b", 0}, {"resume", "c"}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "f", 0}},
+              "b" -> {{"fork", "e", 1000}, {"list"}, {"kill", "b"}},
+              "c" -> {{"resume", "f"}, {"resume", "b"}},
+              "d" -> {{"wait"}, {"list"}, {"yield"}, {"kill", "f"}},
+              "e" -> {{"list"}},
+              "f" -> {{"kill", "e"}, {"resume", "e"}, {"wait"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "b", "E_INVARG"], ["a", "resume", "c", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "sees", ["c", "d", "f", "e"]], ["c", "starts"], ["c", "resume", "f", "E_INVARG"], ["c", "resume", "b", "E_INVARG"], ["c", "ends"], ["d", "starts"], ["f", "starts"], ["f", "kill", "e", 0], ["f", "resume", "e", "E_INVARG"]], ["d", "f"]]
+        - case: 169
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}},
+              "b" -> {{"kill", "d"}},
+              "c" -> {{"fork", "e", 1000}, {"yield"}, {"resume", "c"}, {"list"}},
+              "d" -> {{"wait"}},
+              "e" -> {{"resume", "d"}, {"yield"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["c", "starts"], ["d", "starts"], ["c", "goes on"], ["c", "resume", "c", "E_INVARG"], ["c", "sees", ["e", "b", "a", "d"]], ["c", "ends"]], ["e", "b", "a", "d"]]
+        - case: 170
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"list"}, {"fork", "c", 0}, {"fork", "d", 0}, {"yield"}, {"wait"}, {"kill", "c"}},
+              "b" -> {{"yield"}, {"yield"}},
+              "c" -> {{"fork", "e", 0}, {"list"}, {"yield"}, {"yield"}, {"kill", "c"}},
+              "d" -> {{"kill", "d"}},
+              "e" -> {{"resume", "d"}, {"yield"}, {"resume", "e"}, {"kill", "b"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b"]], ["b", "starts"], ["c", "starts"], ["c", "sees", ["d", "a", "b", "e"]], ["d", "starts"], ["a", "goes on"], ["b", "goes on"], ["e", "starts"], ["e", "resume", "d", "E_INVARG"], ["c", "goes on"], ["b", "goes on"], ["b", "ends"], ["e", "goes on"], ["e", "resume", "e", "E_INVARG"], ["e", "kill", "b", "E_INVARG"], ["e", "ends"], ["c", "goes on"]], ["a"]]
+        - case: 173
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"resume", "b"}, {"fork", "f", 0}, {"yield"}, {"kill", "a"}},
+              "b" -> {{"wait"}, {"kill", "f"}, {"fork", "e", 2000}},
+              "c" -> {{"yield"}, {"yield"}},
+              "d" -> {{"list"}, {"kill", "e"}},
+              "e" -> {{"list"}, {"list"}},
+              "f" -> {{"resume", "f"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["d", "starts"], ["d", "sees", ["f", "a", "c", "b"]], ["d", "kill", "e", "E_INVARG"], ["d", "ends"], ["f", "starts"], ["f", "resume", "f", "E_INVARG"], ["f", "ends"], ["a", "goes on"], ["c", "goes on"], ["c", "goes on"], ["c", "ends"]], ["b"]]
+        - case: 174
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"wait"}, {"yield"}, {"yield"}, {"wait"}},
+              "b" -> {{"fork", "c", 0}, {"yield"}, {"resume", "e"}, {"wait"}, {"kill", "c"}},
+              "c" -> {{"resume", "c"}, {"fork", "d", 0}, {"kill", "e"}, {"yield"}, {"yield"}},
+              "d" -> {{"fork", "e", 0}, {"resume", "a"}},
+              "e" -> {{"list"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["c", "resume", "c", "E_INVARG"], ["c", "kill", "e", "E_INVARG"], ["b", "goes on"], ["b", "resume", "e", "E_INVARG"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "ends"], ["c", "goes on"], ["a", "d"], ["e", "starts"], ["e", "sees", ["c", "a", "b"]], ["c", "goes on"], ["c", "ends"], ["a", "goes on"], ["a", "goes on"]], ["b", "e", "a"]]
+        - case: 176
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"list"}, {"fork", "e", 1000}},
+              "b" -> {{"fork", "c", 1000}, {"fork", "f", 0}, {"resume", "c"}, {"list"}},
+              "c" -> {{"yield"}},
+              "d" -> {{"resume", "a"}},
+              "e" -> {{"kill", "b"}, {"list"}, {"resume", "b"}, {"list"}},
+              "f" -> {{"yield"}, {"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "d"]], ["a", "ends"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["b", "sees", ["d", "f", "e", "c"]], ["b", "ends"], ["d", "starts"], ["d", "resume", "a", "E_INVARG"], ["d", "ends"], ["f", "starts"], ["f", "goes on"], ["f", "sees", ["e", "c"]], ["f", "ends"]], ["e", "c"]]
+        - case: 177
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"kill", "d"}, {"fork", "c", 0}, {"fork", "d", 0}, {"resume", "f"}, {"fork", "e", 1000}, {"wait"}},
+              "b" -> {{"resume", "b"}, {"list"}},
+              "c" -> {{"resume", "b"}, {"fork", "f", 0}, {"yield"}},
+              "d" -> {{"resume", "a"}, {"resume", "b"}, {"list"}},
+              "e" -> {{"kill", "b"}, {"wait"}, {"resume", "a"}, {"kill", "a"}},
+              "f" -> {{"yield"}, {"wait"}, {"yield"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["b", "sees", ["a"]], ["b", "ends"], ["a", "goes on"], ["a", "kill", "d", "E_INVARG"], ["a", "resume", "f", "E_INVARG"], ["c", "starts"], ["c", "resume", "b", "E_INVARG"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "resume", "b", "E_INVARG"], ["d", "sees", ["f", "c", "a", "e"]], ["d", "ends"], ["f", "starts"], ["c", "goes on"], ["c", "ends"], ["a", "d"], ["a", "ends"], ["f", "goes on"]], ["e", "f"]]
+        - case: 179
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"wait"}, {"yield"}},
+              "b" -> {{"list"}, {"yield"}, {"fork", "c", 1000}, {"fork", "d", 0}, {"resume", "b"}},
+              "c" -> {{"wait"}},
+              "d" -> {{"fork", "e", 0}, {"yield"}, {"fork", "f", 1000}, {"list"}, {"kill", "f"}},
+              "e" -> {{"resume", "a"}, {"wait"}, {"yield"}, {"resume", "b"}},
+              "f" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "sees", ["a"]], ["b", "goes on"], ["b", "resume", "b", "E_INVARG"], ["b", "ends"], ["d", "starts"], ["e", "starts"], ["e", "resume", "a", 0], ["d", "goes on"], ["d", "sees", ["a", "c", "f", "e"]], ["d", "kill", "f", 0], ["d", "ends"], ["a", "e"], ["a", "goes on"], ["a", "ends"]], ["c", "e"]]
+        - case: 181
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"fork", "e", 0}, {"wait"}},
+              "b" -> {{"yield"}, {"kill", "e"}, {"wait"}},
+              "c" -> {{"fork", "d", 0}, {"wait"}, {"resume", "d"}},
+              "d" -> {{"yield"}, {"resume", "c"}},
+              "e" -> {{"kill", "d"}, {"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["c", "starts"], ["e", "starts"], ["e", "kill", "d", 0], ["e", "resume", "e", "E_INVARG"], ["e", "ends"], ["b", "goes on"], ["b", "kill", "e", "E_INVARG"]], ["a", "c", "b"]]
+        - case: 182
+          plan: |-
+            [
+              "a" -> {{"resume", "b"}, {"yield"}, {"resume", "c"}, {"fork", "b", 0}, {"wait"}, {"fork", "f", 0}},
+              "b" -> {{"resume", "a"}, {"fork", "c", 0}, {"fork", "d", 2000}, {"fork", "e", 0}, {"list"}, {"resume", "d"}},
+              "c" -> {{"kill", "e"}},
+              "d" -> {{"resume", "f"}, {"wait"}},
+              "e" -> {{"resume", "e"}, {"wait"}, {"yield"}, {"resume", "d"}},
+              "f" -> {{"yield"}, {"kill", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "b", "E_INVARG"], ["a", "goes on"], ["a", "resume", "c", "E_INVARG"], ["b", "starts"], ["b", "resume", "a", 0], ["b", "sees", ["a", "c", "e", "d"]], ["b", "resume", "d", "E_INVARG"], ["b", "ends"], ["a", "b"], ["a", "ends"], ["c", "starts"], ["c", "kill", "e", 0], ["c", "ends"], ["f", "starts"], ["f", "goes on"], ["f", "kill", "a", "E_INVARG"], ["f", "ends"]], ["d"]]
+        - case: 183
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "d", 0}, {"yield"}, {"resume", "a"}, {"yield"}},
+              "b" -> {{"fork", "c", 0}, {"resume", "c"}, {"resume", "c"}, {"yield"}, {"yield"}},
+              "c" -> {{"list"}},
+              "d" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "resume", "c", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["d", "starts"], ["a", "goes on"], ["a", "resume", "a", "E_INVARG"], ["c", "starts"], ["c", "sees", ["b", "d", "a"]], ["c", "ends"], ["b", "goes on"], ["d", "goes on"], ["d", "ends"], ["a", "goes on"], ["a", "ends"], ["b", "goes on"], ["b", "ends"]], []]
+        - case: 185
+          plan: |-
+            [
+              "a" -> {{"resume", "a"}, {"kill", "c"}, {"fork", "b", 0}, {"resume", "d"}, {"fork", "c", 0}, {"yield"}},
+              "b" -> {{"resume", "b"}, {"resume", "c"}, {"yield"}, {"list"}},
+              "c" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"list"}},
+              "d" -> {{"resume", "a"}},
+              "e" -> {{"fork", "f", 2000}, {"resume", "b"}},
+              "f" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "a", "E_INVARG"], ["a", "kill", "c", "E_INVARG"], ["a", "resume", "d", "E_INVARG"], ["b", "starts"], ["b", "resume", "b", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["c", "starts"], ["c", "sees", ["a", "b", "d", "e"]], ["c", "ends"], ["a", "goes on"], ["a", "ends"], ["b", "goes on"], ["b", "sees", ["d", "e"]], ["b", "ends"], ["d", "starts"], ["d", "resume", "a", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "resume", "b", "E_INVARG"], ["e", "ends"]], ["f"]]
+        - case: 186
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "f", 0}, {"yield"}, {"kill", "f"}, {"list"}},
+              "b" -> {{"kill", "e"}, {"fork", "c", 0}, {"fork", "d", 0}, {"fork", "e", 0}},
+              "c" -> {{"list"}, {"list"}, {"yield"}},
+              "d" -> {{"resume", "f"}, {"resume", "e"}},
+              "e" -> {{"kill", "b"}, {"kill", "d"}, {"wait"}, {"resume", "b"}},
+              "f" -> {{"kill", "c"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "e", "E_INVARG"], ["b", "ends"], ["f", "starts"], ["f", "kill", "c", 0], ["f", "ends"], ["a", "goes on"], ["a", "kill", "f", "E_INVARG"], ["a", "sees", ["d", "e"]], ["a", "ends"], ["d", "starts"], ["d", "resume", "f", "E_INVARG"], ["d", "resume", "e", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "kill", "b", "E_INVARG"], ["e", "kill", "d", "E_INVARG"]], ["e"]]
+        - case: 187
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "c", 0}, {"resume", "b"}, {"yield"}, {"fork", "d", 0}, {"yield"}, {"fork", "e", 2000}},
+              "b" -> {{"fork", "f", 0}, {"yield"}},
+              "c" -> {{"yield"}, {"yield"}},
+              "d" -> {{"resume", "a"}, {"resume", "b"}},
+              "e" -> {{"yield"}, {"resume", "b"}},
+              "f" -> {{"list"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "b", "E_INVARG"], ["b", "starts"], ["c", "starts"], ["a", "goes on"], ["f", "starts"], ["f", "sees", ["b", "c", "d", "a"]], ["f", "ends"], ["b", "goes on"], ["b", "ends"], ["c", "goes on"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "resume", "b", "E_INVARG"], ["d", "ends"], ["a", "d"], ["a", "ends"], ["c", "goes on"], ["c", "ends"]], ["e"]]
+        - case: 188
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"resume", "d"}, {"fork", "e", 0}, {"kill", "b"}, {"fork", "f", 0}, {"list"}},
+              "b" -> {{"list"}, {"resume", "a"}, {"resume", "c"}},
+              "c" -> {{"resume", "b"}, {"fork", "d", 0}, {"kill", "b"}, {"resume", "f"}, {"resume", "e"}},
+              "d" -> {{"yield"}, {"resume", "d"}},
+              "e" -> {{"list"}, {"yield"}, {"resume", "b"}, {"list"}},
+              "f" -> {{"kill", "d"}, {"resume", "d"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["a", "kill", "b", 0], ["a", "sees", ["c", "e", "f"]], ["a", "ends"], ["c", "starts"], ["c", "resume", "b", "E_INVARG"], ["c", "kill", "b", "E_INVARG"], ["c", "resume", "f", "E_INVARG"], ["c", "resume", "e", "E_INVARG"], ["c", "ends"], ["e", "starts"], ["e", "sees", ["f", "d"]], ["f", "starts"], ["f", "kill", "d", 0], ["f", "resume", "d", "E_INVARG"], ["f", "ends"], ["e", "goes on"], ["e", "resume", "b", "E_INVARG"], ["e", "sees", []], ["e", "ends"]], []]
+        - case: 189
+          plan: |-
+            [
+              "a" -> {{"resume", "f"}, {"fork", "b", 0}, {"fork", "c", 0}, {"fork", "d", 0}, {"wait"}, {"fork", "e", 0}, {"kill", "b"}},
+              "b" -> {{"kill", "e"}, {"resume", "c"}, {"kill", "b"}},
+              "c" -> {{"kill", "f"}, {"fork", "f", 0}, {"wait"}},
+              "d" -> {{"list"}, {"wait"}, {"resume", "c"}, {"list"}},
+              "e" -> {{"yield"}, {"list"}, {"resume", "f"}, {"resume", "f"}},
+              "f" -> {{"resume", "a"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "f", "E_INVARG"], ["b", "starts"], ["b", "kill", "e", "E_INVARG"], ["b", "resume", "c", "E_INVARG"], ["c", "starts"], ["c", "kill", "f", "E_INVARG"], ["d", "starts"], ["d", "sees", ["f", "a", "c"]], ["f", "starts"], ["f", "resume", "a", 0], ["f", "ends"], ["a", "f"], ["a", "kill", "b", "E_INVARG"], ["a", "ends"], ["e", "starts"], ["e", "goes on"], ["e", "sees", ["c", "d"]], ["e", "resume", "f", "E_INVARG"], ["e", "resume", "f", "E_INVARG"], ["e", "ends"]], ["c", "d"]]
+        - case: 191
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "c", 0}, {"list"}, {"kill", "d"}, {"fork", "e", 0}},
+              "b" -> {{"yield"}, {"wait"}, {"resume", "c"}},
+              "c" -> {{"fork", "d", 0}, {"wait"}, {"kill", "a"}},
+              "d" -> {{"resume", "e"}, {"resume", "b"}, {"list"}},
+              "e" -> {{"resume", "b"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "sees", ["b", "c"]], ["a", "kill", "d", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["c", "starts"], ["e", "starts"], ["e", "resume", "b", 0], ["b", "e"], ["d", "starts"], ["d", "resume", "e", 0], ["d", "resume", "b", 0], ["d", "sees", ["e", "b", "c"]], ["d", "ends"], ["e", "d"], ["e", "ends"], ["b", "d"], ["b", "resume", "c", 0], ["b", "ends"], ["c", "b"], ["c", "kill", "a", "E_INVARG"], ["c", "ends"]], []]
+        - case: 192
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"wait"}, {"resume", "a"}, {"yield"}, {"fork", "e", 2000}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"fork", "f", 0}, {"list"}},
+              "c" -> {{"yield"}},
+              "d" -> {{"wait"}, {"yield"}},
+              "e" -> {{"resume", "a"}, {"yield"}, {"resume", "a"}, {"yield"}},
+              "f" -> {{"yield"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["b", "starts"], ["b", "sees", ["c", "d", "f", "a"]], ["b", "ends"], ["c", "starts"], ["d", "starts"], ["f", "starts"], ["c", "goes on"], ["c", "ends"], ["f", "goes on"]], ["a", "d", "f"]]
+        - case: 194
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 2000}, {"fork", "c", 0}, {"wait"}},
+              "b" -> {{"list"}, {"fork", "f", 0}, {"yield"}},
+              "c" -> {{"fork", "d", 0}, {"fork", "e", 0}, {"list"}},
+              "d" -> {{"resume", "a"}, {"kill", "c"}, {"resume", "c"}, {"resume", "f"}},
+              "e" -> {{"list"}, {"resume", "b"}, {"kill", "f"}, {"kill", "e"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["c", "starts"], ["c", "sees", ["d", "e", "b", "a"]], ["c", "ends"], ["d", "starts"], ["d", "resume", "a", 0], ["d", "kill", "c", "E_INVARG"], ["d", "resume", "c", "E_INVARG"], ["d", "resume", "f", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "sees", ["a", "b"]], ["e", "resume", "b", "E_INVARG"], ["e", "kill", "f", "E_INVARG"], ["a", "d"], ["a", "ends"]], ["b"]]
+        - case: 195
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 1000}, {"resume", "d"}, {"fork", "c", 0}, {"fork", "d", 0}, {"list"}, {"fork", "e", 0}, {"wait"}, {"resume", "b"}},
+              "b" -> {{"kill", "e"}, {"kill", "f"}, {"wait"}, {"wait"}},
+              "c" -> {{"wait"}},
+              "d" -> {{"fork", "f", 0}, {"resume", "b"}},
+              "e" -> {{"kill", "d"}, {"wait"}, {"resume", "f"}, {"yield"}},
+              "f" -> {{"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "resume", "d", "E_INVARG"], ["a", "sees", ["c", "d", "b"]], ["c", "starts"], ["d", "starts"], ["d", "resume", "b", "E_INVARG"], ["d", "ends"], ["e", "starts"], ["e", "kill", "d", "E_INVARG"], ["f", "starts"], ["f", "goes on"], ["f", "ends"]], ["b", "a", "c", "e"]]
+        - case: 196
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"yield"}, {"fork", "e", 0}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"yield"}},
+              "c" -> {{"resume", "e"}, {"fork", "f", 0}, {"resume", "f"}, {"resume", "a"}, {"list"}},
+              "d" -> {{"resume", "e"}, {"list"}, {"resume", "e"}},
+              "e" -> {{"yield"}, {"wait"}, {"list"}, {"resume", "f"}},
+              "f" -> {{"kill", "f"}, {"resume", "e"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["a", "goes on"], ["a", "ends"], ["c", "starts"], ["c", "resume", "e", "E_INVARG"], ["c", "resume", "f", "E_INVARG"], ["c", "resume", "a", "E_INVARG"], ["c", "sees", ["d", "b", "e", "f"]], ["c", "ends"], ["d", "starts"], ["d", "resume", "e", "E_INVARG"], ["d", "sees", ["b", "e", "f"]], ["d", "resume", "e", "E_INVARG"], ["d", "ends"], ["b", "goes on"], ["b", "ends"], ["e", "starts"], ["f", "starts"], ["e", "goes on"]], ["e"]]
+        - case: 197
+          plan: |-
+            [
+              "a" -> {{"yield"}, {"fork", "b", 0}, {"fork", "e", 0}, {"fork", "f", 0}, {"resume", "c"}},
+              "b" -> {{"fork", "c", 0}, {"fork", "d", 0}, {"resume", "f"}, {"wait"}, {"wait"}},
+              "c" -> {{"wait"}, {"yield"}, {"yield"}},
+              "d" -> {{"yield"}, {"kill", "a"}, {"resume", "a"}},
+              "e" -> {{"kill", "b"}},
+              "f" -> {{"kill", "c"}, {"yield"}, {"list"}, {"yield"}}
+            ]
+          result: [[["a", "starts"], ["a", "goes on"], ["a", "resume", "c", "E_INVARG"], ["a", "ends"], ["b", "starts"], ["b", "resume", "f", "E_INVARG"], ["e", "starts"], ["e", "kill", "b", 0], ["e", "ends"], ["f", "starts"], ["f", "kill", "c", 0], ["d", "starts"], ["f", "goes on"], ["f", "sees", ["d"]], ["d", "goes on"], ["d", "kill", "a", "E_INVARG"], ["d", "resume", "a", "E_INVARG"], ["d", "ends"], ["f", "goes on"], ["f", "ends"]], []]
+        - case: 198
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"kill", "c"}, {"fork", "c", 1000}, {"yield"}, {"yield"}, {"fork", "d", 0}, {"fork", "e", 0}, {"fork", "f", 1000}, {"resume", "c"}},
+              "b" -> {{"wait"}, {"resume", "e"}},
+              "c" -> {{"resume", "e"}, {"wait"}, {"resume", "b"}, {"resume", "b"}},
+              "d" -> {{"resume", "b"}, {"yield"}},
+              "e" -> {{"resume", "d"}, {"list"}, {"list"}},
+              "f" -> {{"resume", "c"}, {"wait"}}
+            ]
+          result: [[["a", "starts"], ["a", "kill", "c", "E_INVARG"], ["b", "starts"], ["a", "goes on"], ["a", "goes on"], ["a", "resume", "c", "E_INVARG"], ["a", "ends"], ["d", "starts"], ["d", "resume", "b", 0], ["e", "starts"], ["e", "resume", "d", 0], ["e", "sees", ["b", "d", "c", "f"]], ["e", "sees", ["b", "d", "c", "f"]], ["e", "ends"], ["b", "d"], ["b", "resume", "e", "E_INVARG"], ["b", "ends"], ["d", "e"], ["d", "ends"]], ["c", "f"]]
+        - case: 200
+          plan: |-
+            [
+              "a" -> {{"fork", "b", 0}, {"fork", "f", 0}, {"wait"}, {"kill", "b"}, {"resume", "e"}},
+              "b" -> {{"fork", "c", 1000}, {"kill", "d"}, {"fork", "e", 0}, {"list"}, {"yield"}},
+              "c" -> {{"kill", "d"}, {"yield"}, {"fork", "d", 2000}},
+              "d" -> {{"list"}, {"yield"}, {"resume", "c"}, {"list"}},
+              "e" -> {{"kill", "e"}, {"wait"}, {"resume", "c"}},
+              "f" -> {{"wait"}, {"resume", "e"}, {"kill", "d"}}
+            ]
+          result: [[["a", "starts"], ["b", "starts"], ["b", "kill", "d", "E_INVARG"], ["b", "sees", ["f", "e", "c", "a"]], ["f", "starts"], ["e", "starts"], ["b", "goes on"], ["b", "ends"]], ["c", "a", "f"]]
+    steps:
+      - run: |
+          #0.ts.plan = {plan};
+          #0.ts.trace = {};
+          #0.ts.ids = ["a" -> -1, "b" -> -1, "c" -> -1, "d" -> -1, "e" -> -1, "f" -> -1];
+          #0.ts:start();
+          return 1;
+        expect:
+          value: 1
+      - run: "return {#0.ts.trace, #0.ts:listing()};"
+        expect:
+          value: "{result}"
+        poll_ms: 5000
+    cleanup:
+      - run: "#0.ts:clear();"

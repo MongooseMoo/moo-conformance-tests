@@ -1,0 +1,111 @@
+name: queued_task_limits
+description: >
+  How many tasks one programmer may have queued. The limit is the integer
+  property queued_task_limit on the programmer; when that is missing, negative or
+  not an integer, it is $server_options.queued_task_limit, and a negative or
+  missing option means no limit. At the limit, fork, suspend() and yin() raise
+  E_QUOTA. (ToastStunt tasks.cc check_user_task_limit.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, kill_task, queued_tasks, recycle, set_verb_code, suspend, yin]
+  features: [fork]
+tests:
+  - name: "queued_task_limit_{case}"
+    permission: wizard
+    table:
+      columns: [case, queued, attempt, own_limit, server_limit, result]
+      rows:
+        - [fork_with_2_queued_own_limit, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [suspend_with_2_queued_own_limit, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [yin_with_2_queued_own_limit, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [fork_with_3_queued_own_limit, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [suspend_with_3_queued_own_limit, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [yin_with_3_queued_own_limit, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 2, {owner, "r"});', '', E_QUOTA]
+        - [fork_with_2_queued_server_option, 2, 'fork (1000) endfork', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_2_queued_server_option, 2, 'suspend(0);', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_2_queued_server_option, 2, 'yin(0, 59999);', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_3_queued_server_option, 3, 'fork (1000) endfork', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_3_queued_server_option, 3, 'suspend(0);', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_3_queued_server_option, 3, 'yin(0, 59999);', '', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_1_queued_own_limit_below_server_option, 1, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [suspend_with_1_queued_own_limit_below_server_option, 1, 'suspend(0);', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [yin_with_1_queued_own_limit_below_server_option, 1, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [fork_with_2_queued_own_limit_below_server_option, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [suspend_with_2_queued_own_limit_below_server_option, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [yin_with_2_queued_own_limit_below_server_option, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 3, {player, "r"});', E_QUOTA]
+        - [fork_with_2_queued_own_limit_above_server_option, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', queued]
+        - [suspend_with_2_queued_own_limit_above_server_option, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', queued]
+        - [yin_with_2_queued_own_limit_above_server_option, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', queued]
+        - [fork_with_3_queued_own_limit_above_server_option, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [suspend_with_3_queued_own_limit_above_server_option, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [yin_with_3_queued_own_limit_above_server_option, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [fork_with_4_queued_own_limit_above_server_option, 4, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [suspend_with_4_queued_own_limit_above_server_option, 4, 'suspend(0);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [yin_with_4_queued_own_limit_above_server_option, 4, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 3, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 1, {player, "r"});', E_QUOTA]
+        - [fork_with_1_queued_negative_own_limit_uses_server_option, 1, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [suspend_with_1_queued_negative_own_limit_uses_server_option, 1, 'suspend(0);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [yin_with_1_queued_negative_own_limit_uses_server_option, 1, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [fork_with_2_queued_negative_own_limit_uses_server_option, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_2_queued_negative_own_limit_uses_server_option, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_2_queued_negative_own_limit_uses_server_option, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_3_queued_negative_own_limit_uses_server_option, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_3_queued_negative_own_limit_uses_server_option, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_3_queued_negative_own_limit_uses_server_option, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_1_queued_float_own_limit_uses_server_option, 1, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [suspend_with_1_queued_float_own_limit_uses_server_option, 1, 'suspend(0);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [yin_with_1_queued_float_own_limit_uses_server_option, 1, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [fork_with_2_queued_float_own_limit_uses_server_option, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_2_queued_float_own_limit_uses_server_option, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_2_queued_float_own_limit_uses_server_option, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_3_queued_float_own_limit_uses_server_option, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_3_queued_float_own_limit_uses_server_option, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_3_queued_float_own_limit_uses_server_option, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 1.0, {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_1_queued_string_own_limit_uses_server_option, 1, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [suspend_with_1_queued_string_own_limit_uses_server_option, 1, 'suspend(0);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [yin_with_1_queued_string_own_limit_uses_server_option, 1, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', queued]
+        - [fork_with_2_queued_string_own_limit_uses_server_option, 2, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_2_queued_string_own_limit_uses_server_option, 2, 'suspend(0);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_2_queued_string_own_limit_uses_server_option, 2, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_3_queued_string_own_limit_uses_server_option, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [suspend_with_3_queued_string_own_limit_uses_server_option, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [yin_with_3_queued_string_own_limit_uses_server_option, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", "1", {owner, "r"});', 'add_property($server_options, "queued_task_limit", 2, {player, "r"});', E_QUOTA]
+        - [fork_with_3_queued_negative_own_limit_alone_is_no_limit, 3, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', '', queued]
+        - [suspend_with_3_queued_negative_own_limit_alone_is_no_limit, 3, 'suspend(0);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', '', queued]
+        - [yin_with_3_queued_negative_own_limit_alone_is_no_limit, 3, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", -1, {owner, "r"});', '', queued]
+        - [fork_with_0_queued_zero_own_limit, 0, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [suspend_with_0_queued_zero_own_limit, 0, 'suspend(0);', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [yin_with_0_queued_zero_own_limit, 0, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [fork_with_1_queued_zero_own_limit, 1, 'fork (1000) endfork', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [suspend_with_1_queued_zero_own_limit, 1, 'suspend(0);', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [yin_with_1_queued_zero_own_limit, 1, 'yin(0, 59999);', 'add_property(owner, "queued_task_limit", 0, {owner, "r"});', '', E_QUOTA]
+        - [fork_with_0_queued_zero_server_option, 0, 'fork (1000) endfork', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+        - [suspend_with_0_queued_zero_server_option, 0, 'suspend(0);', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+        - [yin_with_0_queued_zero_server_option, 0, 'yin(0, 59999);', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+        - [fork_with_1_queued_zero_server_option, 1, 'fork (1000) endfork', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+        - [suspend_with_1_queued_zero_server_option, 1, 'suspend(0);', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+        - [yin_with_1_queued_zero_server_option, 1, 'yin(0, 59999);', '', 'add_property($server_options, "queued_task_limit", 0, {player, "r"});', E_QUOTA]
+    steps:
+      - run: |
+          owner = create($nothing);
+          owner.programmer = 1;
+          add_property(#0, "qtl_owner", owner, {player, "r"});
+          add_verb(owner, {owner, "xd", "fill"}, {"this", "none", "this"});
+          set_verb_code(owner, "fill", {"for i in [1..args[1]]", "fork (1000) endfork", "endfor"});
+          add_verb(owner, {owner, "xd", "attempt"}, {"this", "none", "this"});
+          set_verb_code(owner, "attempt", {"try", "{attempt}", "return \"queued\";", "except (E_QUOTA)", "return \"E_QUOTA\";", "endtry"});
+          owner:fill({queued});
+          {own_limit}
+          {server_limit}
+          return owner:attempt();
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: |
+          `delete_property($server_options, "queued_task_limit") ! E_PROPNF';
+          for entry in (queued_tasks())
+            if (entry[5] == #0.qtl_owner)
+              kill_task(entry[1]);
+            endif
+          endfor
+          recycle(#0.qtl_owner);
+          delete_property(#0, "qtl_owner");
+          return 0;

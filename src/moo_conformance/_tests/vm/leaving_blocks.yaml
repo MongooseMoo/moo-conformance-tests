@@ -1,0 +1,2747 @@
+name: leaving_blocks
+description: >
+  What runs, and in what order, when control leaves try, except and finally
+  blocks inside loops and called verbs. A return, break, continue or error runs
+  each finally it passes; running out of ticks or killing the task runs none. A
+  finally body that leaves by its own return, break, continue or error replaces
+  the way out it interrupted. Each task records its steps in #0.lb.trace; the
+  last entry says how the task ended. Killing a task reports nothing itself, but
+  an uncaught error already on its way out is still reported; if a finally
+  suspends while that error passes through, the error is never reported.
+  (ToastStunt execute.cc unwind_stack, EOP_CONTINUE and EOP_EXIT;
+  run_interpreter clears the pending report each time a task runs.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, delete_verb, kill_task, queued_tasks, raise, recycle, set_verb_code, suspend, task_id]
+  features: [fork]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "lb", 0, {player, "rw"});
+    add_verb(#0, {player, "rxd", "handle_uncaught_error"}, {"this", "none", "this"});
+    set_verb_code(#0, "handle_uncaught_error", {"#0.lb.trace = {@#0.lb.trace, {\"uncaught\", args[1]}};", "return 1;"});
+    add_verb(#0, {player, "rxd", "handle_task_timeout"}, {"this", "none", "this"});
+    set_verb_code(#0, "handle_task_timeout", {"#0.lb.trace = {@#0.lb.trace, {\"timeout\", args[1]}};", "return 1;"});
+teardown:
+  permission: wizard
+  code: |
+    delete_verb(#0, "handle_uncaught_error");
+    delete_verb(#0, "handle_task_timeout");
+    delete_property(#0, "lb");
+tests:
+  - name: "leaving_block_{case}"
+    permission: wizard
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: break_through_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    suspend(0);
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    suspend(0);
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_through_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    suspend(0);
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    suspend(0);
+                    continue outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_nested_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_nested_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_nested_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                      suspend(0);
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_nested_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: break_outer_through_nested_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: break_outer_through_nested_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                      suspend(0);
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: continue_through_nested_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [1, 2], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", [2, 2], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_nested_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [1, 2], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", [2, 2], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_nested_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                      suspend(0);
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [1, 2], "body", "inner finally", "outer finally", "after inner loop", [2, 1], "body", "inner finally", "outer finally", [2, 2], "body", "inner finally", "outer finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_outer_through_nested_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [2, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_nested_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [2, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_nested_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "inner finally"};
+                      suspend(0);
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "outer finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "inner finally", "outer finally", [2, 1], "body", "inner finally", "outer finally", "end", ["returned", 0]]]
+        - case: break_through_unmatched_except_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_unmatched_except_in_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_unmatched_except_in_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_unmatched_except_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_unmatched_except_in_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_unmatched_except_in_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_through_unmatched_except_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_unmatched_except_in_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_unmatched_except_in_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_outer_through_unmatched_except_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_unmatched_except_in_finally_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_unmatched_except_in_finally_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_unmatched_except
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_finally_in_unmatched_except_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_finally_in_unmatched_except_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                      suspend(0);
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_unmatched_except
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_unmatched_except_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_unmatched_except_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                      suspend(0);
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_unmatched_except
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_unmatched_except_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_unmatched_except_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                      suspend(0);
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally_in_unmatched_except
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally_in_unmatched_except_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_finally_in_unmatched_except_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    finally
+                      #0.lb.trace = {@#0.lb.trace, "finally"};
+                      suspend(0);
+                    endtry
+                  except e (E_DIV)
+                    #0.lb.trace = {@#0.lb.trace, "wrong handler"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_except_handler
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_except_handler_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_except_handler_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_except_handler
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_except_handler_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      break outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_outer_through_except_handler_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      break outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_through_except_handler
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_except_handler_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_except_handler_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_outer_through_except_handler
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_except_handler_suspend_in_body
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      suspend(0);
+                      continue outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: continue_outer_through_except_handler_suspend_in_finally
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    try
+                      raise(E_DIV);
+                    except e (E_DIV)
+                      #0.lb.trace = {@#0.lb.trace, "body"};
+                      continue outer;
+                    endtry
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [2, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: finally_body_return_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    return "replaced";
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["returned", "replaced"]]]
+        - case: finally_body_return_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    return "replaced";
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["returned", "replaced"]]]
+        - case: finally_body_break_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    break;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_break_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    break;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_break_outer_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    break outer;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: finally_body_break_outer_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    break outer;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: finally_body_continue_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    continue;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_continue_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    continue;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_raise_caught_outside_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    raise(E_RANGE);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "caught outside", "end", ["returned", 0]]]
+        - case: finally_body_raise_caught_outside_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    raise(E_RANGE);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "caught outside", "end", ["returned", 0]]]
+        - case: finally_body_out_of_ticks_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    while (1)
+                    endwhile
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["timeout", "ticks"]]]
+        - case: finally_body_out_of_ticks_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    while (1)
+                    endwhile
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["timeout", "ticks"]]]
+        - case: finally_body_kill_replaces_break
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    kill_task(task_id());
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally"]]
+        - case: finally_body_kill_replaces_break_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    kill_task(task_id());
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally"]]
+        - case: finally_body_return_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    return "replaced";
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["returned", "replaced"]]]
+        - case: finally_body_return_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    return "replaced";
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["returned", "replaced"]]]
+        - case: finally_body_break_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    break;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_break_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    break;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_break_outer_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    break outer;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: finally_body_break_outer_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    break outer;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: finally_body_continue_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    continue;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_continue_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    continue;
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: finally_body_raise_caught_outside_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    raise(E_RANGE);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "caught outside", "end", ["returned", 0]]]
+        - case: finally_body_raise_caught_outside_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    raise(E_RANGE);
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "caught outside", "end", ["returned", 0]]]
+        - case: finally_body_out_of_ticks_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    while (1)
+                    endwhile
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["timeout", "ticks"]]]
+        - case: finally_body_out_of_ticks_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    while (1)
+                    endwhile
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["timeout", "ticks"]]]
+        - case: finally_body_kill_replaces_continue
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    kill_task(task_id());
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally"]]
+        - case: finally_body_kill_replaces_continue_after_suspend
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    suspend(0);
+                    kill_task(task_id());
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally"]]
+        - case: finally_body_kill_replaces_raise_uncaught
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [1..2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    raise(E_INVARG);
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                    kill_task(task_id());
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", ["uncaught", "E_INVARG"]]]
+        - case: break_through_finally_in_list_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_list_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_list_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_list_index_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_at in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_list_index_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_at in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_list_index_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_at in ({1, 2})
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_map_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_map_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_map_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_map_key_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_key in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_map_key_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_key in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_map_key_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item, item_key in (["a" -> 1, "b" -> 2])
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_string_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ("12")
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "1"], "body", "finally", "after inner loop", [2, "1"], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_string_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ("12")
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "1"], "body", "finally", [1, "2"], "body", "finally", "after inner loop", [2, "1"], "body", "finally", [2, "2"], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_string_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in ("12")
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "1"], "body", "finally", "end", ["returned", 0]]]
+        - case: falls_through_through_finally_in_object_range_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [#1..#2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "#1"], "body", "finally", "after block", [1, "#2"], "body", "finally", "after block", "after inner loop", [2, "#1"], "body", "finally", "after block", [2, "#2"], "body", "finally", "after block", "after inner loop", "end", ["returned", 0]]]
+        - case: break_through_finally_in_object_range_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [#1..#2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "#1"], "body", "finally", "after inner loop", [2, "#1"], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_object_range_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [#1..#2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "#1"], "body", "finally", [1, "#2"], "body", "finally", "after inner loop", [2, "#1"], "body", "finally", [2, "#2"], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_object_range_loop
+          program: |-
+            try
+              for outer in [1..2]
+                for item in [#1..#2]
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endfor
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, "#1"], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item = 0;
+                while (item < 2)
+                  item = item + 1;
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "after inner loop", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item = 0;
+                while (item < 2)
+                  item = item + 1;
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", [1, 2], "body", "finally", "after inner loop", [2, 1], "body", "finally", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item = 0;
+                while (item < 2)
+                  item = item + 1;
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 1], "body", "finally", "end", ["returned", 0]]]
+        - case: break_through_finally_in_named_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item_left = 3;
+                while item (item_left = item_left - 1)
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 2], "body", "finally", "after inner loop", [2, 2], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: continue_through_finally_in_named_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item_left = 3;
+                while item (item_left = item_left - 1)
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    continue;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 2], "body", "finally", [1, 1], "body", "finally", "after inner loop", [2, 2], "body", "finally", [2, 1], "body", "finally", "after inner loop", "end", ["returned", 0]]]
+        - case: break_outer_through_finally_in_named_while_loop
+          program: |-
+            try
+              for outer in [1..2]
+                item_left = 3;
+                while item (item_left = item_left - 1)
+                  #0.lb.trace = {@#0.lb.trace, {outer, item}};
+                  try
+                    #0.lb.trace = {@#0.lb.trace, "body"};
+                    break outer;
+                  finally
+                    #0.lb.trace = {@#0.lb.trace, "finally"};
+                  endtry
+                  #0.lb.trace = {@#0.lb.trace, "after block"};
+                endwhile
+                #0.lb.trace = {@#0.lb.trace, "after inner loop"};
+              endfor
+            except e (E_RANGE)
+              #0.lb.trace = {@#0.lb.trace, "caught outside"};
+            endtry
+            #0.lb.trace = {@#0.lb.trace, "end"};
+          result: [0, [[1, 2], "body", "finally", "end", ["returned", 0]]]
+    steps:
+      - run: |
+          #0.lb = create($nothing);
+          add_property(#0.lb, "trace", {}, {player, "rw"});
+          return #0.lb;
+        capture: lb
+      - verb_setup:
+          object: "{lb}"
+          name: run
+          args: [this, none, this]
+          code: "{program}"
+      - run: |
+          fork task (0)
+            value = #0.lb:run();
+            #0.lb.trace = {@#0.lb.trace, {"returned", value}};
+          endfork
+          for turn in [1..100]
+            suspend(0);
+            running = 0;
+            for entry in (queued_tasks())
+              running = running || entry[1] == task;
+            endfor
+            if (!running)
+              break;
+            endif
+          endfor
+          return {running, #0.lb.trace};
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: "return recycle(#0.lb);"

@@ -1,0 +1,55 @@
+name: input_erase_bytes
+description: >
+  A backspace (byte 8) or delete (byte 127) in text input removes the character
+  before it from the pending line, and does nothing when the line is empty
+  (ToastStunt network.cc process_telnet_byte, under INPUT_APPLY_BACKSPACE,
+  which include/options.h defines).
+requires:
+  builtins: [add_property, add_verb, create, delete_property, listen, recycle, set_verb_code, unlisten]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "ieb", create($nothing), {player, "rw"});
+    add_property(#0.ieb, "log", {}, {player, "rw"});
+    add_property(#0.ieb, "port", 0, {player, "rw"});
+    add_verb(#0.ieb, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+    set_verb_code(#0.ieb, "do_login_command", {"if (argstr != \"\")", "this.log = {@this.log, argstr};", "endif", "return 0;"});
+teardown:
+  permission: wizard
+  code: |
+    `unlisten(#0.ieb.port) ! ANY';
+    recycle(#0.ieb);
+    delete_property(#0, "ieb");
+tests:
+  - name: backspace_and_delete_erase_the_preceding_character
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: ieb_free_port
+      - run: |
+          listen(#0.ieb, {ieb_free_port}, ["print-messages" -> 0]);
+          #0.ieb.port = {ieb_free_port};
+          return #0.ieb.port;
+        capture: ieb_port
+        expect:
+          type: int
+      - new_connection:
+          capture: typist
+          port: "{ieb_port}"
+      # lookk<BS> here<DEL><DEL><DEL><DEL>me
+      - send_bytes:
+          connection: typist
+          hex: "6c6f6f6b6b0820686572657f7f7f7f6d650d0a"
+      # ab<BS><BS><BS>c: the third has nothing left to remove.
+      - send_bytes:
+          connection: typist
+          hex: "6162080808630d0a"
+      # <BS><DEL>x
+      - send_bytes:
+          connection: typist
+          hex: "087f780d0a"
+      - run: "return #0.ieb.log;"
+        expect:
+          value: ["look me", "c", "x"]
+        poll_ms: 5000
+      - close_connection: typist

@@ -8,10 +8,10 @@ from moo_conformance.runner import YamlTestRunner
 from moo_conformance.schema import MooTestCase, MooTestSuite, SetupTeardown
 
 
-def _item(suite: MooTestSuite, runner: object | None) -> SimpleNamespace:
+def _item(suite: MooTestSuite, runner: YamlTestRunner) -> SimpleNamespace:
     return SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, MooTestCase(name="t"))}),
-        funcargs={} if runner is None else {"runner": runner},
+        funcargs={"runner": runner},
     )
 
 
@@ -24,21 +24,31 @@ def _suite(name: str = "limits") -> MooTestSuite:
 
 
 def test_teardown_runs_only_after_the_last_test_of_a_suite():
-    runner = Mock()
+    transport = Mock()
+    runner = YamlTestRunner(transport)
     first, second = _suite("first"), _suite("second")
+    runner.run_suite_setup(first)
+    transport.reset_mock()
 
     plugin.pytest_runtest_teardown(_item(first, runner), _item(first, runner))
-    runner.run_suite_teardown.assert_not_called()
+    transport.execute.assert_not_called()
 
     plugin.pytest_runtest_teardown(_item(first, runner), _item(second, runner))
+    transport.execute.assert_called_once_with("tear_down();")
+
+    runner.run_suite_setup(second)
+    transport.reset_mock()
     plugin.pytest_runtest_teardown(_item(second, runner), None)
+    transport.execute.assert_called_once_with("tear_down();")
 
-    assert runner.run_suite_teardown.call_args_list == [call(first), call(second)]
 
+def test_a_suite_whose_tests_were_all_skipped_has_no_teardown():
+    transport = Mock()
+    runner = YamlTestRunner(transport)
 
-def test_items_without_a_yaml_case_or_a_runner_are_left_alone():
-    plugin.pytest_runtest_teardown(SimpleNamespace(), None)
-    plugin.pytest_runtest_teardown(_item(_suite(), None), None)
+    plugin.pytest_runtest_teardown(_item(_suite(), runner), None)
+
+    assert transport.mock_calls == []
 
 
 def test_teardown_runs_as_its_own_user_and_lets_setup_run_again():

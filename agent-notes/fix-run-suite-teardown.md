@@ -11,11 +11,11 @@ A suite's `teardown` runs after its last test, as the user it names. Nothing in 
 
 ## State
 
-`pytest_runtest_teardown` in `plugin.py` calls it when the next item belongs to another suite, or there is none. `tests/test_suite_teardown.py` covers it.
+`pytest_runtest_teardown` in `plugin.py` calls it for the suite that `run_suite_setup` last started, when the next item belongs to another suite or there is none. `tests/test_suite_teardown.py` covers it.
 
 ## Decisions and why
 
-- It is skipped when the suite's setup never ran, or when a restart gave the server a fresh database: there is nothing to undo.
+- It is skipped when every test of the suite was skipped, when its setup never ran, or when a restart gave the server a fresh database: there is nothing to undo.
 - Setup runs again if a suite comes back later in the run, because providers are ordered before consumers.
 - Errors in a teardown are still ignored, as they are in setup.
 

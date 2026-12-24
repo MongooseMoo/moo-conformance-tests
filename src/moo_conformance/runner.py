@@ -217,6 +217,8 @@ class YamlTestRunner:
         self.server_db_dir = server_db_dir
         self.candidate_root = candidate_root
         self._suites_setup_done: set[str] = set()
+        # The suite whose tests are running, until its teardown.
+        self.started_suite: MooTestSuite | None = None
         self._log_offset: int = 0
         self._file_boundary: dict[str, FileSnapshotSignature] = {}
         self._process_log_boundary_pending = managed_server is not None
@@ -234,6 +236,7 @@ class YamlTestRunner:
         want to ensure properties exist with correct values.
         """
         self.prepare_suite_environment(suite)
+        self.started_suite = suite
         if suite.setup and suite.name not in self._suites_setup_done:
             # Switch user for suite setup if permission specified
             if suite.setup.permission:
@@ -446,6 +449,7 @@ class YamlTestRunner:
 
     def run_suite_teardown(self, suite: MooTestSuite) -> None:
         """Run suite-level teardown."""
+        self.started_suite = None
         if self._server_exited:
             self._suites_setup_done.discard(suite.name)
             return

@@ -1,0 +1,31 @@
+name: range_add_unbound
+tests:
+  - name: range_add_unbound_accumulator
+    description: A range loop adding to an unbound accumulator raises E_VARNF at the accumulator read.
+    statement: |
+      n = 1;
+      try
+        for i in [0..n]
+          total = total + amount;
+        endfor
+        return total;
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: total", ["#-1", "total"]]
+
+  - name: range_add_unbound_addend
+    description: A range loop with a bound accumulator and an unbound addend raises E_VARNF at the addend read.
+    statement: |
+      total = 1;
+      try
+        for i in [0..1]
+          total = total + amount;
+        endfor
+        return total;
+      except e (E_VARNF)
+        return {e[2], e[3]};
+      endtry
+    expect:
+      value: ["Variable not found: amount", ["#-1", "amount"]]

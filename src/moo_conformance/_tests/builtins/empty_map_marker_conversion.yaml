@@ -1,0 +1,39 @@
+name: empty_map_marker_conversion
+description: Converting either empty-map index marker produces the requested type.
+
+requires:
+  features: [maps]
+
+tests:
+  - name: empty_map_marker_conversion_toint
+    statement: |
+      result = {};
+      try
+        [][(result = {typeof(toint(^)), typeof(toint($))}) && 99];
+      except (E_RANGE)
+      endtry
+      return result;
+    expect:
+      value: [0, 0]
+
+  - name: empty_map_marker_conversion_toobj
+    statement: |
+      result = {};
+      try
+        [][(result = {typeof(toobj(^)), typeof(toobj($))}) && 99];
+      except (E_RANGE)
+      endtry
+      return result;
+    expect:
+      value: [1, 1]
+
+  - name: empty_map_marker_conversion_tofloat
+    statement: |
+      result = {};
+      try
+        [][(result = {typeof(tofloat(^)), typeof(tofloat($))}) && 99];
+      except (E_RANGE)
+      endtry
+      return result;
+    expect:
+      value: [9, 9]

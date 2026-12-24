@@ -1,0 +1,31 @@
+name: match_raw_pattern_bytes
+description: >
+  Raw bytes outside valid UTF-8 remain distinct literals in MOO patterns.
+  Reproduce the seven-byte pattern from MongooseMoo/barn#2178 and compare
+  the returned subject in MOO to keep raw bytes off the wire.
+
+requires:
+  builtins: [chr, match, rmatch, equal]
+
+tests:
+  - name: match_raw_bytes_distinguishes_first_byte
+    permission: wizard
+    statement: |
+      tail = chr(219, 219, 34, 92) + "#3";
+      pattern = chr(255) + tail;
+      hit = match(pattern, pattern);
+      return {match(" ", pattern), match(chr(219) + tail, pattern),
+              hit[1..2], equal(hit[4], pattern)};
+    expect:
+      value: [[], [], [1, 7], 1]
+
+  - name: rmatch_raw_bytes_distinguishes_first_byte
+    permission: wizard
+    statement: |
+      tail = chr(219, 219, 34, 92) + "#3";
+      pattern = chr(255) + tail;
+      hit = rmatch(pattern, pattern);
+      return {rmatch(" ", pattern), rmatch(chr(219) + tail, pattern),
+              hit[1..2], equal(hit[4], pattern)};
+    expect:
+      value: [[], [], [1, 7], 1]

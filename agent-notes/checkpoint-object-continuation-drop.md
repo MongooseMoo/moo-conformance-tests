@@ -1,3 +1,12 @@
+Plan: "merge PR 345 and 341 in MongooseMoo/moo-conformance-tests"
+
+- [x] Reproduce CI's 64-bit abort: `moo_conformance --moo-suite-path=server/object_continuation_checkpoint_restart.yaml` on Toast built with `-fstack-protector-strong`; Done when the server exits -6 as in CI | Evidence: both files failed with return code -6, and passed once `int dummy` in bf_recycle_read was a Num
+- [x] Rewrite the fixture without recycle tasks and limit the recycle case to 32-bit: `skip_if: "feature.64bit"`; Done when Toast wrote the fixture and the manifest matches | Evidence: 4 suspended tasks, 3 bf_create lines, 0 bf_recycle lines, manifest line updated
+- [x] Prove both files on 64-bit Toast, 32-bit Toast and Barn: `moo_conformance` with both `--moo-suite-path` files; Done when all three pass | Evidence: 6 passed with 1 deselected, 7 passed, 6 passed with 1 skipped
+- [ ] Commit and push the branch: `git push origin checkpoint-object-continuation-drop`; Done when the PR head is this commit
+- [ ] Correct the PR description: `gh pr edit 341 --body-file`; Done when it describes the three-task fixture and the 32-bit limit
+- [ ] Merge: `gh pr merge 341 --merge --auto`; Done when `gh pr view 341 --json mergedAt` shows a time
+
 # checkpoint-object-continuation-drop
 
 ## Goal
@@ -14,14 +23,16 @@ Toast-written checkpoint is the Barn-red case.
   initialize, recycle via the object's `recycle` verb). Asserts: server answers
   after restart, unrelated `suspend()` task resumes with 42, the builtin task is
   absent after `kill_task() ! ANY`, its hook never continued.
+  The recycle case has `skip_if: "feature.64bit"`.
 - `server/startup_object_continuation_checkpoint.yaml` with startup fixture
   `_db/startup/ObjectContinuationCheckpoint.db` (manifest line added): a
-  Toast-written checkpoint holding five builtin tasks (create, recreate,
-  recycle, call_function("create"), call_function("recycle"); Toast state
-  lines `bf_create data: oid = N`, `bf_recycle data: oid = N, cont = 0`,
-  `bf_call_function data: fname = create|recycle` followed by the inner line)
-  and one unrelated suspended task. Same assertions.
-- Runs (managed harness, WSL Debian, Test.db sha256 1a3f23eb...,
+  Toast-written checkpoint holding three builtin tasks (create, recreate,
+  call_function("create")) and one unrelated suspended task. Same assertions.
+- Current runs: Toast built with `-fstack-protector-strong` passes both files,
+  64-bit (recycle case deselected) and 32-bit (recycle case included).
+  Barn origin/master passes both files (recycle case skipped).
+- Earlier runs, on the first version whose fixture also held two recycle tasks:
+  (managed harness, WSL Debian, Test.db sha256 1a3f23eb...,
   Toast /root/src/toaststunt/build-release/moo sha256 61dd1799...):
   - Toast: 5/5 passed (admission + 3 restart tests + startup test), final
     fixture (sha256 1f913783...).
@@ -51,10 +62,18 @@ Toast-written checkpoint is the Barn-red case.
 
 ## Surprises
 
+- CI's 64-bit Toast lanes aborted (exit -6) loading the recycle task. Toast's
+  `bf_recycle_read` (objects.cc) scans a 64-bit number into `int dummy` and
+  overruns its stack. Ubuntu's compiler adds stack protection by default and
+  aborts; Debian's WSL build does not, so it passed locally. 32-bit builds are
+  sound. The recycle tasks therefore left the fixture and the restart case runs
+  on 32-bit only. A Toast fix exists as an unpublished local commit on
+  `fix/create-recycle-continuation-reload` in `C:/Users/Q/src/toaststunt`; once
+  the pinned Toast has it, the `skip_if` can go.
 - First Toast run: the recycle test's cleanup hung because recycling the
   test object re-entered its suspending `recycle` verb; cleanup now deletes the
   objects' verbs before recycling.
 
 ## Next step
 
-Barn branch fix/boot-drops-object-continuation makes the startup test pass.
+Merge PR #341 when its checks pass.

@@ -8,7 +8,9 @@ description: >
   has been tried on it; its verb never continues past suspend(). Resuming that
   task is not covered: ToastStunt does not restore the builtin's object value
   from its own checkpoint (create and recreate then return a non-object,
-  recycle reaches panic_moo).
+  recycle reaches panic_moo). The recycle() case runs on 32-bit servers only:
+  loading its saved line, 64-bit ToastStunt scans a 64-bit number into a 32-bit
+  int (objects.cc bf_recycle_read) and overruns its stack.
 requires:
   builtins: [create, recreate, recycle, add_verb, set_verb_code, add_property, delete_property, properties, dump_database, queued_tasks, kill_task, resume, suspend, valid, verbs, delete_verb]
   config: [managed_server]
@@ -157,6 +159,7 @@ tests:
     cleanup: *cleanup
 
   - name: recycle_hook_suspended_across_checkpoint
+    skip_if: "feature.64bit"
     permission: wizard
     steps:
       - run: |

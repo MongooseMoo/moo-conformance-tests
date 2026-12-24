@@ -1,0 +1,48 @@
+name: telnet_commands_after_text
+description: >
+  The telnet commands completed in one network read are joined into one string
+  and given to a single do_out_of_band_command call, after every text line of
+  that read (ToastStunt network.cc pull_input).
+requires:
+  builtins: [add_property, add_verb, create, delete_property, listen, recycle, set_verb_code, unlisten]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "tcat", create($nothing), {player, "rw"});
+    add_property(#0.tcat, "log", {}, {player, "rw"});
+    add_property(#0.tcat, "port", 0, {player, "rw"});
+    add_verb(#0.tcat, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+    set_verb_code(#0.tcat, "do_login_command", {"if (argstr != \"\")", "this.log = {@this.log, {\"line\", argstr}};", "endif", "return 0;"});
+    add_verb(#0.tcat, {player, "rxd", "do_out_of_band_command"}, {"this", "none", "this"});
+    set_verb_code(#0.tcat, "do_out_of_band_command", {"this.log = {@this.log, {\"out of band\", argstr}};"});
+teardown:
+  permission: wizard
+  code: |
+    `unlisten(#0.tcat.port) ! ANY';
+    recycle(#0.tcat);
+    delete_property(#0, "tcat");
+tests:
+  - name: telnet_commands_in_one_read_make_one_call_after_the_text
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: tcat_free_port
+      - run: |
+          listen(#0.tcat, {tcat_free_port}, ["print-messages" -> 0]);
+          #0.tcat.port = {tcat_free_port};
+          return #0.tcat.port;
+        capture: tcat_port
+        expect:
+          type: int
+      - new_connection:
+          capture: negotiator
+          port: "{tcat_port}"
+      # x <IAC WILL NAWS> y CR LF <IAC SB NAWS 0 80 0 24 IAC SE> z CR LF end CR LF
+      - send_bytes:
+          connection: negotiator
+          hex: "78fffb1f790d0afffa1f00500018fff07a0d0a656e640d0a"
+      - run: "return #0.tcat.log;"
+        expect:
+          value: [["line", "xy"], ["line", "z"], ["line", "end"], ["out of band", "~FF~FB~1F~FF~FA~1F~00P~00~18~FF~F0"]]
+        poll_ms: 5000
+      - close_connection: negotiator

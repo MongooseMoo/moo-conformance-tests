@@ -5,6 +5,7 @@ Starts and stops a MOO server subprocess automatically when
 externally managed server (the existing behavior).
 """
 
+import errno
 import os
 import random
 import re
@@ -99,10 +100,10 @@ def port_is_bindable(port: int) -> bool:
         return True
 
 
-def find_free_port() -> int:
+def find_free_port(claims: ExitStack | None = None) -> int:
     """Pick a TCP port that a server launched later will bind.
 
-    The harness does not hold the port until the server binds it. A port
+    The harness cannot hold the TCP socket until the server binds it. A port
     from bind(0) lies in the kernel's ephemeral range, which the kernel hands
     to any socket on the machine that binds port 0 or connects, so another
     process could take it in that gap, or between a restart's old and new
@@ -119,7 +120,22 @@ def find_free_port() -> int:
     low, high = span
     candidates = [*range(1024, low), *range(high + 1, 65536)]
     for port in random.sample(candidates, len(candidates)):
-        if port_is_bindable(port):
+        # Linux runners share a network namespace even with separate /tmp
+        # directories. Hold the name across restarts without blocking the
+        # engine's TCP bind. One-off probes must respect existing claims too.
+        with ExitStack() as probe:
+            if sys.platform == "linux":
+                claim = probe.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM))
+                try:
+                    claim.bind(f"\0moo-conformance-port-{port}")
+                except OSError as exc:
+                    if exc.errno == errno.EADDRINUSE:
+                        continue
+                    raise
+            if not port_is_bindable(port):
+                continue
+            if claims is not None:
+                claims.enter_context(probe.pop_all())
             return port
     raise RuntimeError(f"No bindable TCP port outside the ephemeral range {low}-{high}")
 
@@ -314,6 +330,7 @@ class ManagedServer:
         self.host = host
         self._requested_port = port
         self._port: int | None = None
+        self._port_claims = ExitStack()
         self._fixture_port_count = fixture_port_count
         self._fixture_ports: list[int] = []
         self._fixture_sockets: dict[int, socket.socket] = {}
@@ -337,9 +354,9 @@ class ManagedServer:
         sockets: dict[int, socket.socket] = {}
         with ExitStack() as cleanup:
             for _ in range(self._fixture_port_count):
-                port = find_free_port()
+                port = find_free_port(self._port_claims)
                 while port == self._port:
-                    port = find_free_port()
+                    port = find_free_port(self._port_claims)
                 reservation = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 cleanup.callback(reservation.close)
                 if sys.platform == "win32":
@@ -593,6 +610,8 @@ class ManagedServer:
                 reservation.close()
             self._fixture_sockets.clear()
             self._fixture_ports.clear()
+            self._port_claims.close()
+            self._port = None
 
         if not preserve_temp and self._temp_dir is not None:
             shutil.rmtree(self._temp_dir, ignore_errors=True)
@@ -826,7 +845,7 @@ class ManagedServer:
 
     def _find_free_port(self) -> int:
         """Find an available TCP port."""
-        return find_free_port()
+        return find_free_port(self._port_claims)
 
     def _install_exec_fixtures(self) -> None:
         """Install packaged exec() fixtures into the managed server directory."""

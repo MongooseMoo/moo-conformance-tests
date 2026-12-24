@@ -3,6 +3,7 @@ import os
 import socket
 import stat
 import subprocess
+import sys
 import threading
 import time
 from io import BytesIO
@@ -283,6 +284,28 @@ def test_restart_server_exit_names_the_process_holding_its_port():
         assert f"LISTEN uid {os.getuid()} pid {os.getpid()}: " in str(failure)
     finally:
         holder.close()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux abstract socket namespace")
+def test_managed_server_keeps_port_while_stopped_for_restart(monkeypatch):
+    # Barn job 159383105502 lost 10957 between the release probe and bind.
+    # Give both sessions the same candidates, with no TCP listener running.
+    from moo_conformance.server import find_free_port
+
+    first = ManagedServer("fake {port}", Path("unused.db"))
+    second = ManagedServer("fake {port}", Path("unused.db"))
+    monkeypatch.setattr("moo_conformance.server._ephemeral_port_range", lambda: (32768, 60999))
+    monkeypatch.setattr("moo_conformance.server.random.sample", lambda pool, k: range(10957, 11057))
+    try:
+        port = first._find_free_port()
+        first.stop(preserve_temp=True)
+        assert second._find_free_port() != port
+        assert find_free_port() != port
+        first.stop()
+        assert find_free_port() == port
+    finally:
+        first.stop()
+        second.stop()
 
 
 def test_allocate_port_step_port_lies_outside_the_kernel_ephemeral_range(

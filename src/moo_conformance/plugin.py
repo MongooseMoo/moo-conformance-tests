@@ -796,6 +796,18 @@ def _selected_profile(config) -> Profile | None:
     return getattr(config, "_moo_profile", None)
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_teardown(item, nextitem):
+    """Undo a suite's setup after its last test, before another suite starts."""
+    runner = getattr(item, "funcargs", {}).get("runner")
+    suite = getattr(runner, "started_suite", None)
+    if suite is None:
+        return
+    next_case = _yaml_case(nextitem) if nextitem is not None else None
+    if next_case is None or next_case[0].name != suite.name:
+        runner.run_suite_teardown(suite)
+
+
 def _yaml_case(item) -> tuple[MooTestSuite, MooTestCase] | None:
     if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
         return item.callspec.params["yaml_test_case"]

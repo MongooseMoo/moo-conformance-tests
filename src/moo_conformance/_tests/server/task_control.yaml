@@ -1,0 +1,694 @@
+name: task_control
+description: >
+  What kill_task(), resume(), task_stack() and queued_tasks() do to a task in
+  each state it can be in: a fork still waiting for its time, a fork ready to
+  run, a task suspended for good or for a time, one already resumed but not yet
+  run, and one that has finished; for a wizard, the task's own programmer, the
+  programmer of the verb that called the suspended verb, and an unrelated
+  programmer. The result is the answer to each action, the number of background
+  tasks queue_info() then counts for the task's programmer, what the task went
+  on to do, and whether it is still queued. (ToastStunt tasks.cc kill_task,
+  do_resume, bf_queued_tasks and bf_queue_info; execute.cc bf_task_stack.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, kill_task, queue_info, queued_tasks, recycle, resume, set_verb_code, set_verb_info, suspend, task_stack, time]
+  features: [fork, maps]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "tc", 0, {player, "rw"});
+teardown:
+  permission: wizard
+  code: |
+    delete_property(#0, "tc");
+tests:
+  - name: "task_control_{case}"
+    permission: wizard
+    table:
+      columns: [case, state, actor, first, second, result]
+      rows:
+        - case: resume_suspended_as_stranger
+          state: suspended
+          actor: stranger
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_suspended_as_caller
+          state: suspended
+          actor: caller
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_value_suspended_as_stranger
+          state: suspended
+          actor: stranger
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_value_suspended_as_caller
+          state: suspended
+          actor: caller
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_error_suspended_as_stranger
+          state: suspended
+          actor: stranger
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_error_suspended_as_caller
+          state: suspended
+          actor: caller
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_timed_suspend_as_stranger
+          state: timed_suspend
+          actor: stranger
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_timed_suspend_as_caller
+          state: timed_suspend
+          actor: caller
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_value_timed_suspend_as_stranger
+          state: timed_suspend
+          actor: stranger
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_value_timed_suspend_as_caller
+          state: timed_suspend
+          actor: caller
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_error_timed_suspend_as_stranger
+          state: timed_suspend
+          actor: stranger
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: resume_with_error_timed_suspend_as_caller
+          state: timed_suspend
+          actor: caller
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [], 1]
+        - case: kill_already_resumed_as_wizard
+          state: already_resumed
+          actor: wizard
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [[0, "none"], 0, [], 0]
+        - case: kill_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [[0, "none"], 0, [], 0]
+        - case: kill_already_resumed_as_stranger
+          state: already_resumed
+          actor: stranger
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: kill_already_resumed_as_caller
+          state: already_resumed
+          actor: caller
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_already_resumed_as_stranger
+          state: already_resumed
+          actor: stranger
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_already_resumed_as_caller
+          state: already_resumed
+          actor: caller
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_with_value_already_resumed_as_stranger
+          state: already_resumed
+          actor: stranger
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_with_value_already_resumed_as_caller
+          state: already_resumed
+          actor: caller
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_with_error_already_resumed_as_stranger
+          state: already_resumed
+          actor: stranger
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: resume_with_error_already_resumed_as_caller
+          state: already_resumed
+          actor: caller
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_PERM", "none"], 1, [["returned", "first"]], 0]
+        - case: listing_already_resumed_as_wizard
+          state: already_resumed
+          actor: wizard
+          first: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          second: |-
+            return "none";
+          result: [[[[["now", 1, "wait", 4, "suspended"]], 1], "none"], 1, [["returned", "first"]], 0]
+        - case: listing_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          second: |-
+            return "none";
+          result: [[[[["now", 1, "wait", 4, "suspended"]], 1], "none"], 1, [["returned", "first"]], 0]
+        - case: kill_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: kill_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: kill_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_value_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_value_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_value_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_error_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_error_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: resume_with_error_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: task_stack_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            frames = task_stack(args[1]);
+            return {frames[1][2], frames[1][3] == #0.tc.as_owner, frames[2][2], frames[2][3] == #0.tc.as_caller};
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: task_stack_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            frames = task_stack(args[1]);
+            return {frames[1][2], frames[1][3] == #0.tc.as_owner, frames[2][2], frames[2][3] == #0.tc.as_caller};
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: task_stack_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            frames = task_stack(args[1]);
+            return {frames[1][2], frames[1][3] == #0.tc.as_owner, frames[2][2], frames[2][3] == #0.tc.as_caller};
+          second: |-
+            return "none";
+          result: [["E_INVARG", "none"], 0, ["ran"], 0]
+        - case: listing_finished_as_wizard
+          state: finished
+          actor: wizard
+          first: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          second: |-
+            return "none";
+          result: [[[[], 1], "none"], 0, ["ran"], 0]
+        - case: listing_finished_as_owner
+          state: finished
+          actor: owner
+          first: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          second: |-
+            return "none";
+          result: [[[[], 1], "none"], 0, ["ran"], 0]
+        - case: listing_finished_as_stranger
+          state: finished
+          actor: stranger
+          first: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          second: |-
+            return "none";
+          result: [[[[], 1], "none"], 0, ["ran"], 0]
+        - case: resume_then_kill_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_then_listing_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1]);
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["returned", 0]], 0]
+        - case: resume_with_value_then_kill_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_with_value_then_listing_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["returned", "second"]], 0]
+        - case: resume_with_error_then_kill_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_with_error_then_listing_suspended_as_owner
+          state: suspended
+          actor: owner
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["raised", "E_RANGE"]], 0]
+        - case: kill_then_kill_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, "E_INVARG"], 0, [], 0]
+        - case: kill_then_resume_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return resume(args[1]);
+          result: [[0, "E_INVARG"], 0, [], 0]
+        - case: kill_then_resume_with_value_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return resume(args[1], "second");
+          result: [[0, "E_INVARG"], 0, [], 0]
+        - case: kill_then_resume_with_error_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            return resume(args[1], E_RANGE);
+          result: [[0, "E_INVARG"], 0, [], 0]
+        - case: kill_then_task_stack_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            frames = task_stack(args[1]);
+            return {frames[1][2], frames[1][3] == #0.tc.as_owner, frames[2][2], frames[2][3] == #0.tc.as_caller};
+          result: [[0, "E_INVARG"], 0, [], 0]
+        - case: kill_then_listing_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return kill_task(args[1]);
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[], 1]], 0, [], 0]
+        - case: resume_then_kill_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1]);
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_then_listing_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1]);
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["returned", 0]], 0]
+        - case: resume_with_value_then_kill_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_with_value_then_listing_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1], "second");
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["returned", "second"]], 0]
+        - case: resume_with_error_then_kill_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            return kill_task(args[1]);
+          result: [[0, 0], 0, [], 0]
+        - case: resume_with_error_then_listing_already_resumed_as_owner
+          state: already_resumed
+          actor: owner
+          first: |-
+            return resume(args[1], E_RANGE);
+          second: |-
+            rows = {};
+            for row in (queued_tasks(1))
+              if (row[1] == args[1])
+                rows = {@rows, {row[2] > time() + 100 ? "later" | "now", row[5] == #0.tc.as_owner, row[7], row[8], row[11]["mark"]}};
+              endif
+            endfor
+            return {rows, length(queued_tasks()) == queued_tasks(0, 1)};
+          result: [[0, [[["now", 1, "wait", 4, "suspended"]], 1]], 1, [["raised", "E_RANGE"]], 0]
+    steps:
+      - run: |
+          tc = #0.tc = create($nothing);
+          add_property(tc, "trace", {}, {player, "rw"});
+          add_property(tc, "people", {}, {player, "r"});
+          for name in ({"owner", "caller", "stranger"})
+            person = create($nothing);
+            person.programmer = 1;
+            add_property(tc, "as_" + name, person, {player, "r"});
+            tc.people = {@tc.people, person};
+          endfor
+          add_property(tc, "as_wizard", player, {player, "r"});
+          return length(tc.people);
+        expect:
+          value: 3
+      - verb_setup:
+          object: "#0.tc"
+          name: start
+          args: [this, none, this]
+          code: |-
+            mark = "forked";
+            id = 0;
+            fork id (args[1])
+              #0.tc.trace = {@#0.tc.trace, "ran"};
+            endfork
+            return id;
+      - verb_setup:
+          object: "#0.tc"
+          name: wait
+          args: [this, none, this]
+          code: |-
+            mark = "suspended";
+            try
+              #0.tc.trace = {"waiting"};
+              value = args[1] ? suspend(1000) | suspend();
+              #0.tc.trace = {@#0.tc.trace, {"returned", value}};
+            except e (ANY)
+              #0.tc.trace = {@#0.tc.trace, {"raised", e[1]}};
+            endtry
+      - verb_setup:
+          object: "#0.tc"
+          name: outer
+          args: [this, none, this]
+          code: "this:wait(@args);"
+      - verb_setup:
+          object: "#0.tc"
+          name: first
+          args: [this, none, this]
+          code: "{first}"
+      - verb_setup:
+          object: "#0.tc"
+          name: second
+          args: [this, none, this]
+          code: "{second}"
+      - run: |
+          tc = #0.tc;
+          state = "{state}";
+          set_verb_info(tc, "start", {tc.as_owner, "rxd", "start"});
+          set_verb_info(tc, "wait", {tc.as_owner, "rxd", "wait"});
+          set_verb_info(tc, "outer", {tc.as_caller, "rxd", "outer"});
+          actor = tc.("as_{actor}");
+          set_verb_info(tc, "first", {actor, "rxd", "first"});
+          set_verb_info(tc, "second", {actor, "rxd", "second"});
+          if (state in {"waiting_fork", "ready_fork", "finished"})
+            id = tc:start(state == "waiting_fork" ? 1000 | 0);
+            while (state == "finished" && !tc.trace)
+              suspend(0);
+            endwhile
+          else
+            fork id (0)
+              #0.tc:outer("{state}" == "timed_suspend");
+            endfork
+            while (!tc.trace)
+              suspend(0);
+            endwhile
+            tc.trace = {};
+            if (state == "already_resumed")
+              resume(id, "first");
+            endif
+          endif
+          answers = {};
+          for name in ({"first", "second"})
+            try
+              answer = tc:(name)(id);
+            except e (ANY)
+              answer = e[1];
+            endtry
+            answers = {@answers, answer};
+          endfor
+          info = queue_info(tc.as_owner);
+          count = typeof(info) == MAP ? info["num_bg_tasks"] | info;
+          for turn in [1..5]
+            suspend(0);
+          endfor
+          still = 0;
+          for row in (queued_tasks())
+            still = still || row[1] == id;
+          endfor
+          if (still)
+            kill_task(id);
+          endif
+          return {answers, count, tc.trace, still};
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: |
+          for person in (#0.tc.people)
+            recycle(person);
+          endfor
+          recycle(#0.tc);

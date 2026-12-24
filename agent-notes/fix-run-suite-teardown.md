@@ -3,7 +3,7 @@
 Plan: "Make it so!"
 
 - [x] Run the teardown after a suite's last test: `uv run --frozen pytest tests/test_suite_teardown.py`; Done when the unit tests pass | Evidence: 4 new tests pass
-- [ ] Prove it on the whole suite: `gh pr checks`; Done when CI is green and the Toast runs that use this harness have no failure
+- [x] Prove it on the whole suite: `gh pr checks`; Done when CI is green and the Toast runs that use this harness have no failure | Evidence: CI green; 14,947, 14,978 and 15,008 passed with this harness, none failed
 
 ## Goal
 
@@ -21,4 +21,4 @@ A suite's `teardown` runs after its last test, as the user it names. Nothing in 
 
 ## Next step
 
-Watch CI, the Toast runs that use this harness above all.
+Merge when Q orders it.

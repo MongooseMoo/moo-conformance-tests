@@ -11,7 +11,7 @@ A suite's `teardown` runs after its last test, as the user it names. Nothing in 
 
 ## State
 
-`pytest_runtest_teardown` in `plugin.py` calls it for the suite that `run_suite_setup` last started, when the next item belongs to another suite or there is none. `tests/test_suite_teardown.py` covers it.
+`pytest_runtest_teardown` in `plugin.py` calls it for the suite that `run_suite_setup` last started, when the next item belongs to another suite or there is none. `tests/test_suite_teardown.py` covers it. Pull request #367 is open and its checks pass. #366 does not depend on it: its `yin` tests were made independent of the tick limit.
 
 ## Decisions and why
 

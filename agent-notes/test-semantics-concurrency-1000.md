@@ -53,6 +53,8 @@ The pull request is open; merge it when Q orders that.
 
 ## Surprises
 
+- The first CI run on the pull request failed 18 `yin` cases in `queued_task_limits`. CI runs the whole suite on one server; `server/limits.yaml` runs earlier and sets `$server_options.fg_ticks` to 2147483647, so `yin(0, 59999)` had ticks to spare and did not yield. The earlier proof split the suite over many servers and missed it. The cases now ask for one tick more than the task has left.
+
 - First final proof: 0 failures on both Toasts (16,087 and 16,031 tests), 252 on Barn, all in the new files. Repeats under load failed twice, both from one port clash: a connection test in one run opened port 62527 while another run's server was restarting on it, and received that run's commands. `connection_input_queue` opened a port per case; it now opens one for the whole file. The repeated proof is clean.
 - Barn is not steady on `connection_input_queue`: over four runs 105 cases always differ from Toast and 67 more only sometimes. A case whose only reason was a difference seen in one run of four (`input_queue_382`) was dropped.
 - `read()` does not check `queued_task_limit`; only fork, suspend, yin and threaded builtins do.

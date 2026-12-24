@@ -8,7 +8,7 @@ tests:
     expect:
       error: E_QUOTA
 
-  - name: file_grep_folded_lines
+  - name: file_grep_folded_lines_{mode}_{query}_{all}
     requires: {builtins: [file_grep, file_open, file_writeline, file_close, file_remove]}
     permission: wizard
     table:
@@ -72,7 +72,7 @@ tests:
     expect:
       value: 1
 
-  - name: argon2_invalid_settings_return_maps
+  - name: argon2_invalid_settings_return_maps_{time}_{memory}_{lanes}
     requires: {builtins: [argon2], features: [maps]}
     permission: wizard
     table:
@@ -107,7 +107,7 @@ tests:
     expect:
       value: 1
 
-  - name: pcre_replace_search_offset_and_command_prefix
+  - name: pcre_replace_search_offset_and_command_prefix_{index}
     requires: {builtins: [pcre_replace]}
     table:
       columns: [subject, command, result]

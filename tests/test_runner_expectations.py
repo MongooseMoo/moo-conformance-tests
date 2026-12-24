@@ -408,3 +408,21 @@ def test_direct_steps_cannot_bypass_expectation_route_validation(step: MooTestSt
 
     with pytest.raises(RunnerAssertionError):
         runner.run_test(MooTestCase(name="direct route", steps=[step]))
+
+
+@pytest.mark.parametrize("run, sent", [
+    ("unlisten({port})", "unlisten(7777);"),
+    ("unlisten({port});", "unlisten(7777);"),
+    ("try\n  unlisten({port});\nexcept (ANY)\nendtry\n",
+     "try\n  unlisten(7777);\nexcept (ANY)\nendtry"),
+])
+def test_cleanup_expression_is_sent_as_a_statement(run, sent):
+    """eval() compiles statements, so a bare expression without ';' never ran."""
+    suite = validate_test_suite({"name": "cleanup", "tests": [{
+        "name": "closes",
+        "steps": [{"run": "7777", "capture": "port"}],
+        "cleanup": [{"run": run}],
+    }]})
+    transport = FakeTransport([ExecutionResult(success=True, value=7777)] * 2)
+    YamlTestRunner(transport)._execute_steps(suite.tests[0])  # type: ignore[arg-type]
+    assert transport.executed[-1] == sent

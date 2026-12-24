@@ -169,3 +169,79 @@ tests:
     code: 'curl("ftp://example.invalid/", 0, 1.5)'
     expect:
       error: E_TYPE
+
+  - name: curl_legacy_timeout_below_one_raises_invarg
+    description: 'A positional timeout below one second raises E_INVARG instead of being replaced by a default.'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", 0, 0)'
+    expect:
+      error: E_INVARG
+
+  - name: curl_legacy_timeout_above_max_raises_invarg
+    description: 'A positional timeout above curl_max_timeout (default 300) raises E_INVARG instead of being clamped.'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", 0, 301)'
+    expect:
+      error: E_INVARG
+
+  - name: curl_options_map_rejects_timeout_argument
+    description: 'An options map cannot be combined with the positional timeout argument.'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", ["full" -> 1], 5)'
+    expect:
+      error: E_INVARG
+
+  - name: curl_options_map_unknown_option_raises_invarg
+    description: 'An options map is parsed rather than treated as a truthy include-headers flag; unknown option names raise E_INVARG.'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", ["no_such_option" -> 1])'
+    expect:
+      error: E_INVARG
+
+  - name: curl_options_map_timeout_out_of_range_raises_invarg
+    description: 'The "timeout" option is validated against 1..curl_max_timeout.'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", ["timeout" -> 0])'
+    expect:
+      error: E_INVARG
+
+  - name: curl_options_map_include_headers_with_full_raises_invarg
+    description: '"include_headers" cannot be combined with "full".'
+    requires: {features: [maps], builtins: [curl]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    code: 'curl("ftp://example.invalid/", ["include_headers" -> 1, "full" -> 1])'
+    expect:
+      error: E_INVARG
+
+  - name: curl_transfer_failure_returns_error_code_map
+    description: 'A transfer failure is returned, not raised, as ["error" -> E_INVARG, "message" -> STR].'
+    requires: {features: [maps], builtins: [curl, length, typeof]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      result = curl("ftp://example.invalid/", 0, 1);
+      return typeof(result) == MAP && length(result) == 2 && result["error"] == E_INVARG && typeof(result["message"]) == STR && result["message"] != "";
+    expect:
+      value: 1
+
+  - name: curl_options_map_transfer_failure_returns_error_code_map
+    description: 'In options-map mode a transfer failure is also returned as ["error" -> E_INVARG, "message" -> STR].'
+    requires: {features: [maps], builtins: [curl, length, typeof]}
+    skip_if: "missing builtin.curl or not option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      result = curl("ftp://example.invalid/", ["timeout" -> 1]);
+      return typeof(result) == MAP && length(result) == 2 && result["error"] == E_INVARG && typeof(result["message"]) == STR && result["message"] != "";
+    expect:
+      value: 1

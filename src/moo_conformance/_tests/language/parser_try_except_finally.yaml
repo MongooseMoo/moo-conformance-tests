@@ -1,8 +1,30 @@
 name: parser_try_except_finally
-description: MOO's grammar has try/except/endtry and try/finally/endtry but no form that combines except clauses with a finally clause
+description: A try statement requires either except clauses or a finally clause.
 requires:
   builtins: [eval]
 tests:
+  - name: missing_handler_reports_endtry_line
+    permission: programmer
+    requires:
+      builtins: [create, add_verb, set_verb_code, recycle]
+    steps:
+      - run: create($nothing)
+        capture: obj
+      - run: |
+          o = {obj};
+          add_verb(o, {player, "rxd", "probe"}, {"this", "none", "this"});
+          return {
+            set_verb_code(o, 1, {"try x = 1; endtry"}),
+            set_verb_code(o, 1, {"try", "x = 1;", "endtry"}),
+            set_verb_code(o, 1, {"try", "x = 1;", "endtry", "y = 1;"})
+          };
+        expect:
+          value:
+            - ["Line 1:  syntax error"]
+            - ["Line 3:  syntax error"]
+            - ["Line 3:  syntax error"]
+    cleanup:
+      - run: recycle({obj})
   - name: except_then_finally_rejected
     code: 'eval("try return 1 / 0; except (ANY) return 0; finally return 1; endtry")'
     expect:

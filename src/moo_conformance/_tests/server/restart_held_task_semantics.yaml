@@ -1,0 +1,297 @@
+name: restart_held_task_semantics
+description: >
+  A timed suspension held across a checkpoint and restart, then released or
+  killed after the restart: task-only anonymous objects and WAIFs with their
+  aliases, nonwizard ownership, the resume value, a verb edited while the task
+  was suspended, and an object recycled while the task held it.
+
+requires:
+  builtins: [add_property, add_verb, create, dump_database, kill_task, new_waif, queued_tasks, recycle, resume, set_player_flag, set_task_local, set_verb_code, suspend, task_id, task_local, task_perms, typeof, valid, verb_code]
+  config: [managed_server]
+  features: [anonymous, waifs]
+
+tests:
+  - name: held_programmer_suspension_keeps_task_only_values_and_resume_value
+    description: >
+      A programmer-owned task suspended for an hour, holding an anonymous
+      object and a WAIF reachable only from its locals, stack and task-local
+      value, stays suspended across a checkpoint and restart. Resumed after the
+      restart, it gets the resume value, runs as its programmer, and still sees
+      one object and one WAIF behind every alias.
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          p = create($nothing);
+          p.owner = p;
+          set_player_flag(p, 1);
+          p.programmer = 1;
+          ap = create($nothing, p);
+          add_property(ap, "tok", 0, {p, "rw"});
+          wc = create($waif, p);
+          add_property(wc, ":tok", 0, {p, "rw"});
+          o = create($nothing, p);
+          add_property(o, "results", {}, {p, "rw"});
+          add_verb(o, {player, "xd", "set_local"}, {"this", "none", "this"});
+          set_verb_code(o, "set_local", {"set_task_local(args[1]);"});
+          add_verb(o, {player, "xd", "get_local"}, {"this", "none", "this"});
+          set_verb_code(o, "get_local", {"return task_local();"});
+          add_verb(o, {p, "xd", "inner"}, {"this", "none", "this"});
+          set_verb_code(o, "inner", {
+            "a = create(args[1], 1);",
+            "a.tok = 7;",
+            "b = {a, a};",
+            "w = args[2]:new();",
+            "w.tok = 9;",
+            "w2 = w;",
+            "this:set_local({\"held-local\", a, w});",
+            "v = suspend(3600);",
+            "c = b[1];",
+            "c.tok = 8;",
+            "w2.tok = 10;",
+            "held = this:get_local();",
+            "return {v, valid(a), typeof(a), a == b[1], b[1] == b[2], a == held[2], a.tok, typeof(w), w == w2, w == held[3], w.tok, task_perms()};"
+          });
+          add_verb(o, {p, "xd", "outer"}, {"this", "none", "this"});
+          set_verb_code(o, "outer", {
+            "marker = \"outer-local\";",
+            "this.results = {@this.results, {marker, task_id(), this:inner(args[1], args[2])}};"
+          });
+          add_verb(o, {p, "xd", "spawn"}, {"this", "none", "this"});
+          set_verb_code(o, "spawn", {
+            "fork id (0)",
+            "  this:outer(args[1], args[2]);",
+            "endfork",
+            "suspend(0);",
+            "return id;"
+          });
+          return {o, p, ap, wc};
+        capture: held_setup
+        as: wizard
+      - run: "return ({held_setup})[1]:spawn(({held_setup})[3], ({held_setup})[4]);"
+        capture: held_id
+        as: wizard
+        expect:
+          type: int
+      - run: |
+          queued = 0;
+          for task in (queued_tasks())
+            if (task[1] == {held_id})
+              queued = 1;
+            endif
+          endfor
+          return {queued, ({held_setup})[1].results};
+        as: wizard
+        expect:
+          value: [1, []]
+      - run: "return dump_database();"
+        as: wizard
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+          wait_ms: 300
+      - wait: 1000
+      - run: |
+          queued = 0;
+          for task in (queued_tasks())
+            if (task[1] == {held_id})
+              queued = 1;
+            endif
+          endfor
+          return {queued, ({held_setup})[1].results};
+        as: wizard
+        expect:
+          value: [1, []]
+      - run: |
+          resume({held_id}, {"wake", 42});
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
+          results = ({held_setup})[1].results;
+          if (length(results) != 1)
+            return {"results", results};
+          endif
+          record = results[1];
+          inner = record[3];
+          queued = 0;
+          for task in (queued_tasks())
+            if (task[1] == {held_id})
+              queued = 1;
+            endif
+          endfor
+          return {record[1], record[2] == {held_id}, inner[1], inner[2], inner[3], inner[4], inner[5], inner[6], inner[7], inner[8], inner[9], inner[10], inner[11], inner[12] == ({held_setup})[2], queued};
+        as: wizard
+        expect:
+          value: ["outer-local", 1, ["wake", 42], 1, 12, 1, 1, 1, 8, 13, 1, 1, 10, 1, 0]
+        poll_ms: 10000
+      - restart_server: {reset_db: true}
+
+  - name: verb_edited_while_suspended_resumes_old_code_live_and_after_restart
+    description: >
+      Replacing a verb's code while a task is suspended inside it does not
+      change the code that task resumes in: one task resumed in the same
+      process and one resumed after a checkpoint and restart both run the
+      program they suspended in.
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          o = create($nothing);
+          add_property(o, "out", {}, {player, "rw"});
+          add_verb(o, {player, "xd", "body"}, {"this", "none", "this"});
+          set_verb_code(o, "body", {
+            "v = suspend(3600);",
+            "this.out = {@this.out, {\"old\", v}};"
+          });
+          add_verb(o, {player, "xd", "spawn"}, {"this", "none", "this"});
+          set_verb_code(o, "spawn", {
+            "fork id (0)",
+            "  this:body();",
+            "endfork",
+            "suspend(0);",
+            "return id;"
+          });
+          return o;
+        capture: edit_obj
+        as: wizard
+      - run: "return {{edit_obj}:spawn(), {edit_obj}:spawn()};"
+        capture: edit_ids
+        as: wizard
+      - run: |
+          set_verb_code({edit_obj}, "body", {"this.out = {@this.out, {\"new\", args}};"});
+          resume(({edit_ids})[1], "live");
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return {edit_obj}.out;"
+        as: wizard
+        expect:
+          value: [["old", "live"]]
+        poll_ms: 10000
+      - run: "return dump_database();"
+        as: wizard
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+          wait_ms: 300
+      - wait: 1000
+      - run: |
+          resume(({edit_ids})[2], "restarted");
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return {{edit_obj}.out, verb_code({edit_obj}, \"body\")};"
+        as: wizard
+        expect:
+          value: [[["old", "live"], ["old", "restarted"]], ["this.out = {@this.out, {\"new\", args}};"]]
+        poll_ms: 10000
+      - restart_server: {reset_db: true}
+
+  - name: object_recycled_while_held_by_suspended_task_is_invalid_after_restart
+    description: >
+      An object recycled while a suspended task holds it in a local stays an
+      invalid reference to the same object number after a checkpoint and
+      restart.
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          o = create($nothing);
+          add_property(o, "out", {}, {player, "rw"});
+          add_verb(o, {player, "xd", "hold"}, {"this", "none", "this"});
+          set_verb_code(o, "hold", {
+            "h = args[1];",
+            "fork id (0)",
+            "  v = suspend(3600);",
+            "  this.out = {valid(h), typeof(h), h == args[1], v};",
+            "endfork",
+            "suspend(0);",
+            "return id;"
+          });
+          return o;
+        capture: recycle_obj
+        as: wizard
+      - run: |
+          x = create($nothing);
+          id = {recycle_obj}:hold(x);
+          recycle(x);
+          return id;
+        capture: recycle_id
+        as: wizard
+        expect:
+          type: int
+      - run: "return dump_database();"
+        as: wizard
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+          wait_ms: 300
+      - wait: 1000
+      - run: |
+          resume({recycle_id}, "after");
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return {recycle_obj}.out;"
+        as: wizard
+        expect:
+          value: [0, 1, 1, "after"]
+        poll_ms: 10000
+      - restart_server: {reset_db: true}
+
+  - name: held_suspension_killed_after_restart_never_runs
+    description: >
+      A timed suspension restored from a checkpoint and killed after the
+      restart leaves the queue and never runs its continuation.
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          o = create($nothing);
+          add_property(o, "out", {}, {player, "rw"});
+          add_verb(o, {player, "xd", "hold"}, {"this", "none", "this"});
+          set_verb_code(o, "hold", {
+            "fork id (0)",
+            "  suspend(3600);",
+            "  this.out = {\"ran\"};",
+            "endfork",
+            "suspend(0);",
+            "return id;"
+          });
+          return o;
+        capture: kill_obj
+        as: wizard
+      - run: "return {kill_obj}:hold();"
+        capture: kill_id
+        as: wizard
+        expect:
+          type: int
+      - run: "return dump_database();"
+        as: wizard
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+          wait_ms: 300
+      - wait: 1000
+      - run: "return kill_task({kill_id});"
+        as: wizard
+        expect:
+          value: 0
+      - wait: 500
+      - run: |
+          queued = 0;
+          for task in (queued_tasks())
+            if (task[1] == {kill_id})
+              queued = 1;
+            endif
+          endfor
+          return {{kill_obj}.out, queued};
+        as: wizard
+        expect:
+          value: [[], 0]
+      - restart_server: {reset_db: true}

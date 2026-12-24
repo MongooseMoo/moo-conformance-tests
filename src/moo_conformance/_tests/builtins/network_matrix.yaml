@@ -76,6 +76,7 @@ tests:
     steps:
       - allocate_port:
           capture: listener_port
+          reserve_before_start: true
       - run: |
           return listen(#0, {listener_port}, ["ipv6" -> 0, "print-messages" -> 0]);
         capture: port
@@ -159,6 +160,7 @@ tests:
     steps:
       - allocate_port:
           capture: listener_port
+          reserve_before_start: true
       - run: |
           return listen(#0, {listener_port}, ["ipv6" -> 0, "print-messages" -> 0]);
         capture: port

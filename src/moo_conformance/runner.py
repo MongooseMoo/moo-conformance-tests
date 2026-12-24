@@ -449,9 +449,13 @@ class YamlTestRunner:
         if self._server_exited:
             self._suites_setup_done.discard(suite.name)
             return
+        if suite.setup and suite.name not in self._suites_setup_done:
+            # Setup never ran, or a restart gave the server a fresh database.
+            return
         if suite.teardown:
-            # REMOVED: Connection is now session-scoped (managed by fixture)
-            # self.transport.connect(suite.teardown.permission)
+            if suite.teardown.permission:
+                self._ensure_transport_connected()
+                self.transport.switch_user(suite.teardown.permission)
             # Run teardown code as a single block (may contain multi-line constructs)
             code = (
                 suite.teardown.code

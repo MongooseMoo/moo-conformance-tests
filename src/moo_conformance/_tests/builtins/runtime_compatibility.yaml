@@ -1,0 +1,208 @@
+name: runtime_compatibility
+description: Observable results for queue ownership, network metadata, invalid inputs, WAIF classes, tracebacks, replacements and file searches.
+tests:
+  - name: listen_negative_port_quota
+    requires: {builtins: [listen]}
+    permission: wizard
+    code: 'listen(#0, -1)'
+    expect:
+      error: E_QUOTA
+
+  - name: file_grep_folded_lines
+    requires: {builtins: [file_grep, file_open, file_writeline, file_close, file_remove]}
+    permission: wizard
+    table:
+      columns: [mode, query, all, result]
+      rows:
+        - [t, ALPHA, 0, '{{"Alpha", 1}}']
+        - [b, alpha, 0, '{{"Alpha", 1}}']
+        - [t, ALPHA, 1, '{{"Alpha", 1}, {"alpha beta", 2}}']
+        - [b, gamma, 1, '{{"GAMMA", 4}}']
+    statement: |
+      path = "__grep_case.txt";
+      h = file_open(path, "w-tn");
+      for line in ({"Alpha", "alpha beta", "Été", "GAMMA"})
+        file_writeline(h, line);
+      endfor
+      file_close(h);
+      h = file_open(path, "r-{mode}n");
+      result = file_grep(h, "{query}", {all});
+      file_close(h);
+      file_remove(path);
+      return result == {result};
+    expect:
+      value: 1
+
+  - name: queue_info_offline_programmer
+    requires: {builtins: [queue_info, set_task_perms, kill_task]}
+    permission: wizard
+    statement: |
+      set_task_perms(#2);
+      fork id (100)
+      endfork
+      present = #2 in queue_info();
+      kill_task(id);
+      return !!present;
+    expect:
+      value: 1
+
+  - name: queue_info_prelogin_connection
+    requires: {builtins: [queue_info, connected_players]}
+    permission: wizard
+    steps:
+      - new_connection:
+          capture: prelogin
+      - run: |
+          for who in (connected_players(1))
+            if (who < #0 && who in queue_info())
+              return 1;
+            endif
+          endfor
+          return 0;
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 3000
+      - close_connection: prelogin
+
+  - name: connection_info_plaintext_tls
+    requires: {builtins: [connection_info], features: [maps]}
+    permission: wizard
+    code: 'connection_info(player)["TLS"] == ["active" -> 0]'
+    expect:
+      value: 1
+
+  - name: argon2_invalid_settings_return_maps
+    requires: {builtins: [argon2], features: [maps]}
+    permission: wizard
+    table:
+      columns: [salt, time, memory, lanes, message]
+      rows:
+        - [saltsalt, 1, 1, 1, Memory cost is too small]
+        - [saltsalt, 1, 7, 1, Memory cost is too small]
+        - [saltsalt, 1, 8, 2, Memory cost is too small]
+        - [x, 1, 4096, 1, Salt is too short]
+        - [saltsalt, 0, 4096, 1, Time cost is too small]
+        - [saltsalt, 1, 4096, 0, Too few lanes]
+    code: 'argon2("a", "{salt}", {time}, {memory}, {lanes}) == ["error" -> E_INVIND, "message" -> "{message}"]'
+    expect:
+      value: 1
+
+  - name: waif_orphan_after_recreate
+    requires: {features: [waifs], builtins: [new_waif, add_verb, add_property, create, set_verb_code, recycle, recreate, isa, toliteral, value_hash, tostr]}
+    permission: wizard
+    statement: |
+      o = create(#1);
+      add_property(o, ":x", 42, {player, "rw"});
+      add_verb(o, {player, "xd", "new"}, {"this", "none", "this"});
+      set_verb_code(o, "new", {"return new_waif();"});
+      w = o:new();
+      before = value_hash(w);
+      recycle(o);
+      `w.x ! ANY';
+      recreate(o, #1);
+      ok = w.class == #-1 && !isa(w, o) && toliteral(w) == tostr("[[class = #-1, owner = ", player, "]]") && value_hash(w) != before;
+      recycle(o);
+      return ok;
+    expect:
+      value: 1
+
+  - name: pcre_replace_search_offset_and_command_prefix
+    requires: {builtins: [pcre_replace]}
+    table:
+      columns: [subject, command, result]
+      rows:
+        - [foobar, 's/$/a/g', foobaraa]
+        - [abc, 's/ *$/-/g', 'abc--']
+        - ['foo bar', 's/\\b/|/g', '|foo|| |bar||']
+        - [abc, 's/(?=b)/-/g', 'a--bc']
+        - [abc, 's/a|$/-/g', '-bc--']
+        - [abc, 's/^/a/g', aabc]
+        - [foobar, 'x/o/a/', faobar]
+        - [foobar, 'm/o/a/g', faabar]
+        - [foobar, ' /o/a/', faobar]
+    code: 'pcre_replace("{subject}", "{command}")'
+    expect:
+      value: '{result}'
+
+  - name: pcre_replace_prefix_equals_delimiter
+    requires: {builtins: [pcre_replace]}
+    code: 'pcre_replace("foobar", "ssosasg")'
+    expect:
+      error: E_INVARG
+
+  - name: finally_suspension_discards_uncaught_report
+    requires: {builtins: [add_property, verb_code, set_verb_code, suspend, delete_property]}
+    permission: wizard
+    steps:
+      - run: |
+          add_property(#0, "saved_finally_hook", verb_code(#0, "handle_uncaught_error"), {#0, ""});
+          add_property(#0, "finally_seen", {}, {#0, ""});
+          set_verb_code(#0, "handle_uncaught_error", {"#0.finally_seen = {@#0.finally_seen, args[1]};", "return 1;"});
+          fork (0)
+            try
+              1/0;
+            finally
+              suspend(0);
+              #0.finally_seen = {@#0.finally_seen, 1};
+            endtry
+          endfork
+          return 1;
+        as: wizard
+        expect: {value: 1}
+      - run: |
+          return #0.finally_seen == {1};
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 3000
+      - run: |
+          suspend(0);
+          return #0.finally_seen == {1};
+        as: wizard
+        expect: {value: 1}
+    cleanup:
+      - run: |
+          set_verb_code(#0, "handle_uncaught_error", #0.saved_finally_hook);
+          delete_property(#0, "saved_finally_hook");
+          delete_property(#0, "finally_seen");
+        as: wizard
+
+  - name: finally_traceback_preserves_frame_kinds
+    requires: {builtins: [add_property, verb_code, set_verb_code, add_verb, create, move, index, recycle, delete_property]}
+    permission: wizard
+    steps:
+      - run: |
+          add_property(#0, "saved_finally_hook", verb_code(#0, "handle_uncaught_error"), {#0, ""});
+          add_property(#0, "finally_lines", {}, {#0, ""});
+          set_verb_code(#0, "handle_uncaught_error", {"#0.finally_lines = args[5];", "return 1;"});
+          o = create(#1);
+          add_property(#0, "finally_receiver", o, {#0, ""});
+          add_property(#0, "finally_item", create(#1), {#0, ""});
+          add_verb(o, {player, "xd", "accept"}, {"this", "none", "this"});
+          set_verb_code(o, "accept", {"1/0;"});
+          add_verb(o, {player, "xd", "f"}, {"this", "none", "this"});
+          set_verb_code(o, "f", {"try", "move(#0.finally_item, this);", "finally", "x = 1;", "endtry"});
+          fork (0)
+            o:f();
+          endfork
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: |
+          lines = #0.finally_lines;
+          return length(lines) >= 4 && lines[2] == "... called from built-in function move()" && index(lines[4], "... called from #-1:Input to EVAL (this == #-1), line ") == 1;
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 3000
+    cleanup:
+      - run: |
+          set_verb_code(#0, "handle_uncaught_error", #0.saved_finally_hook);
+          recycle(#0.finally_receiver);
+          recycle(#0.finally_item);
+          delete_property(#0, "finally_receiver");
+          delete_property(#0, "finally_item");
+          delete_property(#0, "saved_finally_hook");
+          delete_property(#0, "finally_lines");
+        as: wizard

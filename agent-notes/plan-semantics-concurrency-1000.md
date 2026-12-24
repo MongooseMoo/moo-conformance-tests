@@ -4,7 +4,7 @@ Plan: "How can we get at least a thousand more useful tests that test things tha
 
 - [x] Measure what the suite never runs in Toast: `run_cov.py` over all 751 files on a gcov build of 03af4fa; Done when every shard finishes and gcov reports per function | Evidence: 14,982 passed, 2 skipped, 0 failed
 - [x] Merge PR #345: `gh pr merge 345 --merge --auto`; Done when mergedAt is set | Evidence: merged 2026-12-24 06:34 UTC
-- [ ] Merge PR #341: `gh pr merge 341 --merge --auto`; Done when mergedAt is set
+- [x] Merge PR #341: `gh pr merge 341 --merge --auto`; Done when mergedAt is set | Evidence: merged 2026-12-24 06:50 UTC, all three Toast suites passed
 - [ ] Publish this plan: `gh pr create`; Done when the PR is open
 - [ ] Give Q the plan: final message; Done when Q has the answer to the question
 

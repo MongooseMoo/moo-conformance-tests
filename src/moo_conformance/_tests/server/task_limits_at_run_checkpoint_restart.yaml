@@ -3,47 +3,42 @@ description: >
   A queued fork restored from a checkpoint takes its tick limit from the
   $server_options in force when it first runs after the restart.
 requires:
-  builtins: [add_property, delete_property, load_server_options, ticks_left, suspend, dump_database, properties]
+  builtins: [add_property, delete_property, add_verb, delete_verb, set_verb_code, load_server_options, ticks_left, dump_database]
   config: [managed_server]
 tests:
   - name: restored_fork_takes_bg_ticks_set_after_restart
     permission: wizard
     timeout_ms: 60000
     steps:
+      - restart_server: {reset_db: true}
       - run: |
-          if (!("tlr_ticks" in properties(#0)))
-            add_property(#0, "tlr_ticks", 0, {player, "rw"});
-          endif
-          #0.tlr_ticks = 0;
+          add_property(#0, "tlr_ticks", 0, {player, "rw"});
+          add_property(#0, "tlr_before", -1, {player, "rw"});
           `delete_property($server_options, "bg_ticks") ! ANY';
           load_server_options();
+          try delete_verb(#0, "server_started"); except (E_VERBNF) endtry
+          add_verb(#0, {player, "rxd", "server_started"}, {"this", "none", "this"});
+          set_verb_code(#0, "server_started", {
+            "#0.tlr_before = #0.tlr_ticks;",
+            "add_property($server_options, \"bg_ticks\", 200000, {#0.owner, \"r\"});",
+            "load_server_options();"
+          });
           fork (10)
             #0.tlr_ticks = ticks_left();
           endfork
           return dump_database();
         expect:
           value: 0
+      # The fork is already due at startup. The startup verb sets the limit
+      # before dispatch, even if the client takes a long time to reconnect.
       - restart_server:
           checkpoint_timeout_ms: 10000
-      - run: |
-          add_property($server_options, "bg_ticks", 200000, {player, "r"});
-          load_server_options();
-          return #0.tlr_ticks;
+          down_ms: 11000
+      - run: "return #0.tlr_before;"
         expect:
           value: 0
-      - run: |
-          for i in [1..15]
-            if (#0.tlr_ticks)
-              break;
-            endif
-            suspend(1);
-          endfor
-          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+      - run: "return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;"
         expect:
           value: 1
-    cleanup:
-      - run: |
-          `delete_property($server_options, "bg_ticks") ! ANY';
-          `delete_property(#0, "tlr_ticks") ! ANY';
-          load_server_options();
-          return 0;
+        poll_ms: 15000
+      - restart_server: {reset_db: true}

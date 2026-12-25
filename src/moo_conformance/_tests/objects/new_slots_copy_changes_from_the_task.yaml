@@ -18,7 +18,8 @@ tests:
         - [create_after_chparents, 'chparents(y, {}); set_property_info(p, "q", {x, "r"}); o = create(p);', [], [1, 'r']]
         - [anonymous_create, 'set_property_info(p, "q", {x, "r"}); o = create(p, 1);', [], [1, 'r']]
         - [chparents, 'set_property_info(p, "q", {x, "r"}); chparents(o, {p});', [], [1, 'r']]
-        - [recycle_between, 'set_property_info(p, "q", {x, "r"}); chparents(o, {m}); recycle(m);', [], [1, 'r']]
+        # m had its slot before the change, and o copies its first parent's.
+        - [recycle_between, 'set_property_info(p, "q", {x, "r"}); chparents(o, {m}); recycle(m);', [], [0, 'rw']]
         - [chparents_after_owner_change, 'o.owner = x; chparents(o, {p}); w = {property_info(o, "z")[1] == x};', [1], [0, 'rw']]
         - [create_after_owner_change, 'chparents(y, {}); p.owner = x; o = create(p, p.owner); w = {property_info(o, "z")[1] == x};', [1], [0, 'rw']]
     statement: |

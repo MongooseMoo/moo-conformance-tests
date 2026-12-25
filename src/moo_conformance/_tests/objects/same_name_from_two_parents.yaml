@@ -410,7 +410,6 @@ tests:
         endfor
         return {r, @seen};
       finally
-        # Children first: recycle() refuses to give a child two definitions.
         for o in ({e, k, j, g, h, c, p, p2})
           if (valid(o))
             chparents(o, {});

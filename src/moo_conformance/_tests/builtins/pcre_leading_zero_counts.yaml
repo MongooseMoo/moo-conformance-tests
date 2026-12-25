@@ -1,0 +1,27 @@
+name: pcre_leading_zero_counts
+description: Leading zeros in PCRE repeat counts preserve decimal quantifier semantics.
+requires:
+  builtins: [pcre_match]
+  features: [maps]
+
+tests:
+  - name: exact_count_captures_last_repetition
+    statement: |
+      m = pcre_match("xaay", "x(a){02}y")[1];
+      return {m["0"]["match"], m["1"]["position"]};
+    expect:
+      value: ["xaay", [3, 3]]
+
+  - name: upper_bound_limits_greedy_match
+    statement: |
+      m = pcre_match("xaaaa", "x(a){1,03}")[1];
+      return {m["0"]["match"], m["1"]["position"]};
+    expect:
+      value: ["xaaa", [4, 4]]
+
+  - name: repeated_empty_capture_wins_over_empty_alternative
+    statement: |
+      m = pcre_match("b", "(a*){055}|", 0, 0)[1];
+      return {m["1"]["match"], m["1"]["position"]};
+    expect:
+      value: ["", [1, 0]]

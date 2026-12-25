@@ -1,0 +1,239 @@
+name: external_waits
+description: >
+  What kill_task(), resume() and queued_tasks() do to a task that waits for
+  something other than a time or resume(): a background thread (sqlite_query()),
+  a child process (exec()), a line of input (read()) or an HTTP request
+  (read_http()). resume() cannot reach any of them and answers E_INVARG, whoever
+  asks. kill_task() can: for a wizard or the task's programmer, or, for a task
+  that is reading, a wizard or the connection's player. None of them counts in
+  queue_info()'s num_bg_tasks. The result is the answer to the action, that
+  count for the task's programmer, what the task went on to do once its wait was
+  over, and whether the action left it queued. (ToastStunt tasks.cc do_resume,
+  kill_task, killing_closure and listing_closure; background.cc
+  background_enumerator; exec.cc exec_waiter_enumerator.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, dump_database, exec, kill_task, length, queue_info, queued_tasks, read, read_http, recycle, resume, set_verb_code, set_verb_info, sqlite_close, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend, typeof]
+  features: [fork, maps]
+tests:
+  - name: "external_wait_{case}"
+    permission: wizard
+    table:
+      columns: [case, state, actor, action, result]
+      rows:
+        - ["resume_thread_as_wizard", "thread", "wizard", "resume", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["resume_thread_as_owner", "thread", "owner", "resume", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["resume_thread_as_stranger", "thread", "stranger", "resume", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["resume_with_value_thread_as_wizard", "thread", "wizard", "resume_with_value", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["resume_with_value_thread_as_owner", "thread", "owner", "resume_with_value", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["resume_with_value_thread_as_stranger", "thread", "stranger", "resume_with_value", ["E_INVARG", 0, [["returned", "interrupted"]], 1]]
+        - ["kill_thread_as_wizard", "thread", "wizard", "kill", [0, 0, [], 0]]
+        - ["kill_thread_as_owner", "thread", "owner", "kill", [0, 0, [], 0]]
+        - ["kill_thread_as_caller", "thread", "caller", "kill", ["E_PERM", 0, [["returned", "interrupted"]], 1]]
+        - ["kill_thread_as_stranger", "thread", "stranger", "kill", ["E_PERM", 0, [["returned", "interrupted"]], 1]]
+        - ["kill_then_kill_thread_as_wizard", "thread", "wizard", "kill_then_kill", ["E_INVARG", 0, [], 0]]
+        - ["kill_then_resume_thread_as_wizard", "thread", "wizard", "kill_then_resume", ["E_INVARG", 0, [], 0]]
+        - ["listing_thread_as_wizard", "thread", "wizard", "listing", [["waiting on thread", 10], 0, [["returned", "interrupted"]], 1]]
+        - ["resume_exec_as_wizard", "exec", "wizard", "resume", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_exec_as_owner", "exec", "owner", "resume", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_exec_as_stranger", "exec", "stranger", "resume", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_with_value_exec_as_wizard", "exec", "wizard", "resume_with_value", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_with_value_exec_as_owner", "exec", "owner", "resume_with_value", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_with_value_exec_as_stranger", "exec", "stranger", "resume_with_value", ["E_INVARG", 0, [["returned", [0, "", ""]]], 1]]
+        - ["kill_exec_as_wizard", "exec", "wizard", "kill", [0, 0, [], 0]]
+        - ["kill_exec_as_owner", "exec", "owner", "kill", [0, 0, [], 0]]
+        - ["kill_exec_as_caller", "exec", "caller", "kill", ["E_PERM", 0, [["returned", [0, "", ""]]], 1]]
+        - ["kill_exec_as_stranger", "exec", "stranger", "kill", ["E_PERM", 0, [["returned", [0, "", ""]]], 1]]
+        - ["kill_then_kill_exec_as_wizard", "exec", "wizard", "kill_then_kill", ["E_INVARG", 0, [], 0]]
+        - ["kill_then_resume_exec_as_wizard", "exec", "wizard", "kill_then_resume", ["E_INVARG", 0, [], 0]]
+        - ["listing_exec_as_wizard", "exec", "wizard", "listing", [["executables/sleep", 10], 0, [["returned", [0, "", ""]]], 1]]
+        - ["resume_read_as_wizard", "read", "wizard", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_read_as_owner", "read", "owner", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_read_as_stranger", "read", "stranger", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_as_wizard", "read", "wizard", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_as_owner", "read", "owner", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_as_stranger", "read", "stranger", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["kill_read_as_wizard", "read", "wizard", "kill", [0, 0, [], 0]]
+        - ["kill_read_as_owner", "read", "owner", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_read_as_caller", "read", "caller", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_read_as_stranger", "read", "stranger", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_then_kill_read_as_wizard", "read", "wizard", "kill_then_kill", ["E_INVARG", 0, [], 0]]
+        - ["kill_then_resume_read_as_wizard", "read", "wizard", "kill_then_resume", ["E_INVARG", 0, [], 0]]
+        - ["listing_read_as_wizard", "read", "wizard", "listing", [[-1, 11], 0, [], 1]]
+        - ["resume_read_http_as_wizard", "read_http", "wizard", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_read_http_as_owner", "read_http", "owner", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_read_http_as_stranger", "read_http", "stranger", "resume", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_http_as_wizard", "read_http", "wizard", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_http_as_owner", "read_http", "owner", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["resume_with_value_read_http_as_stranger", "read_http", "stranger", "resume_with_value", ["E_INVARG", 0, [], 1]]
+        - ["kill_read_http_as_wizard", "read_http", "wizard", "kill", [0, 0, [], 0]]
+        - ["kill_read_http_as_owner", "read_http", "owner", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_read_http_as_caller", "read_http", "caller", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_read_http_as_stranger", "read_http", "stranger", "kill", ["E_PERM", 0, [], 1]]
+        - ["kill_then_kill_read_http_as_wizard", "read_http", "wizard", "kill_then_kill", ["E_INVARG", 0, [], 0]]
+        - ["kill_then_resume_read_http_as_wizard", "read_http", "wizard", "kill_then_resume", ["E_INVARG", 0, [], 0]]
+        - ["listing_read_http_as_wizard", "read_http", "wizard", "listing", [[-1, 11], 0, [], 1]]
+    steps:
+      - run: |
+          add_property(#0, "ew", 0, {player, "rw"});
+          ew = #0.ew = create($nothing);
+          add_property(ew, "trace", {}, {player, "rw"});
+          add_property(ew, "people", {}, {player, "r"});
+          for name in ({"owner", "caller", "stranger"})
+            person = create($nothing);
+            person.programmer = 1;
+            add_property(ew, "as_" + name, person, {player, "r"});
+            ew.people = {@ew.people, person};
+          endfor
+          add_property(ew, "as_wizard", player, {player, "r"});
+          add_property(ew, "db", sqlite_open(":memory:"), {player, "r"});
+          add_property(ew, "query", "WITH RECURSIVE c(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c;", {player, "r"});
+          ew.as_owner.wizard = 1;
+          return length(ew.people);
+        expect:
+          value: 3
+      - verb_setup:
+          object: "#0.ew"
+          name: wait
+          args: [this, none, this]
+          code: |-
+            {state, who} = args;
+            ew = #0.ew;
+            try
+              if (state == "thread")
+                value = sqlite_query(ew.db, ew.query);
+              elseif (state == "exec")
+                value = exec({"sleep", "1"});
+              elseif (state == "read")
+                value = read(who);
+              else
+                value = read_http("request", who);
+              endif
+              ew.trace = {@ew.trace, {"returned", value}};
+            except e (ANY)
+              ew.trace = {@ew.trace, {"raised", e[1]}};
+            endtry
+      - verb_setup:
+          object: "#0.ew"
+          name: outer
+          args: [this, none, this]
+          code: "this:wait(@args);"
+      - verb_setup:
+          object: "#0.ew"
+          name: act
+          args: [this, none, this]
+          code: |-
+            {action, id} = args;
+            if (action == "resume")
+              return resume(id);
+            elseif (action == "resume_with_value")
+              return resume(id, "resumed");
+            elseif (action == "kill")
+              return kill_task(id);
+            elseif (action == "kill_then_kill")
+              kill_task(id);
+              return kill_task(id);
+            elseif (action == "kill_then_resume")
+              kill_task(id);
+              return resume(id);
+            endif
+            for row in (queued_tasks(1))
+              if (row[1] == id)
+                label = row[2];
+                if (typeof(label) == STR && label[1..7] == "waiting")
+                  label = label[1..17];
+                endif
+                return {label, length(row)};
+              endif
+            endfor
+            return "not listed";
+      - run: |
+          ew = #0.ew;
+          set_verb_info(ew, "wait", {ew.as_owner, "rxd", "wait"});
+          set_verb_info(ew, "outer", {ew.as_caller, "rxd", "outer"});
+          set_verb_info(ew, "act", {ew.("as_{actor}"), "rxd", "act"});
+          who = player;
+          fork id (0)
+            #0.ew:outer("{state}", who);
+          endfork
+          suspend(0);
+          ew.as_owner.wizard = 0;
+          try
+            answer = ew:act("{action}", id);
+          except e (ANY)
+            answer = e[1];
+          endtry
+          info = queue_info(ew.as_owner);
+          count = typeof(info) == MAP ? info["num_bg_tasks"] | info;
+          still = 0;
+          for row in (queued_tasks())
+            still = still || row[1] == id;
+          endfor
+          if (still && "{state}" in {"read", "read_http"})
+            kill_task(id);
+          endif
+          while (sqlite_info(ew.db)["locks"])
+            sqlite_interrupt(ew.db);
+            suspend(0.05);
+          endwhile
+          for turn in [1..100]
+            if (!still || "{state}" in {"read", "read_http"} || ew.trace)
+              break;
+            endif
+            suspend(0.05);
+          endfor
+          return {answer, count, ew.trace, still};
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: |
+          ew = #0.ew;
+          while (sqlite_info(ew.db)["locks"])
+            sqlite_interrupt(ew.db);
+            suspend(0.05);
+          endwhile
+          sqlite_close(ew.db);
+          for person in (ew.people)
+            recycle(person);
+          endfor
+          recycle(ew);
+          delete_property(#0, "ew");
+          return 0;
+        as: wizard
+
+  - name: thread_wait_raises_interrupted_after_restart
+    description: >
+      A checkpoint saves a task waiting for a background thread as interrupted,
+      so the restarted server raises E_INTRPT in it (tasks.cc write_task_queue
+      and read_task_queue).
+    permission: wizard
+    steps:
+      - run: |
+          holder = create($nothing);
+          add_property(holder, "trace", {}, {player, "rw"});
+          add_verb(holder, {player, "xd", "wait"}, {"this", "none", "this"});
+          set_verb_code(holder, "wait", {
+            "db = sqlite_open(\":memory:\");",
+            "try",
+            "this.trace = {\"returned\", sqlite_query(db, \"WITH RECURSIVE c(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c;\")};",
+            "except e (ANY)",
+            "this.trace = {\"raised\", e[1]};",
+            "endtry"
+          });
+          fork (0)
+            holder:wait();
+          endfork
+          suspend(0);
+          return holder;
+        capture: holder
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: "return {holder}.trace;"
+        expect:
+          value: [raised, E_INTRPT]
+        poll_ms: 10000
+    cleanup:
+      - run: "recycle({holder}); return 0;"
+        as: wizard

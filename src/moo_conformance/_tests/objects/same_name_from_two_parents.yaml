@@ -349,6 +349,31 @@ tests:
             delete_property(p2, "q");
           - []
           - ['p', 'p2', 'c q=9 rw', 'g q=9~ rw', 'h q=9~ rw', 'k q=4 rw']
+        - - child_reached_by_two_paths
+          - >-
+            k = create({p2, g});
+            add_property(p2, "q", 2, {player, "r"});
+            k.q = 9;
+            delete_property(p2, "q");
+            add_property(p2, "q", 3, {player, ""});
+          - []
+          - ['p q=1 rw', 'p2 q=3', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw', 'k q=3~']
+        - - recycle_above_a_child_reached_by_two_paths
+          - >-
+            k = create({p2, g});
+            add_property(p2, "q", 2, {player, "r"});
+            recycle(p2);
+          - []
+          - ['p q=1 rw', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw', 'k q=5~ rw']
+        - - write_then_change_parents_then_clear
+          - >-
+            add_property(p2, "z", 3, {player, "rw"});
+            chparents(g, {});
+            h.z = 4;
+            chparents(h, {p2, p});
+            clear_property(h, "z");
+          - []
+          - ['p q=1 rw', 'p2 z=3 rw', 'c q=5 rw z=3~ rw', 'g', 'h q=6 rw z=3~ rw']
     statement: |
       k = j = e = $nothing;
       p = create($nothing);

@@ -12,7 +12,7 @@ description: >
   kill_task, killing_closure and listing_closure; background.cc
   background_enumerator; exec.cc exec_waiter_enumerator.)
 requires:
-  builtins: [add_property, add_verb, create, delete_property, dump_database, exec, kill_task, length, queue_info, queued_tasks, read, read_http, recycle, resume, set_verb_code, set_verb_info, sqlite_close, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend, typeof]
+  builtins: [add_property, add_verb, create, delete_property, dump_database, exec, index, kill_task, length, queue_info, queued_tasks, read, read_http, recycle, resume, set_verb_code, set_verb_info, sqlite_close, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend, typeof]
   features: [fork, maps]
 tests:
   - name: "external_wait_{case}"
@@ -139,8 +139,9 @@ tests:
             for row in (queued_tasks(1))
               if (row[1] == id)
                 label = row[2];
-                if (typeof(label) == STR && label[1..7] == "waiting")
-                  label = label[1..17];
+                if (typeof(label) == STR)
+                  start = index(label, "executables/");
+                  label = start ? label[start..$] | label[1..17];
                 endif
                 return {label, length(row)};
               endif

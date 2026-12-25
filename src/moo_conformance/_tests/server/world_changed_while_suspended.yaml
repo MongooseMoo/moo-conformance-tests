@@ -52,6 +52,7 @@ tests:
           result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 0], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 0]]
     steps:
       - run: |
+          hole = create($nothing);
           wc = #0.wc = create($nothing);
           keeper = create($nothing);
           keeper.wizard = keeper.programmer = 1;
@@ -77,6 +78,7 @@ tests:
               set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
             endfor
           endfor
+          recycle(hole);
           wc.trace = {};
           fork id (0)
             #0.wc.o:outer();
@@ -145,6 +147,7 @@ tests:
           result: [["branch", 1, "old value", "base given", "old helper", "base branch", "old branch", 1, 0]]
     steps:
       - run: |
+          hole = create($nothing);
           wc = #0.wc = create($nothing);
           keeper = create($nothing);
           keeper.wizard = keeper.programmer = 1;
@@ -170,6 +173,7 @@ tests:
               set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
             endfor
           endfor
+          recycle(hole);
           wc.trace = {};
           fork id (0)
             #0.wc.o:outer();
@@ -235,6 +239,7 @@ tests:
           result: [["inner", 1, "old value", "base given", "old helper", "base inner", "old inner", 1, 0], ["outer", 1, "old value", "base given", "old helper", "base outer", "old outer", 1, 0]]
     steps:
       - run: |
+          hole = create($nothing);
           wc = #0.wc = create($nothing);
           keeper = create($nothing);
           keeper.wizard = keeper.programmer = 1;
@@ -260,6 +265,7 @@ tests:
               set_verb_code(pair[1], name, pair[1] == o && name != "helper" ? {"if (args)", answer, "endif", @code[name]} | {answer});
             endfor
           endfor
+          recycle(hole);
           wc.trace = {};
           fork id (0)
             #0.wc.o:outer();

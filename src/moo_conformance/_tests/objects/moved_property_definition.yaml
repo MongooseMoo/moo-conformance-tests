@@ -12,8 +12,8 @@ requires:
   features: [multiple_inheritance]
 
 tests:
-  # p defines a and b, p2 defines z. c is a child of both, defines x and has its
-  # own value for a. g is a child of c with its own value for z. Each string
+  # p defines m and b, p2 defines z. c is a child of both, defines x and has its
+  # own value for m. g is a child of c with its own value for z. Each string
   # lists the names an object defines, then its values; ~ marks a clear one.
   - name: '{case}'
     permission: wizard
@@ -22,94 +22,94 @@ tests:
       rows:
         - - add_deleted_name
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x a: a=9 b=2~ x=4 z=3~', ': a=9~ b=2~ x=4~ z=6']
+          - ['b: b=2', 'x m: m=9 b=2~ x=4 z=3~', ': m=9~ b=2~ x=4~ z=6']
         - - add_deleted_name_in_other_case
           - >-
-            delete_property(p, "a");
-            add_property(c, "A", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(c, "M", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x A: a=9 b=2~ x=4 z=3~', ': a=9~ b=2~ x=4~ z=6']
+          - ['b: b=2', 'x M: m=9 b=2~ x=4 z=3~', ': m=9~ b=2~ x=4~ z=6']
         - - add_deleted_name_then_write
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
-            c.a = 10;
-            g.a = 11;
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
+            c.m = 10;
+            g.m = 11;
           - []
-          - ['b: b=2', 'x a: a=10 b=2~ x=4 z=3~', ': a=11 b=2~ x=4~ z=6']
+          - ['b: b=2', 'x m: m=10 b=2~ x=4 z=3~', ': m=11 b=2~ x=4~ z=6']
         - - add_deleted_name_two_levels_down
           - >-
-            delete_property(p, "a");
-            add_property(g, "a", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(g, "m", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x: b=2~ x=4 z=3~', 'a: a=9 b=2~ x=4~ z=6']
+          - ['b: b=2', 'x: b=2~ x=4 z=3~', 'm: m=9 b=2~ x=4~ z=6']
         - - add_name_deleted_from_second_parent
           - >-
             delete_property(p2, "z");
             add_property(c, "z", 9, {player, "rw"});
           - []
-          - ['a b: a=1 b=2', 'x z: a=5 b=2~ x=4 z=9', ': a=5~ b=2~ x=4~ z=9~']
+          - ['m b: m=1 b=2', 'x z: m=5 b=2~ x=4 z=9', ': m=5~ b=2~ x=4~ z=9~']
         - - add_renamed_name
           - >-
-            set_property_info(p, "a", {player, "rw", "n"});
-            add_property(c, "a", 9, {player, "rw"});
+            set_property_info(p, "m", {player, "rw", "n"});
+            add_property(c, "m", 9, {player, "rw"});
           - []
-          - ['n b: b=2 n=1', 'x a: a=9 b=2~ n=5 x=4 z=3~', ': a=9~ b=2~ n=5~ x=4~ z=6']
+          - ['n b: b=2 n=1', 'x m: m=9 b=2~ n=5 x=4 z=3~', ': m=9~ b=2~ n=5~ x=4~ z=6']
         - - rename_to_deleted_name
           - >-
-            delete_property(p, "a");
-            set_property_info(c, "x", {player, "rw", "a"});
+            delete_property(p, "m");
+            set_property_info(c, "x", {player, "rw", "m"});
           - []
-          - ['b: b=2', 'a: a=4 b=2~ z=3~', ': a=4~ b=2~ z=6']
+          - ['b: b=2', 'm: m=4 b=2~ z=3~', ': m=4~ b=2~ z=6']
         - - swap_names_with_parent
           - >-
-            set_property_info(p, "a", {player, "rw", "n"});
-            set_property_info(c, "x", {player, "rw", "a"});
+            set_property_info(p, "m", {player, "rw", "n"});
+            set_property_info(c, "x", {player, "rw", "m"});
             set_property_info(p, "n", {player, "rw", "x"});
           - []
-          - ['x b: b=2 x=1', 'a: a=4 b=2~ x=5 z=3~', ': a=4~ b=2~ x=5~ z=6']
+          - ['x b: b=2 x=1', 'm: m=4 b=2~ x=5 z=3~', ': m=4~ b=2~ x=5~ z=6']
         - - add_deleted_name_then_delete
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
-            delete_property(c, "a");
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
+            delete_property(c, "m");
           - []
           - ['b: b=2', 'x: b=2~ x=4 z=3~', ': b=2~ x=4~ z=6']
         - - add_deleted_name_then_rename
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
-            set_property_info(c, "a", {player, "rw", "n"});
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
+            set_property_info(c, "m", {player, "rw", "n"});
           - []
           - ['b: b=2', 'x n: b=2~ n=9 x=4 z=3~', ': b=2~ n=9~ x=4~ z=6']
         - - move_down_twice
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
-            delete_property(c, "a");
-            add_property(g, "a", 10, {player, "rw"});
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
+            delete_property(c, "m");
+            add_property(g, "m", 10, {player, "rw"});
           - []
-          - ['b: b=2', 'x: b=2~ x=4 z=3~', 'a: a=10 b=2~ x=4~ z=6']
+          - ['b: b=2', 'x: b=2~ x=4 z=3~', 'm: m=10 b=2~ x=4~ z=6']
         - - refused_until_deleted
           - >-
-            r = {@r, `add_property(c, "a", 9, {player, "rw"}) ! ANY'};
-            r = {@r, `set_property_info(c, "x", {player, "rw", "a"}) ! ANY'};
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
-            r = {@r, `add_property(p, "a", 1, {player, "rw"}) ! ANY'};
-            r = {@r, `set_property_info(p, "b", {player, "rw", "a"}) ! ANY'};
+            r = {@r, `add_property(c, "m", 9, {player, "rw"}) ! ANY'};
+            r = {@r, `set_property_info(c, "x", {player, "rw", "m"}) ! ANY'};
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
+            r = {@r, `add_property(p, "m", 1, {player, "rw"}) ! ANY'};
+            r = {@r, `set_property_info(p, "b", {player, "rw", "m"}) ! ANY'};
           - [E_INVARG, E_INVARG, E_INVARG, E_INVARG]
-          - ['b: b=2', 'x a: a=9 b=2~ x=4 z=3~', ': a=9~ b=2~ x=4~ z=6']
+          - ['b: b=2', 'x m: m=9 b=2~ x=4 z=3~', ': m=9~ b=2~ x=4~ z=6']
         - - add_on_child_created_before_delete
           - >-
             k = create(p);
-            delete_property(p, "a");
-            add_property(k, "a", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(k, "m", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x: b=2~ x=4 z=3~', ': b=2~ x=4~ z=6', 'a: a=9 b=2~']
+          - ['b: b=2', 'x: b=2~ x=4 z=3~', ': b=2~ x=4~ z=6', 'm: m=9 b=2~']
         - - add_on_child_created_with_new_name
           - >-
             add_property(p, "n", 8, {player, "rw"});
@@ -117,28 +117,28 @@ tests:
             delete_property(p, "n");
             add_property(k, "n", 9, {player, "rw"});
           - []
-          - ['a b: a=1 b=2', 'x: a=5 b=2~ x=4 z=3~', ': a=5~ b=2~ x=4~ z=6', 'n: a=1~ b=2~ n=9']
+          - ['m b: m=1 b=2', 'x: m=5 b=2~ x=4 z=3~', ': m=5~ b=2~ x=4~ z=6', 'n: m=1~ b=2~ n=9']
         - - created_child_loses_new_name
           - >-
             add_property(p, "n", 8, {player, "rw"});
             k = create(p);
             delete_property(p, "n");
           - []
-          - ['a b: a=1 b=2', 'x: a=5 b=2~ x=4 z=3~', ': a=5~ b=2~ x=4~ z=6', ': a=1~ b=2~']
+          - ['m b: m=1 b=2', 'x: m=5 b=2~ x=4 z=3~', ': m=5~ b=2~ x=4~ z=6', ': m=1~ b=2~']
         - - reparent_between_delete_and_add
           - >-
-            delete_property(p, "a");
+            delete_property(p, "m");
             chparents(c, {p2});
-            add_property(c, "a", 9, {player, "rw"});
+            add_property(c, "m", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x a: a=9 x=4 z=3~', ': a=9~ x=4~ z=6']
+          - ['b: b=2', 'x m: m=9 x=4 z=3~', ': m=9~ x=4~ z=6']
         - - reparent_before_delete_and_add
           - >-
             chparents(c, {p2, p});
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
           - []
-          - ['b: b=2', 'x a: a=9 b=2~ x=4 z=3~', ': a=9~ b=2~ x=4~ z=6']
+          - ['b: b=2', 'x m: m=9 b=2~ x=4 z=3~', ': m=9~ b=2~ x=4~ z=6']
         - - reparent_then_rename_to_deleted_name
           - >-
             chparents(c, {p2, p});
@@ -146,33 +146,33 @@ tests:
             set_property_info(p, "b", {player, "rw", "z"});
             k = create(c);
           - []
-          - ['a z: a=1 z=2', 'x: a=5 x=4 z=2~', ': a=5~ x=4~ z=2~', ': a=5~ x=4~ z=2~']
+          - ['m z: m=1 z=2', 'x: m=5 x=4 z=2~', ': m=5~ x=4~ z=2~', ': m=5~ x=4~ z=2~']
         - - reparent_then_move_name_up
           - >-
             chparents(c, {p2, p});
             set_property_info(c, "x", {player, "rw", "n"});
-            set_property_info(p, "a", {player, "rw", "x"});
+            set_property_info(p, "m", {player, "rw", "x"});
             k = create(c);
           - []
           - ['x b: b=2 x=1', 'n: b=2~ n=4 x=5 z=3~', ': b=2~ n=4~ x=5~ z=6', ': b=2~ n=4~ x=5~ z=3~']
         - - reparent_back_refused
           - >-
-            delete_property(p, "a");
-            add_property(c, "a", 9, {player, "rw"});
+            delete_property(p, "m");
+            add_property(c, "m", 9, {player, "rw"});
             chparents(c, {p2});
-            add_property(p, "a", 1, {player, "rw"});
+            add_property(p, "m", 1, {player, "rw"});
             r = {@r, `chparents(c, {p, p2}) ! ANY'};
           - [E_INVARG]
-          - ['b a: a=1 b=2', 'x a: a=9 x=4 z=3~', ': a=9~ x=4~ z=6']
+          - ['b m: m=1 b=2', 'x m: m=9 x=4 z=3~', ': m=9~ x=4~ z=6']
     statement: |
       p = create($nothing);
-      add_property(p, "a", 1, {player, "rw"});
+      add_property(p, "m", 1, {player, "rw"});
       add_property(p, "b", 2, {player, "rw"});
       p2 = create($nothing);
       add_property(p2, "z", 3, {player, "rw"});
       c = create({p, p2});
       add_property(c, "x", 4, {player, "rw"});
-      c.a = 5;
+      c.m = 5;
       g = create(c);
       g.z = 6;
       k = $nothing;
@@ -190,7 +190,7 @@ tests:
                 line = line + (line ? " " | "") + name;
               endfor
               line = line + ":";
-              for name in ({"a", "b", "n", "x", "z"})
+              for name in ({"m", "b", "n", "x", "z"})
                 try
                   line = tostr(line, " ", name, "=", o.(name), is_clear_property(o, name) ? "~" | "");
                 except (E_PROPNF)

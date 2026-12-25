@@ -17,7 +17,7 @@ tests:
   # c is a child of p and p2; g and h are children of c. p defines q, and c and
   # h have their own values for it. Each string is an object's name, then its
   # properties: value, ~ if clear, and permissions.
-  - name: '{case}'
+  - name: 'same_name_{case}'
     permission: wizard
     table:
       columns: [case, change, refusals, objects]
@@ -410,8 +410,10 @@ tests:
         endfor
         return {r, @seen};
       finally
-        for o in ({g, h, c, p, p2, e, k, j})
+        # Children first: recycle() refuses to give a child two definitions.
+        for o in ({e, k, j, g, h, c, p, p2})
           if (valid(o))
+            chparents(o, {});
             recycle(o);
           endif
         endfor

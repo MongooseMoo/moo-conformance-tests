@@ -1,0 +1,51 @@
+# Source: ToastStunt src/db_properties.cc relayout_properties: a new inherited
+# slot copies the property's owner and permissions as they are now, and with
+# the c flag belongs to the object's owner as it is now.
+name: new_slots_copy_changes_from_the_task
+description: >-
+  An object that gets a property from a parent takes the permissions and owner
+  that an earlier statement of the same task gave them.
+requires:
+  builtins: [create, recycle, add_property, set_property_info, property_info, chparents, suspend, valid]
+
+tests:
+  - name: 'new_slot_{case}'
+    permission: wizard
+    table:
+      columns: [case, change, owners, info]
+      rows:
+        - [create, 'set_property_info(p, "q", {x, "r"}); o = create(p);', [], [1, 'r']]
+        - [create_after_chparents, 'chparents(y, {}); set_property_info(p, "q", {x, "r"}); o = create(p);', [], [1, 'r']]
+        - [anonymous_create, 'set_property_info(p, "q", {x, "r"}); o = create(p, 1);', [], [1, 'r']]
+        - [chparents, 'set_property_info(p, "q", {x, "r"}); chparents(o, {p});', [], [1, 'r']]
+        - [recycle_between, 'set_property_info(p, "q", {x, "r"}); chparents(o, {m}); recycle(m);', [], [1, 'r']]
+        - [chparents_after_owner_change, 'o.owner = x; chparents(o, {p}); w = {property_info(o, "z")[1] == x};', [1], [0, 'rw']]
+        - [create_after_owner_change, 'chparents(y, {}); p.owner = x; o = create(p, p.owner); w = {property_info(o, "z")[1] == x};', [1], [0, 'rw']]
+    statement: |
+      x = create($nothing);
+      p = create($nothing);
+      m = create(p);
+      y = create(p);
+      o = create($nothing);
+      old = o;
+      add_property(p, "q", 1, {player, "rw"});
+      add_property(p, "z", 1, {player, "rc"});
+      r = w = {};
+      suspend(0);
+      try
+        {change}
+        for pass in [1..2]
+          info = property_info(o, "q");
+          r = {@r, {info[1] == x, info[2]}};
+          suspend(0);
+        endfor
+        return {w, @r};
+      finally
+        for i in ({o, old, y, m, p, x})
+          if (valid(i))
+            recycle(i);
+          endif
+        endfor
+      endtry
+    expect:
+      value: ['{owners}', '{info}', '{info}']

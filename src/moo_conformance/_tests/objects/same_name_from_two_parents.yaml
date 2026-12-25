@@ -1,0 +1,416 @@
+# Source: ToastStunt src/db_properties.cc insert_prop_recursively,
+# remove_prop_recursively, relayout_properties, db_find_property and
+# dbpriv_check_properties_for_chparent. An object has one value slot for every
+# definition its ancestors make, two of the same name included. A name means the
+# first definition in depth-first ancestor order; the other slots keep their
+# values and permissions until that definition goes away.
+name: same_name_from_two_parents
+description: >-
+  Two unrelated parents of one object define a property of the same name, or
+  stop defining it. Every object is read in the same task and again after a
+  suspend, when the task's changes are visible to others.
+requires:
+  builtins: [create, recycle, add_property, delete_property, set_property_info, property_info, clear_property, is_clear_property, chparent, chparents, suspend, valid]
+  features: [multiple_inheritance]
+
+tests:
+  # c is a child of p and p2; g and h are children of c. p defines q, and c and
+  # h have their own values for it. Each string is an object's name, then its
+  # properties: value, ~ if clear, and permissions.
+  - name: '{case}'
+    permission: wizard
+    table:
+      columns: [case, change, refusals, objects]
+      rows:
+        - - add_to_second_parent
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - add_to_first_parent
+          - >-
+            delete_property(p, "q");
+            add_property(p2, "q", 2, {player, "r"});
+            c.q = 7;
+            h.q = 8;
+            add_property(p, "q", 1, {player, "rw"});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=1~ rw', 'g q=1~ rw', 'h q=1~ rw']
+        - - add_to_first_parent_then_delete
+          - >-
+            delete_property(p, "q");
+            add_property(p2, "q", 2, {player, "r"});
+            c.q = 7;
+            h.q = 8;
+            add_property(p, "q", 1, {player, "rw"});
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=7 r', 'g q=7~ r', 'h q=8 r']
+        - - add_to_second_parent_then_delete
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p2, "q");
+          - []
+          - ['p q=1 rw', 'p2', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - add_to_second_parent_then_delete_first
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - delete_both
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            delete_property(p2, "q");
+          - []
+          - ['p', 'p2', 'c', 'g', 'h']
+        - - add_after_suspend
+          - >-
+            suspend(0);
+            add_property(p2, "q", 2, {player, "r"});
+            suspend(0);
+            delete_property(p2, "q");
+          - []
+          - ['p q=1 rw', 'p2', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - delete_first_after_suspend
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            suspend(0);
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - add_delete_and_add_again
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            add_property(p, "q", 3, {player, ""});
+          - []
+          - ['p q=3', 'p2 q=2 r', 'c q=3~', 'g q=3~', 'h q=3~']
+        - - add_below_the_second_parent
+          - >-
+            k = create({p2});
+            chparents(c, {p, k});
+            add_property(k, "q", 2, {player, "r"});
+            delete_property(k, "q");
+          - []
+          - ['p q=1 rw', 'p2', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw', 'k']
+        - - add_in_other_case
+          - >-
+            add_property(p2, "Q", 2, {player, "r"});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - rename_second_to_the_name
+          - >-
+            add_property(p2, "z", 2, {player, "r"});
+            c.z = 7;
+            set_property_info(p2, "z", {player, "r", "q"});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - rename_second_away
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            set_property_info(p2, "q", {player, "r", "z"});
+          - []
+          - ['p q=1 rw', 'p2 z=2 r', 'c q=5 rw z=2~ r', 'g q=5~ rw z=2~ r', 'h q=6 rw z=2~ r']
+        - - rename_first_away
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            set_property_info(p, "q", {player, "rw", "z"});
+          - []
+          - ['p z=1 rw', 'p2 q=2 r', 'c q=2~ r z=5 rw', 'g q=2~ r z=5~ rw', 'h q=2~ r z=6 rw']
+        - - rename_first_away_and_back
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            set_property_info(p, "q", {player, "rw", "z"});
+            c.q = 7;
+            set_property_info(p, "z", {player, "rw", "q"});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - swap_names
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            add_property(p, "z", 3, {player, "rw"});
+            c.z = 7;
+            set_property_info(p, "q", {player, "rw", "n"});
+            set_property_info(p, "z", {player, "rw", "q"});
+            set_property_info(p, "n", {player, "rw", "z"});
+          - []
+          - ['p q=3 rw z=1 rw', 'p2 q=2 r', 'c q=7 rw z=5 rw', 'g q=7~ rw z=5~ rw', 'h q=7~ rw z=6 rw']
+        - - write_and_clear_the_visible_value
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            c.q = 7;
+            clear_property(h, "q");
+            g.q = 8;
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - write_the_uncovered_value
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            c.q = 7;
+            h.q = 8;
+            add_property(p, "q", 1, {player, "rw"});
+            clear_property(c, "q");
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=7 r', 'g q=7~ r', 'h q=8 r']
+        - - clear_then_uncover
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            clear_property(c, "q");
+            clear_property(h, "q");
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - permissions_of_each_value
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            set_property_info(c, "q", {player, "w"});
+            delete_property(p, "q");
+            set_property_info(c, "q", {player, ""});
+            add_property(p, "q", 3, {player, "rw"});
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~', 'g q=2~ r', 'h q=2~ r']
+        - - chparents_keeps_the_second
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            chparents(c, {p2});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - chparents_keeps_the_first
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            chparents(c, {p});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - chparents_keeps_the_written_second
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            c.q = 7;
+            h.q = 8;
+            add_property(p, "q", 1, {player, "rw"});
+            chparents(c, {p2});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=7 r', 'g q=7~ r', 'h q=8 r']
+        - - chparents_to_neither
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            chparents(c, {});
+          - []
+          - ['p q=1 rw', 'p2 q=2 r', 'c', 'g', 'h']
+        - - chparents_cannot_reorder
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            r = {@r, `chparents(c, {p2, p}) ! ANY'};
+            r = {@r, `chparents(c, {p, p2}) ! ANY'};
+            r = {@r, `k = create({c}) ! ANY'};
+            r = {@r, `chparents(g, {c}) ! ANY'};
+          - [E_INVARG, E_INVARG, E_INVARG, E_INVARG]
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - delete_then_chparents_reorder
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            chparents(c, {p2, p});
+            add_property(p, "q", 3, {player, "rw"});
+            delete_property(p2, "q");
+          - []
+          - ['p q=3 rw', 'p2', 'c q=3~ rw', 'g q=3~ rw', 'h q=3~ rw']
+        - - ancestor_gains_a_parent_with_the_name
+          - >-
+            k = create({});
+            add_property(k, "q", 2, {player, "r"});
+            chparents(p2, {k});
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2~ r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r', 'k q=2 r']
+        - - first_parent_gains_a_parent_with_the_name
+          - >-
+            delete_property(p, "q");
+            add_property(p2, "q", 2, {player, "r"});
+            c.q = 7;
+            k = create({});
+            add_property(k, "q", 3, {player, ""});
+            chparents(p, {k});
+            chparents(p, {});
+          - []
+          - ['p', 'p2 q=2 r', 'c q=7 r', 'g q=7~ r', 'h q=7~ r', 'k q=3']
+        - - order_changes_above
+          - >-
+            delete_property(p, "q");
+            k = create({});
+            j = create({});
+            e = create({k});
+            chparents(p, {k});
+            chparents(p2, {j});
+            chparents(c, {p, p2, e});
+            add_property(k, "q", 3, {player, ""});
+            c.q = 7;
+            add_property(j, "q", 2, {player, "r"});
+            chparents(p, {});
+            delete_property(j, "q");
+          - []
+          - ['p', 'p2', 'c q=7', 'g q=7~', 'h q=7~', 'k q=3', 'j', 'e q=3~']
+        - - order_changes_above_and_stays
+          - >-
+            delete_property(p, "q");
+            k = create({});
+            j = create({});
+            e = create({k});
+            chparents(p, {k});
+            chparents(p2, {j});
+            chparents(c, {p, p2, e});
+            add_property(k, "q", 3, {player, ""});
+            c.q = 7;
+            add_property(j, "q", 2, {player, "r"});
+            chparents(p, {});
+          - []
+          - ['p', 'p2 q=2~ r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r', 'k q=3', 'j q=2 r', 'e q=3~']
+        - - clear_value_from_the_first_parent
+          - >-
+            delete_property(p, "q");
+            k = create({});
+            add_property(k, "q", 1, {player, "rw"});
+            chparents(p, {k});
+            chparents(p2, {k});
+            p2.q = 5;
+          - []
+          - ['p q=1~ rw', 'p2 q=5 rw', 'c q=1~ rw', 'g q=1~ rw', 'h q=1~ rw', 'k q=1 rw']
+        - - clear_value_skips_a_parent_without_it
+          - >-
+            delete_property(p, "q");
+            k = create({});
+            add_property(k, "q", 1, {player, "rw"});
+            chparents(p2, {k});
+            p2.q = 5;
+          - []
+          - ['p', 'p2 q=5 rw', 'c q=5~ rw', 'g q=5~ rw', 'h q=5~ rw', 'k q=1 rw']
+        - - new_children_refused_below_two_definitions
+          - >-
+            k = create({p});
+            add_property(p2, "q", 2, {player, "r"});
+            r = {@r, `j = create({k, p2}) ! ANY'};
+            r = {@r, `j = create({c}, 1) ! ANY'};
+            r = {@r, `chparent(k, c) ! ANY'};
+          - [E_INVARG, E_INVARG, E_INVARG]
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw', 'k q=1~ rw']
+        - - recycle_the_second_parent
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            recycle(p2);
+          - []
+          - ['p q=1 rw', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - recycle_the_first_parent
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            recycle(p);
+          - []
+          - ['p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r']
+        - - recycle_a_child_that_holds_both
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            r = {@r, `recycle(c) ! ANY'};
+          - [E_INVARG]
+          - ['p q=1 rw', 'p2 q=2 r', 'c q=5 rw', 'g q=5~ rw', 'h q=6 rw']
+        - - three_definitions
+          - >-
+            k = create({});
+            chparents(c, {p, p2, k});
+            add_property(k, "q", 3, {player, ""});
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p2, "q");
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2', 'c q=3~', 'g q=3~', 'h q=3~', 'k q=3']
+        - - anonymous_child
+          - >-
+            k = create({c}, 1);
+            k.q = 9;
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            k.q = 10;
+            add_property(p, "q", 3, {player, "rw"});
+            delete_property(p, "q");
+          - []
+          - ['p', 'p2 q=2 r', 'c q=2~ r', 'g q=2~ r', 'h q=2~ r', 'k q=10 r']
+        - - hidden_by_an_added_definition_nearer
+          - >-
+            add_property(p2, "q", 2, {player, "r"});
+            delete_property(p, "q");
+            k = create({p});
+            chparents(c, {k, p2});
+            add_property(k, "q", 4, {player, "rw"});
+            c.q = 9;
+            delete_property(p2, "q");
+          - []
+          - ['p', 'p2', 'c q=9 rw', 'g q=9~ rw', 'h q=9~ rw', 'k q=4 rw']
+    statement: |
+      k = j = e = $nothing;
+      p = create($nothing);
+      p2 = create($nothing);
+      c = create({p, p2});
+      g = create(c);
+      h = create(c);
+      add_property(p, "q", 1, {player, "rw"});
+      c.q = 5;
+      h.q = 6;
+      r = {};
+      suspend(0);
+      try
+        {change}
+        seen = {};
+        for pass in [1..2]
+          objects = {};
+          for o in ({{p, "p"}, {p2, "p2"}, {c, "c"}, {g, "g"}, {h, "h"}, {k, "k"}, {j, "j"}, {e, "e"}})
+            if (valid(o[1]))
+              line = o[2];
+              for name in ({"q", "z", "n"})
+                try
+                  line = tostr(line, " ", name, "=", o[1].(name), is_clear_property(o[1], name) ? "~" | "");
+                  perms = property_info(o[1], name)[2];
+                  line = line + (perms ? " " | "") + perms;
+                except (E_PROPNF)
+                endtry
+              endfor
+              objects = {@objects, line};
+            endif
+          endfor
+          seen = {@seen, objects};
+          suspend(0);
+        endfor
+        return {r, @seen};
+      finally
+        for o in ({g, h, c, p, p2, e, k, j})
+          if (valid(o))
+            recycle(o);
+          endif
+        endfor
+      endtry
+    expect:
+      value: ['{refusals}', '{objects}', '{objects}']
+
+  - name: recreate_refused_below_two_definitions
+    permission: wizard
+    requires: {builtins: [recreate]}
+    statement: |
+      p = create($nothing);
+      p2 = create($nothing);
+      c = create({p, p2});
+      k = create($nothing);
+      recycle(k);
+      try
+        add_property(p, "q", 1, {player, "rw"});
+        add_property(p2, "q", 2, {player, "rw"});
+        return {`recreate(k, c) ! ANY', valid(k)};
+      finally
+        recycle(c);
+        recycle(p2);
+        recycle(p);
+      endtry
+    expect:
+      value: [E_INVARG, 0]

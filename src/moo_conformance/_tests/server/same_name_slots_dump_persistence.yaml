@@ -1,0 +1,71 @@
+# Source: ToastStunt src/db_file.cc ng_write_object and ng_read_object, which
+# save and load an object's value slots by position, and src/db_properties.cc
+# db_find_property, which names them again from the ancestors' definitions.
+name: same_name_slots_dump_persistence
+description: >-
+  An object with two ancestors that define one name keeps the value of each
+  definition across dump_database() and a restart, repeated.
+requires:
+  builtins: [create, recycle, add_property, delete_property, property_info, is_clear_property, dump_database, valid]
+  features: [multiple_inheritance]
+  config: [managed_server]
+tests:
+  - name: each_definition_keeps_its_value_across_restarts
+    permission: wizard
+    steps:
+      - run: |
+          p = create($nothing); p2 = create($nothing);
+          c = create({p, p2}); g = create(c);
+          add_property(p2, "before", 10, {player, "rw"});
+          add_property(p2, "q", 2, {player, "r"});
+          add_property(p2, "after", 20, {player, "rw"});
+          c.q = 7; g.q = 8; c.before = 11; c.after = 21;
+          add_property(p, "q", 1, {player, "rw"});
+          c.q = 5;
+          add_property(#0, "same_name_objects", {p, p2, c, g}, {player, "r"});
+          return {c.q, g.q, is_clear_property(g, "q"), c.before, c.after};
+        expect:
+          value: [5, 5, 1, 11, 21]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {p, p2, c, g} = #0.same_name_objects;
+          return {p.q, p2.q, c.q, g.q, is_clear_property(g, "q"), property_info(c, "q")[2], c.before, c.after, g.after};
+        expect:
+          value: [1, 2, 5, 5, 1, "rw", 11, 21, 21]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {p, p2, c, g} = #0.same_name_objects;
+          return {p.q, p2.q, c.q, g.q, is_clear_property(g, "q"), property_info(c, "q")[2], c.before, c.after, g.after};
+        expect:
+          value: [1, 2, 5, 5, 1, "rw", 11, 21, 21]
+      - run: |
+          {p, p2, c, g} = #0.same_name_objects;
+          delete_property(p, "q");
+          return {c.q, g.q, is_clear_property(g, "q"), property_info(c, "q")[2], c.before, c.after};
+        expect:
+          value: [7, 8, 0, "r", 11, 21]
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          {p, p2, c, g} = #0.same_name_objects;
+          return {`p.q ! ANY', c.q, g.q, c.before, c.after, g.after};
+        expect:
+          value: [E_PROPNF, 7, 8, 11, 21, 21]
+    cleanup:
+      - run: |
+          for o in (`#0.same_name_objects ! ANY => {}')
+            if (valid(o)) recycle(o); endif
+          endfor
+          try delete_property(#0, "same_name_objects"); except (ANY) endtry
+          return 0;

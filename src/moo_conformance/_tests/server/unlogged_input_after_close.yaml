@@ -1,0 +1,252 @@
+name: unlogged_input_after_close
+description: >
+  What becomes of the lines left on a connection that closes before anyone logs
+  in on it. The lines are queued, the options set and the connection booted in
+  the one task that runs do_login_command for the empty line of a new
+  connection, so all of them are left when the connection goes. The disconnect
+  hook runs first. Then every line runs as it would have, as the connection's
+  number: do_login_command for an ordinary line, do_out_of_band_command for an
+  out-of-band one. Nothing they return logs anyone in. hold-input and
+  disable-oob go on deciding, and read() gets the lines left, then raises
+  E_INVARG. A log entry for a line is what ran, the line, whether player is the
+  connection's number, and whether it is connected. The first test to run
+  opens one port and every test uses it.
+  (ToastStunt tasks.cc free_task_queue, run_ready_tasks, do_login_task,
+  read_input_now, is_out_of_input; server.cc main_loop, server_close.)
+requires:
+  builtins: [add_property, add_verb, boot_player, connected_players, create, delete_property, flush_input, force_input, listen, queue_info, read, read_http, recycle, set_connection_option, set_player_flag, set_verb_code, suspend, unlisten]
+  features: [maps]
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "uq", create($nothing), {player, "rw"});
+    for name in ({"log", "user", "conn", "port"}) add_property(#0.uq, name, 0, {player, "rw"}); endfor
+    for name in ({"note", "at_connect", "at_line", "do_blank_command", "do_login_command", "do_command", "do_out_of_band_command", "user_connected", "user_created", "user_disconnected", "user_client_disconnected", "user_reconnected"}) add_verb(#0.uq, {player, "rxd", name}, {"this", "none", "this"}); endfor
+    set_verb_code(#0.uq, "note", {"this.log = {@this.log, args};"});
+    set_verb_code(#0.uq, "do_blank_command", {"return 1;"});
+    set_verb_code(#0.uq, "do_login_command", {"if (argstr == \"\")", "this.conn = player;", "return this:at_connect(player);", "endif", "this:note(\"login\", argstr, player == this.conn ? 1 | 0, player in connected_players(1) ? 1 | 0);", "return this:at_line(argstr);"});
+    set_verb_code(#0.uq, "do_command", {"this:note(\"command\", argstr, player == this.user ? 1 | 0, player in connected_players(1) ? 1 | 0);", "return 1;"});
+    set_verb_code(#0.uq, "do_out_of_band_command", {"this:note(\"out of band\", argstr, player == this.conn ? 1 | 0, player in connected_players(1) ? 1 | 0);"});
+    for name in ({"user_connected", "user_created", "user_disconnected", "user_client_disconnected"}) set_verb_code(#0.uq, name, {"this:note(verb, args[1] == this.conn ? \"connection\" | \"user\");"}); endfor
+teardown:
+  permission: wizard
+  code: |
+    unlisten(#0.uq.port);
+    recycle(#0.uq);
+    delete_property(#0, "uq");
+tests:
+  - name: "unlogged_{case}"
+    permission: wizard
+    table:
+      columns: [case, connect, line, log, then, result]
+      rows:
+        - case: lines_run_after_boot
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"two\");", "force_input(c, \"three\", 1);", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["login", "three", 1, 0], ["login", "one", 1, 0], ["login", "two", 1, 0]]
+          then: 'return c in connected_players(1);'
+          result: 0
+        - case: prefixes_after_boot
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"#$#two\");", "force_input(c, \"#$\\\"#$#three\");", "force_input(c, \"four\");", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["login", "one", 1, 0], ["out of band", "#$#two", 1, 0], ["login", "#$#three", 1, 0], ["login", "four", 1, 0]]
+          then: 'return 0;'
+          result: 0
+        - case: disable_oob_after_boot
+          connect: '{"force_input(c, \"#$#one\");", "force_input(c, \"#$\\\"two\");", "set_connection_option(c, \"disable-oob\", 1);", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["login", "#$#one", 1, 0], ["login", "#$\"two", 1, 0]]
+          then: 'return 0;'
+          result: 0
+        - case: login_result_ignored_after_boot
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"two\");", "boot_player(c);"}'
+          line: '{"return this.user;"}'
+          log: [["user_disconnected", "connection"], ["login", "one", 1, 0], ["login", "two", 1, 0]]
+          then: 'suspend(0); return {#0.uq.user in connected_players(1), length(#0.uq.log)};'
+          result: [0, 3]
+        - case: login_in_the_booting_task
+          connect: '{"force_input(c, \"one\");", "boot_player(c);", "return this.user;"}'
+          line: '{}'
+          log: [["user_connected", "user"], ["user_disconnected", "user"], ["command", "one", 1, 0]]
+          then: 'return #0.uq.user in connected_players(1);'
+          result: 0
+        - case: login_suspends_after_boot
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"two\");", "boot_player(c);"}'
+          line: '{"if (args[1] == \"one\")", "while (length(this.log) < 3)", "suspend(0);", "endwhile", "this:note(\"resumed\");", "endif", "return this.user;"}'
+          log: [["user_disconnected", "connection"], ["login", "one", 1, 0], ["login", "two", 1, 0], ["resumed"]]
+          then: 'return #0.uq.user in connected_players(1);'
+          result: 0
+        - case: login_reads_after_boot
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"two\");", "force_input(c, \"three\");", "boot_player(c);"}'
+          line: '{"this:note(\"read\", read());", "this:note(\"read\", read());", "this:note(\"read\", `read() ! E_INVARG => \"none\"'');", "return this.user;"}'
+          log: [["user_disconnected", "connection"], ["login", "one", 1, 0], ["read", "two"], ["read", "three"], ["read", "none"]]
+          then: 'return #0.uq.user in connected_players(1);'
+          result: 0
+        - case: booting_task_reads
+          connect: '{"force_input(c, \"one\");", "force_input(c, \"#$#two\");", "force_input(c, \"three\");", "boot_player(c);", "this:note(\"read\", read());", "this:note(\"read\", read());", "this:note(\"read\", `read() ! E_INVARG => \"none\"'');", "return this.user;"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["read", "one"], ["out of band", "#$#two", 1, 0], ["read", "three"], ["read", "none"]]
+          then: 'return #0.uq.user in connected_players(1);'
+          result: 0
+        - case: held_lines_after_boot
+          connect: '{"set_connection_option(c, \"hold-input\", 1);", "force_input(c, \"one\");", "force_input(c, \"#$#two\");", "force_input(c, \"#$\\\"three\");", "force_input(c, \"#$#four\");", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["out of band", "#$#two", 1, 0], ["out of band", "#$#four", 1, 0]]
+          then: 'return {read(c, 1), read(c), `read(c, 1) ! E_INVARG => "none"''};'
+          result: ["one", "three", "none"]
+        - case: held_line_flushed_after_boot
+          connect: '{"set_connection_option(c, \"hold-input\", 1);", "force_input(c, \"one\");", "force_input(c, \"#$#two\");", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["out of band", "#$#two", 1, 0]]
+          then: 'flush_input(c); return `read(c, 1) ! E_INVARG => "none"'';'
+          result: "none"
+        - case: lines_forced_after_the_close
+          connect: '{"set_connection_option(c, \"hold-input\", 1);", "force_input(c, \"one\");", "force_input(c, \"#$#two\");", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["out of band", "#$#two", 1, 0]]
+          then: 'force_input(c, "three"); force_input(c, "zero", 1); force_input(c, "#$#four"); suspend(0); info = queue_info(c); return {info["connected"] ? 1 | 0, info["hold_input"] ? 1 | 0, info["handler"] == #0.uq ? 1 | 0, read(c, 1), read(c, 1), read(c, 1), #0.uq.log[$]};'
+          result: [0, 1, 1, "zero", "one", "three", ["out of band", "#$#four", 1, 0]]
+        - case: booting_task_reads_requests
+          connect: '{"force_input(c, \"GET /one HTTP/1.1~0D~0A\");", "force_input(c, \"~0D~0A\");", "force_input(c, \"GET /two HTTP/1.1~0D~0A\");", "boot_player(c);", "this:note(\"read\", read_http(\"request\", c)[\"uri\"]);", "this:note(\"read\", `read_http(\"request\", c) ! E_INVARG => \"none\"'');"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["read", "/one"], ["read", "none"]]
+          then: 'return 1;'
+          result: 1
+        - case: held_request_after_boot
+          connect: '{"set_connection_option(c, \"hold-input\", 1);", "force_input(c, \"GET /left HTTP/1.1~0D~0A~0D~0A\");", "force_input(c, \"one\");", "force_input(c, \"#$#two\");", "boot_player(c);"}'
+          line: '{}'
+          log: [["user_disconnected", "connection"], ["out of band", "#$#two", 1, 0]]
+          then: 'return {read_http("request", c)["uri"], read(c, 1)};'
+          result: ["/left", "one"]
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          uq = #0.uq;
+          uq.log = {};
+          if (!uq.port)
+            listen(uq, {port}, ["print-messages" -> 0]);
+            uq.port = {port};
+          endif
+          uq.user = create($nothing);
+          set_player_flag(uq.user, 1);
+          set_verb_code(uq, "at_connect", {"c = args[1];", @{connect}});
+          set_verb_code(uq, "at_line", {line});
+          return uq.port;
+        capture: open_port
+      - new_connection: {capture: client, port: "{open_port}"}
+      - run: "return #0.uq.log;"
+        poll_ms: 5000
+        expect: {value: "{log}"}
+      - run: "c = #0.uq.conn; {then}"
+        expect: {value: "{result}"}
+    cleanup:
+      - run: "recycle(#0.uq.user);"
+        as: wizard
+
+  - name: unlogged_held_lines_after_client_close
+    description: >
+      Lines typed on a connection with hold-input stay when the client closes
+      the socket: user_client_disconnected runs, then read() gets them. A last
+      line without its line end is not one of them.
+    permission: wizard
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          uq = #0.uq;
+          uq.log = {};
+          if (!uq.port)
+            listen(uq, {port}, ["print-messages" -> 0]);
+            uq.port = {port};
+          endif
+          uq.user = create($nothing);
+          set_player_flag(uq.user, 1);
+          set_verb_code(uq, "at_connect", {"set_connection_option(args[1], \"hold-input\", 1);", "this:note(\"held\");"});
+          set_verb_code(uq, "at_line", {});
+          return uq.port;
+        capture: open_port
+      - new_connection: {capture: client, port: "{open_port}"}
+      - run: "return #0.uq.log;"
+        poll_ms: 5000
+        expect: {value: [["held"]]}
+      # one, #$"two, three, and then part without a line end
+      - send_bytes: {connection: client, hex: "6f6e650a23242274776f0a74687265650a70617274"}
+      - close_connection: client
+      - run: "return #0.uq.log;"
+        poll_ms: 5000
+        expect: {value: [["held"], ["user_client_disconnected", "connection"]]}
+      - run: 'c = #0.uq.conn; return {read(c, 1), read(c), read(c, 1), `read(c, 1) ! E_INVARG => "none"''};'
+        expect: {value: ["one", "two", "three", "none"]}
+    cleanup:
+      - run: "recycle(#0.uq.user);"
+        as: wizard
+
+  - name: unlogged_reconnect_in_the_booting_task
+    description: >
+      A login task that boots its own connection still logs it in for a player
+      who is connected already: user_reconnected runs, then user_disconnected.
+    permission: wizard
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          uq = #0.uq;
+          uq.log = {};
+          if (!uq.port)
+            listen(uq, {port}, ["print-messages" -> 0]);
+            uq.port = {port};
+          endif
+          uq.user = create($nothing);
+          set_player_flag(uq.user, 1);
+          set_verb_code(uq, "at_connect", {"return this.user;"});
+          set_verb_code(uq, "user_reconnected", {"this:note(verb, args[1] == this.user ? 1 | 0);"});
+          return uq.port;
+        capture: open_port
+      - new_connection: {capture: first, port: "{open_port}"}
+      - run: "return #0.uq.log;"
+        poll_ms: 5000
+        expect: {value: [["user_connected", "user"]]}
+      - run: 'set_verb_code(#0.uq, "at_connect", {"force_input(args[1], \"one\");", "boot_player(args[1]);", "return this.user;"});'
+      - new_connection: {capture: second, port: "{open_port}"}
+      - run: "return #0.uq.log;"
+        poll_ms: 5000
+        expect: {value: [["user_connected", "user"], ["user_reconnected", 1], ["user_disconnected", "user"], ["command", "one", 1, 0]]}
+    cleanup:
+      - run: "recycle(#0.uq.user);"
+        as: wizard
+
+  - name: unlogged_typed_lines_all_run_when_client_closes
+    description: >
+      Every line typed before the client closes the socket runs, in order.
+      Whether the server sees the close before the last of them depends on
+      timing, so only the lines are compared.
+    permission: wizard
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          uq = #0.uq;
+          uq.log = {};
+          if (!uq.port)
+            listen(uq, {port}, ["print-messages" -> 0]);
+            uq.port = {port};
+          endif
+          uq.user = create($nothing);
+          set_player_flag(uq.user, 1);
+          set_verb_code(uq, "at_connect", {});
+          set_verb_code(uq, "at_line", {});
+          return uq.port;
+        capture: open_port
+      - new_connection: {capture: client, port: "{open_port}"}
+      - send: {connection: client, text: "one\n#$#two\nthree\nfour\n"}
+      - close_connection: client
+      - run: |
+          lines = {};
+          for entry in (#0.uq.log)
+            if (length(entry) == 4)
+              lines = {@lines, entry[1..3]};
+            endif
+          endfor
+          return lines;
+        poll_ms: 5000
+        expect: {value: [["login", "one", 1], ["out of band", "#$#two", 1], ["login", "three", 1], ["login", "four", 1]]}
+    cleanup:
+      - run: "recycle(#0.uq.user);"
+        as: wizard

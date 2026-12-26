@@ -1,0 +1,46 @@
+# A task sets a property, gives the object other parents and back again, and
+# ends with the value it began with. Nothing it did may be lost or refused when
+# it suspends (ToastStunt src/db_objects.cc db_change_parents keeps the value
+# of every property the old and new parents share).
+name: reparented_then_restored_value
+description: A property set back to its first value around chparents() keeps it after suspend().
+requires:
+  builtins: [create, recycle, add_property, chparents, suspend]
+  features: [multiple_inheritance]
+
+tests:
+  - name: value_restored_after_reparenting_survives_suspend
+    permission: wizard
+    statement: |
+      a = create($nothing);
+      add_property(a, "p", 0, {player, "rw"});
+      add_property(a, "q", 0, {player, "rw"});
+      b = create(a);
+      d = create(a);
+      d.p = 5;
+      suspend(0);
+      try
+        d.p = 6;
+        chparents(d, {b});
+        d.p = 5;
+        chparents(d, {a});
+        first = {d.p, d.q};
+        d.q = 1;
+        suspend(0);
+        second = {d.p, d.q};
+        d.p = 5;
+        chparents(d, {b});
+        d.p = 0;
+        chparents(d, {a});
+        d.p = 5;
+        seen = d.p;
+        d.q = 2;
+        suspend(0);
+        return {first, second, seen, d.p, d.q};
+      finally
+        recycle(d);
+        recycle(b);
+        recycle(a);
+      endtry
+    expect:
+      value: [[5, 0], [5, 1], 5, 5, 2]

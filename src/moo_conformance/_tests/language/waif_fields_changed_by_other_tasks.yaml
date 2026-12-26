@@ -1,0 +1,60 @@
+# A task reads one field of a WAIF, creates and recycles an object, then reads
+# and writes another field that other tasks keep changing. Each task's reads
+# agree with one another and no change is lost, whatever the order the server
+# runs them in.
+name: waif_fields_changed_by_other_tasks
+description: WAIF fields that several tasks change keep every change.
+requires:
+  builtins: [create, recycle, add_property, add_verb, set_verb_code, new_waif, suspend]
+  features: [waifs]
+
+tests:
+  - name: counts_from_two_tasks_all_arrive
+    permission: wizard
+    timeout_ms: 60000
+    statement: |
+      o = create($nothing);
+      add_property(o, "waif", 0, {player, "rw"});
+      add_property(o, "left", 2, {player, "rw"});
+      add_property(o, "errors", {}, {player, "rw"});
+      c = create($nothing);
+      add_property(c, ":n", 0, {player, "rw"});
+      add_property(c, ":other", 7, {player, "rw"});
+      add_verb(c, {player, "rxd", "make"}, {"this", "none", "this"});
+      set_verb_code(c, "make", {"return new_waif();"});
+      o.waif = c:make();
+      try
+        for worker in [1..2]
+          fork (0)
+            try
+              for i in [1..150]
+                before = o.waif.other;
+                for burn in [1..200]
+                endfor
+                recycle(create($nothing));
+                n = o.waif.n;
+                o.waif.n = n + 1;
+                if (before != 7 || o.waif.n != n + 1)
+                  o.errors = {@o.errors, {i, before, n}};
+                endif
+                suspend(0);
+              endfor
+            except e (ANY)
+              o.errors = {@o.errors, e[1..2]};
+            endtry
+            o.left = o.left - 1;
+          endfork
+        endfor
+        for wait in [1..400]
+          if (!o.left)
+            break;
+          endif
+          suspend(0.05);
+        endfor
+        return {o.errors, o.left, o.waif.n};
+      finally
+        recycle(o);
+        recycle(c);
+      endtry
+    expect:
+      value: [[], 0, 300]

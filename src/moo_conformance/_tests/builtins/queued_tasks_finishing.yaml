@@ -1,0 +1,53 @@
+# Source: ToastStunt src/tasks.cc bf_queued_tasks walks the task queues, so a
+# task that has finished is never listed, and every task listed with variables
+# has at least its built-in ones.
+name: queued_tasks_finishing
+description: queued_tasks() lists no finished task while many tasks finish.
+requires:
+  builtins: [create, recycle, add_property, queued_tasks, queued_tasks/1, suspend, maphaskey, ticks_left]
+  features: [maps]
+
+tests:
+  - name: every_row_has_its_variables_while_tasks_finish
+    permission: wizard
+    timeout_ms: 60000
+    statement: |
+      o = create($nothing);
+      add_property(o, "done", 0, {player, "rw"});
+      bad = {};
+      started = 0;
+      try
+        for round in [1..40]
+          for i in [1..60]
+            started = started + 1;
+            fork (0)
+              for j in [1..i * 20]
+              endfor
+              suspend(0);
+              for j in [1..i * 20]
+              endfor
+              o.done = o.done + 1;
+            endfork
+          endfor
+          suspend(0);
+          for look in [1..12]
+            for row in (queued_tasks(1))
+              if (length(row) == 11 && !maphaskey(row[11], "player"))
+                bad = {@bad, row[6..8]};
+              endif
+            endfor
+          endfor
+          suspend(0);
+        endfor
+        for wait in [1..400]
+          if (o.done == started)
+            break;
+          endif
+          suspend(0.05);
+        endfor
+        return {bad, o.done == started};
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: [[], 1]

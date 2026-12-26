@@ -1,0 +1,33 @@
+# Source: ToastStunt src/execute.cc setup_activ_for_eval and call_verb2. A
+# wizard's verb passes its player variable to the verbs it calls, and eval()
+# runs with the player of the activation that calls it.
+name: eval_player
+description: eval() runs with the player of the verb that calls it.
+requires:
+  builtins: [create, recycle, add_verb, set_verb_code, eval, callers]
+
+tests:
+  - name: 'eval_{case}'
+    permission: wizard
+    table:
+      columns: [case, caller, value]
+      rows:
+        - [with_unchanged_player, 'return this:called();', [1, 1, 1]]
+        - [with_player_set_by_the_calling_verb, 'player = this; return this:called();', [0, 0, 0]]
+    statement: |
+      x = create($nothing);
+      try
+        add_verb(x, {player, "rxd", "called"}, {"this", "none", "this"});
+        set_verb_code(x, "called", {"return {player, eval(\"return player;\")[2], eval(\"return callers()[1][5];\")[2]};"});
+        add_verb(x, {player, "rxd", "caller"}, {"this", "none", "this"});
+        set_verb_code(x, "caller", {"{caller}"});
+        result = {};
+        for who in (x:caller())
+          result = {@result, who == player ? 1 | (who == x ? 0 | who)};
+        endfor
+        return result;
+      finally
+        recycle(x);
+      endtry
+    expect:
+      value: "{value}"

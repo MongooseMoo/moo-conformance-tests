@@ -1,0 +1,39 @@
+# Source: SQLite's ATTACH as ToastStunt src/sqlite.cc passes it on. SQLite
+# checks SQLITE_LIMIT_ATTACHED before it opens the file, and accepts the
+# absolute path that PRAGMA database_list reports.
+name: sqlite_attach
+description: ATTACH past the limit, and by the path PRAGMA database_list gives.
+requires:
+  builtins: [sqlite_open, sqlite_close, sqlite_execute, sqlite_query, sqlite_limit, file_remove]
+
+tests:
+  - name: attach_past_the_limit_names_the_limit
+    permission: wizard
+    statement: |
+      h = sqlite_open(":memory:");
+      try
+        sqlite_limit(h, "LIMIT_ATTACHED", 0);
+        return {sqlite_query(h, "ATTACH ':memory:' AS a"), sqlite_query(h, "ATTACH 'no_such_directory/a.db' AS a")};
+      finally
+        sqlite_close(h);
+      endtry
+    expect:
+      value: ["too many attached databases - max 0", "too many attached databases - max 0"]
+  - name: attach_by_the_path_database_list_gives
+    permission: wizard
+    statement: |
+      a = sqlite_open("csw_attach_a.db");
+      b = sqlite_open("csw_attach_b.db");
+      try
+        sqlite_execute(a, "CREATE TABLE t (x)", {});
+        sqlite_execute(a, "INSERT INTO t VALUES (41)", {});
+        path = sqlite_query(a, "PRAGMA database_list")[1][3];
+        return {path[1], sqlite_execute(b, "ATTACH ? AS other", {path}), sqlite_query(b, "SELECT x + 1 FROM other.t")};
+      finally
+        sqlite_close(a);
+        sqlite_close(b);
+        file_remove("csw_attach_a.db");
+        file_remove("csw_attach_b.db");
+      endtry
+    expect:
+      value: ["/", [], [[42]]]

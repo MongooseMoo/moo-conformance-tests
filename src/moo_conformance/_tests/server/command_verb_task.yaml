@@ -1,0 +1,82 @@
+# Source: ToastStunt src/tasks.cc do_command_task and the comment above
+# run_ready_tasks: the server tries do_command, and if that declines the line
+# it runs the command verb in the same task.
+name: command_verb_task
+description: A command verb runs in the task of the do_command that declined the line.
+requires:
+  builtins: [add_property, add_verb, boot_player, create, delete_property, listen, recycle, set_player_flag, set_task_local, set_verb_code, suspend, task_id, task_local, unlisten]
+  features: [maps]
+
+tests:
+  - name: command_verb_shares_the_task_of_do_command
+    permission: wizard
+    description: >
+      Both have the same task_id(), also after the verb suspends, and the verb
+      sees the task_local() value do_command set. The next line is a new task.
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"cvt_handler", "cvt_player", "cvt_port", "cvt_hook", "cvt_verb"})
+            add_property(#0, p, {}, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          #0.cvt_handler = handler;
+          #0.cvt_player = pl;
+          #0.cvt_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"return #0.cvt_player;"});
+          add_verb(handler, {player, "rxd", "do_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_command", {
+            "args[1] == \"work\" && (#0.cvt_hook = {@#0.cvt_hook, task_id()});",
+            "set_task_local([\"line\" -> argstr]);",
+            "return 0;"
+          });
+          add_verb(pl, {player, "rxd", "work"}, {"any", "none", "none"});
+          set_verb_code(pl, "work", {
+            "row = {task_id(), task_local()};",
+            "suspend(0);",
+            "#0.cvt_verb = {@#0.cvt_verb, {@row, task_id()}};",
+            "notify(player, \"done\");"
+          });
+          return listen(handler, {port}, ["print-messages" -> 0]);
+        expect:
+          type: int
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - send:
+          connection: client
+          text: connect anything
+      - wait: 300
+      - send:
+          connection: client
+          text: work one
+        expect:
+          output:
+            exact: [done]
+      - send:
+          connection: client
+          text: work two
+        expect:
+          output:
+            exact: [done]
+      - run: |
+          {a, b} = #0.cvt_hook;
+          {one, two} = #0.cvt_verb;
+          return {a != b, one == {a, ["line" -> "work one"], a}, two == {b, ["line" -> "work two"], b}};
+        expect:
+          value: [1, 1, 1]
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.cvt_port); except (ANY) endtry
+          try boot_player(#0.cvt_player); except (ANY) endtry
+          try recycle(#0.cvt_player); except (ANY) endtry
+          try recycle(#0.cvt_handler); except (ANY) endtry
+          for p in ({"cvt_handler", "cvt_player", "cvt_port", "cvt_hook", "cvt_verb"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;

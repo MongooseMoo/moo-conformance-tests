@@ -22,9 +22,8 @@ tests:
       - run: "return dump_database();"
         expect:
           value: 0
-      - wait: 1500
       - restart_server:
-          wait_ms: 300
+          checkpoint_timeout_ms: 10000
       - run: |
           name = properties(#2)[1];
           return {length(properties(#2)), encode_binary(name), length(name), #2.(name)};
@@ -33,9 +32,8 @@ tests:
       - run: "return dump_database();"
         expect:
           value: 0
-      - wait: 1500
       - restart_server:
-          wait_ms: 300
+          checkpoint_timeout_ms: 10000
       - run: |
           name = properties(#2)[1];
           return {length(properties(#2)), encode_binary(name), length(name), #2.(name)};

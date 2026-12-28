@@ -1657,6 +1657,24 @@ tests:
     '
   expect:
     error: E_INVARG
+- name: ancestors_{case}_asked_before_recycle_error
+  description: A list the task already read must not outlive the object.
+  permission: wizard
+  table:
+    columns: [case, args]
+    rows:
+    - [without_self, "b"]
+    - [with_self, "b, 1"]
+  statement: |
+    a = create($nothing);
+    b = create(a);
+    if (ancestors({args})[$] != a)
+      return "wrong ancestors before recycle";
+    endif
+    recycle(b);
+    return ancestors({args});
+  expect:
+    error: E_INVARG
 - name: descendants_on_recycled_object_error
   permission: wizard
   statement: 'a = create($nothing);

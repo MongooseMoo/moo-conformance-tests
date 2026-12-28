@@ -1,0 +1,235 @@
+name: waif_recycle_discarded
+description: >
+  A WAIF's :recycle verb is called once when its last reference goes, whatever
+  dropped that reference. ToastStunt queues the WAIF when its reference count
+  reaches zero (utils.cc complex_free_var) and calls the verb from the main
+  loop (server.cc recycle_waifs). Each case names a way to drop the last
+  reference and the number of :recycle calls it must cause.
+
+setup:
+  permission: wizard
+  code: |
+    add_property(#0, "wrd_class", create($nothing), {player, "rw"});
+    add_property(#0.wrd_class, "hits", 0, {player, "rw"});
+    add_property(#0.wrd_class, "slot", 0, {player, "rw"});
+    add_property(#0.wrd_class, ":ref", 0, {player, "rw"});
+    add_verb(#0.wrd_class, {player, "xd", "new"}, {"this", "none", "this"});
+    set_verb_code(#0.wrd_class, "new", {"return new_waif();"});
+    add_verb(#0.wrd_class, {player, "xd", "id"}, {"this", "none", "this"});
+    set_verb_code(#0.wrd_class, "id", {"return args[1];"});
+    add_verb(#0.wrd_class, {player, "xd", ":nop"}, {"this", "none", "this"});
+    set_verb_code(#0.wrd_class, ":nop", {"return 1;"});
+    add_verb(#0.wrd_class, {player, "xd", ":recycle"}, {"this", "none", "this"});
+    set_verb_code(#0.wrd_class, ":recycle", {"this.class.hits = this.class.hits + 1;"});
+    add_verb(#0.wrd_class, {player, "xd", "settled"}, {"this", "none", "this"});
+    set_verb_code(#0.wrd_class, "settled", {"for i in [1..40]", "if (this.hits >= args[1])", "break;", "endif", "suspend(0.05);", "endfor", "suspend(0.1);", "hits = this.hits;", "this.hits = 0;", "return hits;"});
+
+teardown:
+  permission: wizard
+  code: |
+    recycle(#0.wrd_class);
+    delete_property(#0, "wrd_class");
+
+tests:
+  - name: discarded_by_expression_statement
+    description: A discarded call result.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      c:new();
+      r = {@r, c:settled(1)};
+      for i in [1..5] c:new(); endfor
+      r = {@r, c:settled(5)};
+      {c:new()};
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 5, 1]
+
+  - name: discarded_by_discarded_argument
+    description: An argument its callee drops.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, length, new_waif, recycle, set_verb_code, suspend, typeof]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      typeof(c:new());
+      r = {@r, c:settled(1)};
+      c:id(c:new());
+      r = {@r, c:settled(1)};
+      c:new():nop();
+      r = {@r, c:settled(1)};
+      length({c:new(), 1});
+      r = {@r, c:settled(1)};
+      length([1 -> c:new()]);
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1, 1, 1, 1]
+
+  - name: discarded_by_discarded_operand
+    description: An operand of an expression.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      x = c:new() == 1;
+      r = {@r, c:settled(1)};
+      x = c:new() in {1};
+      r = {@r, c:settled(1)};
+      x = !c:new();
+      r = {@r, c:settled(1)};
+      x = c:new() ? 1 | 2;
+      r = {@r, c:settled(1)};
+      if (c:new()) endif
+      r = {@r, c:settled(1)};
+      x = {c:new(), 3}[2];
+      r = {@r, c:settled(1)};
+      x = c:new().ref;
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1, 1, 1, 1, 1, 1]
+
+  - name: discarded_by_local_variable
+    description: A variable overwritten.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      w = c:new(); w = 0;
+      r = {@r, c:settled(1)};
+      l = {c:new()}; l[1] = 0;
+      r = {@r, c:settled(1)};
+      m = [1 -> c:new()]; m = 0;
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1, 1]
+
+  - name: discarded_by_exception_value
+    description: A value raised with an error.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, raise, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      try raise(E_PERM, "x", c:new()); except (ANY) endtry
+      r = {@r, c:settled(1)};
+      `c:new() + 1 ! ANY';
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1]
+
+  - name: discarded_by_eval_result
+    description: A value eval() returns.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, eval, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      eval("return #0.wrd_class:new();");
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1]
+
+  - name: discarded_by_operand_across_suspend
+    description: An operand still on the stack when the task suspends.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, length, new_waif, recycle, resume, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      length({c:new(), suspend(0)});
+      r = {@r, c:settled(1)};
+      fork t (0) suspend(); endfork suspend(0); resume(t, c:new());
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1]
+
+  - name: discarded_by_task_end
+    description: A value a task holds when it ends.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, kill_task, new_waif, recycle, set_verb_code, suspend, typeof]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      fork (0) w = #0.wrd_class:new(); endfork
+      r = {@r, c:settled(1)};
+      fork t (0) w = #0.wrd_class:new(); suspend(); endfork suspend(0); kill_task(t);
+      r = {@r, c:settled(1)};
+      w = c:new(); fork t (100) typeof(w); endfork w = 0; kill_task(t);
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1, 1]
+
+  - name: discarded_by_property_holder
+    description: A property that goes, by its object, its definition or its parent.
+    requires: {features: [waifs], builtins: [add_property, add_verb, chparent, clear_property, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      c.slot = c:new(); suspend(0); c.slot = 0;
+      r = {@r, c:settled(1)};
+      o = create($nothing); add_property(o, "q", c:new(), {player, ""}); suspend(0); recycle(o);
+      r = {@r, c:settled(1)};
+      o = create($nothing); add_property(o, "q", c:new(), {player, ""}); suspend(0); delete_property(o, "q"); recycle(o);
+      r = {@r, c:settled(1)};
+      o = create($nothing); add_property(o, "q", 0, {player, ""}); p = create(o); p.q = c:new(); suspend(0); clear_property(p, "q"); recycle(p); recycle(o);
+      r = {@r, c:settled(1)};
+      o = create($nothing); add_property(o, "q", 0, {player, ""}); p = create(o); p.q = c:new(); suspend(0); chparent(p, $nothing); recycle(p); recycle(o);
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [1, 1, 1, 1, 1]
+
+  - name: discarded_by_waif_held_by_waif
+    description: A WAIF only a discarded WAIF holds.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      w = c:new(); w.ref = {c:new()}; w = 0;
+      r = {@r, c:settled(2)};
+      w = c:new(); w.ref = c:new(); c.slot = w; w = 0; suspend(0); suspend(0); c.slot = 0;
+      r = {@r, c:settled(2)};
+      return r;
+    expect:
+      value: [2, 2]
+
+  - name: discarded_by_finished_construct
+    description: >
+      A list that only a finished loop, index or element assignment used. The
+      loop holds its list until it ends.
+    requires: {features: [waifs], builtins: [add_property, add_verb, create, delete_property, new_waif, recycle, set_verb_code, suspend]}
+    permission: wizard
+    statement: |
+      c = #0.wrd_class;
+      r = {};
+      for w in ({c:new(), 1})
+        suspend(0.1);
+        r = {@r, c.hits};
+      endfor
+      r = {@r, c:settled(1)};
+      for w in ({1, c:new()})
+        break;
+      endfor
+      r = {@r, c:settled(1)};
+      x = {c:new(), 3}[$];
+      r = {@r, c:settled(1)};
+      l = {{c:new()}};
+      l[1][1] = 0;
+      r = {@r, c:settled(1)};
+      return r;
+    expect:
+      value: [0, 0, 1, 1, 1, 1]

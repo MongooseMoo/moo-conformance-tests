@@ -1,0 +1,18 @@
+name: object_bytes_loaded_verbs
+description: >
+  A verb loaded from a format 4 database is compiled in that version of the
+  language, which predefines 18 variables. set_verb_code compiles in the current
+  version, which predefines 24, so storing the same code again adds 78 bytes.
+server_db: unknown_builtin_load.db
+requires:
+  config: [managed_server, server_dir, server_db_dir]
+  builtins: [object_bytes, set_verb_code, verb_code]
+tests:
+  - name: loaded_then_stored_again
+    permission: wizard
+    statement: |
+      loaded = object_bytes(#6);
+      errors = set_verb_code(#6, "probe", verb_code(#6, "probe"));
+      return {loaded, errors, object_bytes(#6)};
+    expect:
+      value: [686, [], 764]

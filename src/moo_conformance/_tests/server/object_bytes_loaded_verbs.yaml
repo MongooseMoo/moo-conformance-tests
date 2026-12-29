@@ -5,6 +5,7 @@ description: >
   version, which predefines 24, so storing the same code again adds 78 bytes.
 server_db: unknown_builtin_load.db
 requires:
+  features: [64bit]
   config: [managed_server, server_dir, server_db_dir]
   builtins: [object_bytes, set_verb_code, verb_code]
 tests:

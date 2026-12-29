@@ -1,6 +1,8 @@
 name: object_bytes_sizes
 description: >
-  Exact object_bytes() results on a 64-bit server. An object counts its own
+  Exact object_bytes() results. Objects, verbs and property slots hold MOO
+  integers or object numbers, so those tests need the 64-bit build; compiled
+  programs have the same size in both. An object counts its own
   structure and name; each verb its structure, names and compiled program; each
   property definition its structure and name; and each property slot, inherited
   ones included, value_bytes() of its value plus a fixed 16. A program counts
@@ -12,6 +14,7 @@ requires:
 tests:
   - name: object_and_name
     permission: wizard
+    requires: {features: [64bit]}
     statement: |
       o = create($nothing);
       before = object_bytes(o);
@@ -24,6 +27,7 @@ tests:
 
   - name: verb_without_program
     permission: wizard
+    requires: {features: [64bit]}
     statement: |
       o = create($nothing);
       before = object_bytes(o);
@@ -85,6 +89,7 @@ tests:
 
   - name: property_{kind}
     permission: wizard
+    requires: {features: [64bit]}
     table:
       columns: [kind, expr, size]
       rows:
@@ -112,6 +117,7 @@ tests:
 
   - name: inherited_property_counts_only_its_own_value
     permission: wizard
+    requires: {features: [64bit]}
     statement: |
       p = create($nothing);
       add_property(p, "x", "parent value", {player, ""});
@@ -130,7 +136,7 @@ tests:
   - name: waif_value_counts_its_slots
     description: The last size holds the same waif twice, and counts it twice.
     permission: wizard
-    requires: {features: [waifs], builtins: [new_waif]}
+    requires: {features: [64bit, waifs], builtins: [new_waif]}
     statement: |
       c = create($nothing);
       add_property(c, ":data", 0, {player, ""});
@@ -159,7 +165,7 @@ tests:
 
   - name: anonymous_object
     permission: wizard
-    requires: {features: [anonymous]}
+    requires: {features: [64bit, anonymous]}
     statement: |
       p = create($nothing);
       p.f = 1;

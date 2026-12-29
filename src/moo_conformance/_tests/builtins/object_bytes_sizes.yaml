@@ -1,0 +1,181 @@
+name: object_bytes_sizes
+description: >
+  Exact object_bytes() results. Objects, verbs and property slots hold MOO
+  integers or object numbers, so those tests need the 64-bit build; compiled
+  programs have the same size in both. An object counts its own
+  structure and name; each verb its structure, names and compiled program; each
+  property definition its structure and name; and each property slot, inherited
+  ones included, value_bytes() of its value plus a fixed 16. A program counts
+  its bytecode, distinct literals and variable names.
+
+requires:
+  builtins: [add_property, add_verb, clear_property, create, object_bytes, recycle, set_verb_code]
+
+tests:
+  - name: object_and_name
+    permission: wizard
+    requires: {features: [64bit]}
+    statement: |
+      o = create($nothing);
+      before = object_bytes(o);
+      o.name = "abc";
+      after = object_bytes(o);
+      recycle(o);
+      return {before, after};
+    expect:
+      value: [161, 164]
+
+  - name: verb_without_program
+    permission: wizard
+    requires: {features: [64bit]}
+    statement: |
+      o = create($nothing);
+      before = object_bytes(o);
+      add_verb(o, {player, "rxd", "abc d*ef"}, {"this", "none", "this"});
+      after = object_bytes(o);
+      recycle(o);
+      return after - before;
+    expect:
+      value: 49
+
+  - name: verb_program_{kind}
+    permission: wizard
+    table:
+      columns: [kind, code, size]
+      rows:
+        - [empty, "{}", 428]
+        - [return_small_int, "{\"return 1;\"}", 430]
+        - [return_large_int, "{\"return 98;\"}", 447]
+        - [negative_ints, "{\"return {-10, -11, -(-5)};\"}", 452]
+        - [floats, "{\"return {1.5, 1.5, 0.0, -0.0};\"}", 489]
+        - [repeated_literals, "{\"return {\\\"abc\\\", \\\"abc\\\", \\\"ABC\\\", #5, #5, E_PERM, E_PERM, 500, 500};\"}", 544]
+        - [variables, "{\"first = args;\", \"FIRST = first;\", \"return first;\"}", 450]
+        - [property_and_verb, "{\"this.name = this:foo(@args);\", \"return this.(\\\"name\\\");\"}", 485]
+        - [indexing, "{\"x = {1, 2, 3};\", \"x[1] = x[$];\", \"x[1..2] = x[^..$];\", \"return [\\\"a\\\" -> 1];\"}", 501, {requires: {features: [maps]}}]
+        - [scatter, "{\"{a, ?b = 2, ?c, @rest} = args;\"}", 490]
+        - [control, "{\"if (1)\", \"return 1;\", \"elseif (2)\", \"return 2;\", \"else\", \"return;\", \"endif\"}", 443]
+        - [loops, "{\"for v, i in ({1})\", \"continue i;\", \"endfor\", \"for n in [1..3]\", \"break;\", \"endfor\", \"while top (1)\", \"break top;\", \"endwhile\"}", 525]
+        - [forks, "{\"fork t (0)\", \"fork (1)\", \"\\\"inner\\\";\", \"endfork\", \"endfork\"}", 520]
+        - [errors, "{\"x = `1 / 0 ! E_DIV => 7';\", \"y = `1 ! ANY';\", \"try\", \"x = 1;\", \"except e (E_DIV)\", \"x = 2;\", \"except (ANY)\", \"x = 3;\", \"endtry\", \"try\", \"x = 1;\", \"finally\", \"x = 2;\", \"endtry\"}", 549]
+        - [bitwise, "{\"return {1 &. 2, 1 |. 2, 1 ^. 2, 1 << 2, 8 >> 1, ~1, 2 ^ 3};\"}", 463]
+    statement: |
+      o = create($nothing);
+      add_verb(o, {player, "rxd", "abc"}, {"this", "none", "this"});
+      before = object_bytes(o);
+      errors = set_verb_code(o, "abc", {code});
+      after = object_bytes(o);
+      recycle(o);
+      return {errors, after - before};
+    expect:
+      value: [[], "{size}"]
+
+  - name: verb_program_with_wide_operands
+    description: 300 variables and literals need two-byte operands.
+    permission: wizard
+    statement: |
+      code = {};
+      for i in [1..300]
+        code = {@code, "v" + tostr(i) + " = \"literal_" + tostr(i) + "\";"};
+      endfor
+      o = create($nothing);
+      add_verb(o, {player, "rxd", "abc"}, {"this", "none", "this"});
+      before = object_bytes(o);
+      errors = set_verb_code(o, "abc", code);
+      after = object_bytes(o);
+      recycle(o);
+      return {errors, after - before};
+    expect:
+      value: [[], 14596]
+
+  - name: property_{kind}
+    permission: wizard
+    requires: {features: [64bit]}
+    table:
+      columns: [kind, expr, size]
+      rows:
+        - [int, "0", 50]
+        - [float, "1.5", 58]
+        - [string, "\"abc\"", 54]
+        - [object, "#0", 50]
+        - [error, "E_PERM", 50]
+        - [bool, "true", 50]
+        - [empty_list, "{}", 66]
+        - [list, "{1, 2, 3}", 114]
+        - [nested_list, "{{1, \"a\"}, {{}}}", 196]
+        - [empty_map, "[]", 66, {requires: {features: [maps]}}]
+        - [map, "[1 -> 2]", 122, {requires: {features: [maps]}}]
+        - [nested_map, "[\"k\" -> [1 -> {2.5}]]", 236, {requires: {features: [maps]}}]
+    statement: |
+      o = create($nothing);
+      before = object_bytes(o);
+      add_property(o, "x", {expr}, {player, ""});
+      after = object_bytes(o);
+      recycle(o);
+      return after - before;
+    expect:
+      value: "{size}"
+
+  - name: inherited_property_counts_only_its_own_value
+    permission: wizard
+    requires: {features: [64bit]}
+    statement: |
+      p = create($nothing);
+      add_property(p, "x", "parent value", {player, ""});
+      o = create(p);
+      inherited = object_bytes(o);
+      o.x = "abc";
+      set = object_bytes(o);
+      clear_property(o, "x");
+      cleared = object_bytes(o);
+      recycle(o);
+      recycle(p);
+      return {inherited, set, cleared};
+    expect:
+      value: [193, 197, 193]
+
+  - name: waif_value_counts_its_slots
+    description: The last size holds the same waif twice, and counts it twice.
+    permission: wizard
+    requires: {features: [64bit, waifs], builtins: [new_waif]}
+    statement: |
+      c = create($nothing);
+      add_property(c, ":data", 0, {player, ""});
+      add_property(c, ":more", 0, {player, ""});
+      add_verb(c, {player, "rxd", "new"}, {"this", "none", "this"});
+      set_verb_code(c, "new", {"return new_waif();"});
+      add_verb(c, {player, "rxd", ":set"}, {"this", "none", "this"});
+      set_verb_code(c, ":set", {"this.data = args[1];"});
+      o = create($nothing);
+      add_property(o, "x", 0, {player, ""});
+      w = c:new();
+      sizes = {object_bytes(o)};
+      o.x = w;
+      sizes = {@sizes, object_bytes(o)};
+      w:set("a longer value");
+      sizes = {@sizes, object_bytes(o)};
+      o.x = {w, w};
+      sizes = {@sizes, object_bytes(o)};
+      o.x = 0;
+      w = 0;
+      recycle(o);
+      recycle(c);
+      return sizes;
+    expect:
+      value: [211, 267, 298, 433]
+
+  - name: anonymous_object
+    permission: wizard
+    requires: {features: [64bit, anonymous]}
+    statement: |
+      p = create($nothing);
+      p.f = 1;
+      add_property(p, "x", "parent", {player, ""});
+      o = create(p, 1);
+      inherited = object_bytes(o);
+      o.x = "abc";
+      set = object_bytes(o);
+      o = 0;
+      recycle(p);
+      return {inherited, set};
+    expect:
+      value: [193, 197]

@@ -26,16 +26,24 @@ def values_equal(expected: object, actual: object) -> bool:
     if isinstance(expected, list) and isinstance(actual, list):
         return len(expected) == len(actual) and all(map(values_equal, expected, actual))
     if isinstance(expected, dict) and isinstance(actual, dict):
-        return len(expected) == len(actual) and all(
-            any(
-                _scalars_equal(key, other) and values_equal(value, actual[other])
-                for other in actual
-            )
-            for key, value in expected.items()
-        )
+        return _maps_equal(expected, actual)
     if isinstance(expected, float) and isinstance(actual, (int, float)):
         return abs(expected - actual) < 1e-9
     return _scalars_equal(expected, actual)
+
+
+def _maps_equal(expected: dict[object, object], actual: dict[object, object]) -> bool:
+    """Pair each expected key with its own actual key, the same spelling first."""
+    if len(expected) != len(actual):
+        return False
+    unpaired = dict(actual)
+    for key in sorted(expected, key=lambda key: key not in actual):
+        match = key if key in unpaired else None
+        if match is None:
+            match = next((other for other in unpaired if _scalars_equal(key, other)), None)
+        if match is None or not values_equal(expected[key], unpaired.pop(match)):
+            return False
+    return True
 
 
 def _scalars_equal(expected: object, actual: object) -> bool:

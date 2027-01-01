@@ -8,7 +8,7 @@ requires:
 
 tests:
   - name: toastcore_first_login_and_disconnect_run_lifecycle_hooks
-    requires: {features: [unicode], builtins: [callers, length, suspend]}
+    requires: {features: [unicode], builtins: [callers, length]}
     description: A first login invokes native connect, location/player confunc, and disconnect hooks.
     permission: wizard
     steps:
@@ -92,7 +92,6 @@ tests:
           value: 1
         poll_ms: 10000
       - run: |
-          suspend(0);
           seen = #0.toastcore_disconnected_seen;
           return {
             length(seen) == 1,

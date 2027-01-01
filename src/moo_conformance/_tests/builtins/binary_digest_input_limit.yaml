@@ -1,0 +1,45 @@
+name: binary_digest_input_limit
+description: >
+  binary_hash(), binary_hmac() and the keys of the HMAC builtins decode their
+  binary strings into a stream bounded by max_string_concat, so the decoded
+  bytes count, not the text. Oracle: ToastStunt utils.cc binary_to_raw_bytes and
+  streams.cc grow. That stream is shared and keeps the size an earlier call gave
+  it, so the test starts on a fresh server.
+
+requires:
+  builtins: [add_property, load_server_options, binary_hash, binary_hmac, string_hmac, value_hmac, length]
+
+tests:
+  - name: decoded_input_past_max_string_concat_is_quota
+    permission: wizard
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          s = "~61";
+          for i in [1..10]
+            s = s + s;
+          endfor
+          fits = s[1..3063];
+          over = s[1..3066];
+          for option in ({{"max_string_concat", 1021}, {"max_concat_catchable", 1}})
+            try
+              add_property($server_options, option[1], option[2], {player, "r"});
+            except (E_INVARG)
+              $server_options.(option[1]) = option[2];
+            endtry
+          endfor
+          load_server_options();
+          lengths = {length(binary_hash(fits)), length(binary_hmac(fits, fits)), length(string_hmac(over, "k"))};
+          return {
+            lengths,
+            `binary_hash(over) ! ANY',
+            `binary_hash(over, "unknown") ! ANY',
+            `binary_hmac(over, "k") ! ANY',
+            `binary_hmac("a", over) ! ANY',
+            `string_hmac("a", over) ! ANY',
+            `value_hmac("a", over) ! ANY',
+            `binary_hash("~zz") ! ANY'
+          };
+        expect:
+          value: [[64, 64, 64], E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_INVARG]
+      - restart_server: {reset_db: true}

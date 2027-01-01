@@ -1,0 +1,19 @@
+name: sort_unordered_type_log
+description: >
+  sort() accepts booleans but has no order for them: it returns them as they
+  were and writes a line to the server log.
+
+requires:
+  builtins: [sort, equal]
+  config: [log_file]
+
+tests:
+  - name: sort_booleans_unchanged_and_logged
+    steps:
+      - run: "return equal(sort({true, false, true}), {true, false, true});"
+        as: wizard
+        expect:
+          value: 1
+      - assert_log:
+          contains: "Unknown type in sort compare: 14"
+          timeout_ms: 10000

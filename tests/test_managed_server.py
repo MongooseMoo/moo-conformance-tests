@@ -4,7 +4,6 @@ import socket
 import stat
 import subprocess
 import sys
-import threading
 import time
 from io import BytesIO
 from pathlib import Path
@@ -189,33 +188,31 @@ def test_restart_waits_for_forked_child_to_release_port_before_launch(
     # listening socket and outlives the server process itself.
     child_listener = _listening_socket()
     port = child_listener.getsockname()[1]
-    launches = []
-    released = []
+    events = []
 
     def fake_popen(*args, **kwargs):
-        launches.append(time.monotonic())
+        events.append("launch")
         return _FakeProcess()
 
-    def release_port():
-        released.append(time.monotonic())
-        child_listener.close()
+    def release_port(interval):
+        # The restart found the port still bound and is about to look again.
+        if "release" not in events:
+            events.append("release")
+            child_listener.close()
 
     monkeypatch.setattr("moo_conformance.server.subprocess.Popen", fake_popen)
     monkeypatch.setattr(ManagedServer, "_wait_for_port", lambda self, timeout=30.0: None)
 
     server = ManagedServer("fake-server {db} {port}", baseline, port=port)
     server.start()
-    timer = threading.Timer(0.3, release_port)
-    timer.start()
+    monkeypatch.setattr("moo_conformance.server.time.sleep", release_port)
     try:
         server.restart()
     finally:
-        timer.cancel()
         child_listener.close()
         server.stop()
 
-    assert len(launches) == 2
-    assert released and launches[1] >= released[0]
+    assert events == ["launch", "release", "launch"]
 
 
 @_POSIX_ONLY
@@ -973,7 +970,7 @@ def test_post_exit_log_assertion_accepts_reused_marker_from_new_process(
     runner._execute_assert_log(assertion, "reused-marker")
 
 
-def test_assert_log_timeout_waits_for_text_written_later(tmp_path: Path):
+def test_assert_log_timeout_waits_for_text_written_later(monkeypatch, tmp_path: Path):
     log_path = tmp_path / "server.log"
     log_path.write_text("before\n", encoding="utf-8")
     runner = YamlTestRunner(Mock(), log_file_path=str(log_path))
@@ -982,33 +979,39 @@ def test_assert_log_timeout_waits_for_text_written_later(tmp_path: Path):
     with pytest.raises(RunnerAssertionError, match="not found"):
         runner._execute_assert_log(LogAssertion(contains="LATE MARKER"), "no-timeout")
 
-    def write_later() -> None:
-        time.sleep(0.3)
-        with open(log_path, "a", encoding="utf-8") as log:
-            log.write("LATE MARKER\n")
+    polls = []
 
-    writer = threading.Thread(target=write_later)
-    writer.start()
-    try:
-        runner._execute_assert_log(
-            LogAssertion(contains="LATE MARKER", timeout_ms=10000), "with-timeout"
-        )
-    finally:
-        writer.join()
+    def write_on_second_poll(interval: float) -> None:
+        polls.append(interval)
+        if len(polls) == 2:
+            with open(log_path, "a", encoding="utf-8") as log:
+                log.write("LATE MARKER\n")
+
+    monkeypatch.setattr("moo_conformance.runner.time.sleep", write_on_second_poll)
+    runner._execute_assert_log(
+        LogAssertion(contains="LATE MARKER", timeout_ms=10000), "with-timeout"
+    )
+    assert len(polls) == 2
 
 
-def test_assert_log_timeout_reports_missing_text_at_its_deadline(tmp_path: Path):
+def test_assert_log_timeout_reports_missing_text_at_its_deadline(monkeypatch, tmp_path: Path):
     log_path = tmp_path / "server.log"
     log_path.write_text("", encoding="utf-8")
     runner = YamlTestRunner(Mock(), log_file_path=str(log_path))
     runner._log_offset = 0
 
-    started = time.monotonic()
+    clock = [100.0]
+
+    def advance(interval: float) -> None:
+        clock[0] += interval
+
+    monkeypatch.setattr("moo_conformance.runner.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("moo_conformance.runner.time.sleep", advance)
     with pytest.raises(RunnerAssertionError, match="none was found"):
         runner._execute_assert_log(
             LogAssertion(contains_any=["NEVER"], timeout_ms=300), "deadline"
         )
-    assert time.monotonic() - started >= 0.3
+    assert clock[0] >= 100.3
 
 
 def test_assert_file_byte_compare_rejects_false_positive_text_match(tmp_path: Path):

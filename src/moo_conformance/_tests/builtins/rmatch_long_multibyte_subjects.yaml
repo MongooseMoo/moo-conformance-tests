@@ -17,6 +17,7 @@ tests:
         - [last_of_many_starts, '"q"', '"x.*q"', '{r[1] == rindex(s, "x"), r[2] == length(s)}', [1, 1]]
         - [no_match, '"q"', '"x.*w"', "r", []]
         - [bounded_pattern, '"q"', '"x[a-z]q"', "r", []]
+        - [negated_class_takes_one_byte, '"xbq"', '"x[^x]q"', '{r[1] == rindex(s, "x"), r[2] == length(s)}', [1, 1]]
         - [bounded_pattern_that_matches, '"bcq"', '"b[a-z]q"', '{r[1] == rindex(s, "b"), r[2] == length(s)}', [1, 1]]
         - [multibyte_literal, '"bcq"', 'e + "x"', '{r[1] == rindex(s, e + "x"), r[2] == rindex(s, "x")}', [1, 1]]
         - [group_positions, '"bcq"', '"%(b%).*%(q%)"', '{r[3][1] == {rindex(s, "b"), rindex(s, "b")}, r[3][2] == {length(s), length(s)}}', [1, 1]]

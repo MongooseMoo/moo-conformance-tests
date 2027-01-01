@@ -37,7 +37,7 @@ Plan: "go through the last week of Barn development and add new moo conformance 
 ## Surprises
 
 - Barn master of January 1 failed three rows, and its answer is the better one in each, so they were
-  removed after the merge (see `fix-rmatch-character-class.md`). In `pcre_match_limit_no_match` and
+  corrected after the merge (see `fix-rmatch-character-class.md`). In `pcre_match_limit_no_match` and
   `pcre_match_limit_empty_branch_after_the_limit_in_one_pass` its linear matcher answers where Toast
   raises the match-limit error. In `rmatch_long_subject_negated_class_takes_one_byte` a class takes
   a whole character on Barn and one byte on Toast.

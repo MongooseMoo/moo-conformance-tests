@@ -1,0 +1,65 @@
+# Source: ToastStunt src/execute.cc OP_PUSH_REF, OP_INDEXSET and EOP_RANGESET.
+# Every pass of a loop assigns to the element its operands name at that moment,
+# and a value that shares storage with the changed one keeps its own contents.
+# From MongooseMoo/barn#2685 and #2715.
+name: nested_assignments_in_loops
+description: Assignments two or more levels deep, repeated in a loop.
+requires:
+  features: [maps]
+
+tests:
+  - name: nested_assignment_{case}
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: list_in_list_leaves_the_alias
+          program: 'l = {1, {2, 3}}; a = l; for i in [1..1800] l[2][1] = i; endfor return {l, a};'
+          result: [[1, [1800, 3]], [1, [2, 3]]]
+        - case: index_that_changes
+          program: 'l = {{1}, {2}}; for i in [1..1800] k = i % 2 + 1; v = l[k][1] = i; endfor return {l, v};'
+          result: [[[1800], [1799]], 1800]
+        - case: five_levels
+          program: 'l = {{{{{1}}}}}; a = l; for i in [1..1800] l[1][1][1][1][1] = i; endfor return {l, a};'
+          result: [[[[[[1800]]]]], [[[[[1]]]]]]
+        - case: map_in_list
+          program: 'l = {["b" -> 1]}; a = l; for i in [1..1800] l[1]["b"] = i; endfor return {l[1]["b"], a[1]["b"]};'
+          result: [1800, 1]
+        - case: map_in_map
+          program: 'l = ["a" -> ["b" -> 1]]; a = l; for i in [1..1800] l["a"]["b"] = i; endfor return {l["a"]["b"], a["a"]["b"]};'
+          result: [1800, 1]
+        - case: new_keys_in_an_inner_map
+          program: 'l = {["b" -> 0]}; for i in [1..200] l[1][i] = -i; endfor return {length(l[1]), l[1][1], l[1][200], l[1]["b"]};'
+          result: [201, -1, -200, 0]
+        - case: character_of_a_string
+          program: 'l = {"abc"}; a = l; s = "xyz"; for i in [1..300] l[1][2] = s[i % 3 + 1]; endfor return {l, a};'
+          result: [["axc"], ["abc"]]
+        - case: range_of_the_same_length
+          program: 'l = {{1, 2, 3}}; a = l; for i in [1..1800] l[1][2..3] = {i, i}; endfor return {l, a};'
+          result: [[[1, 1800, 1800]], [[1, 2, 3]]]
+        - case: range_that_grows_the_list
+          program: 'l = {{1, 2}}; for i in [1..50] l[1][2..2] = {i, i}; endfor return {length(l[1]), l[1][1..4]};'
+          result: [52, [1, 50, 50, 49]]
+        - case: range_that_shrinks_the_list
+          program: 'l = {{1, 2, 3, 4, 5, 6, 7}}; a = l; for i in [1..3] l[1][2..3] = {}; endfor return {l, a};'
+          result: [[[1]], [[1, 2, 3, 4, 5, 6, 7]]]
+        - case: whole_inner_range
+          program: 'l = {{1, 2}}; a = l; for i in [1..80] l[1][1..2] = {i, -i}; endfor return {l, a};'
+          result: [[[80, -80]], [[1, 2]]]
+        - case: read_before_and_after_each_change
+          program: 'l = {{1}}; s = 0; for i in [1..1500] a = l; l[1][1] = i; s = s + a[1][1] + l[1][1]; endfor return {l, s};'
+          result: [[[1500]], 2250001]
+        - case: index_past_the_end_keeps_earlier_passes
+          program: 'l = {{1}}; try for i in [1..5] l[1][i] = i + 10; endfor except e (ANY) return {l, i, e[1]}; endtry return 0;'
+          result: [[[11]], 2, E_RANGE]
+        - case: element_that_is_no_collection
+          program: 'l = {{1}, 5}; try for i in [1..2] l[i][1] = 7; endfor except e (ANY) return {l, i, e[1]}; endtry return 0;'
+          result: [[[7], 5], 2, E_TYPE]
+        - case: value_that_replaces_the_variable
+          program: 'l = {{1}}; for i in [1..40] l[1][1] = (l = {{i, i}})[1][2]; endfor return l;'
+          result: [[40]]
+        - case: list_stored_inside_itself
+          program: 'l = {{1}}; for i in [1..3] l[1][1] = l; endfor return l;'
+          result: [[[[[[[[1]]]]]]]]
+    statement: "{program}"
+    expect:
+      value: "{result}"

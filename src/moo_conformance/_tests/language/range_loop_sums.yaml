@@ -1,0 +1,61 @@
+# Source: ToastStunt src/execute.cc OP_FOR_RANGE and OP_ADD. The loop variable is
+# set on every pass, the limits are read once, and each addition is made in turn.
+# From MongooseMoo/barn#2650.
+name: range_loop_sums
+description: Totals kept by range and while loops of many passes.
+
+tests:
+  - name: range_sum_{case}
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: across_zero
+          program: 'x = 7; for i in [-1000..1500] x = x + i; endfor return {x, i};'
+          result: [625257, 1500]
+        - case: loop_variable_on_the_left
+          program: 'x = 1; for i in [-1000..1100] x = i + x; endfor return {x, i};'
+          result: [105051, 1100]
+        - case: subtraction
+          program: 'x = 0; for i in [1..1500] x = x - i; endfor return {x, i};'
+          result: [-1125750, 1500]
+        - case: integer_then_float_then_integer
+          program: 'r = {}; for k in ({1, 0.5, 2}) x = k; for i in [1..1500] x = x + k; endfor r = {@r, x}; endfor return {r, i, k};'
+          result: [[1501, 750.5, 3002], 1500, 2]
+        - case: nested_loops
+          program: 'x = 0; for i in [1..4] for j in [1..1200] x = x + j; endfor endfor return {x, i, j};'
+          result: [2882400, 4, 1200]
+        - case: left_by_break
+          program: 'x = 0; for i in [1..2000] x = x + i; if (i == 1234) break; endif endfor return {x, i};'
+          result: [761995, 1234]
+        - case: loop_variable_changed_in_the_body
+          program: 'x = 0; for i in [1..1100] x = x + i; i = 5; endfor return {x, i};'
+          result: [605550, 5]
+        - case: loop_variable_added_to_itself
+          program: 'for i in [1..1100] i = i + i; endfor return i;'
+          result: 2200
+        - case: limit_changed_in_the_body
+          program: 'n = 1100; for i in [1..n] n = n + 1; endfor return {n, i};'
+          result: [2200, 1100]
+        - case: empty_range_keeps_the_variable
+          program: 'i = "before"; x = 3; for i in [5..4] x = x + i; endfor return {x, i};'
+          result: [3, "before"]
+        - case: while_counter
+          program: 'i = -10; while (i < 1500) i = i + 1; endwhile return i;'
+          result: 1500
+        - case: while_float_counter
+          program: 'i = 0.0; while (i < 1500.0) i = i + 1.0; endwhile return i;'
+          result: 1500.0
+        - case: while_condition_stored
+          program: 'i = 0; while (ok = i < 1500) i = i + 1; endwhile return {ok, i};'
+          result: [0, 1500]
+        - case: passes_the_largest_integer
+          program: 'x = 7; k = 9223372036854775807; for i in [1..1025] x = x + k; endfor return {x, i, k};'
+          result: [9223372036854774790, 1025, 9223372036854775807]
+          requires: {features: [64bit]}
+        - case: range_up_to_the_largest_integer
+          program: 'n = 0; for i in [9223372036854775805..9223372036854775807] n = n + 1; endfor return {n, i};'
+          result: [3, 9223372036854775807]
+          requires: {features: [64bit]}
+    statement: "{program}"
+    expect:
+      value: "{result}"

@@ -1,0 +1,36 @@
+name: last_move_during_hooks
+description: last_move in the hooks of a move, after a move in the task that changed the objects, and on anonymous objects
+requires:
+  builtins: [add_verb, create, move, recycle, set_verb_code]
+tests:
+  - name: last_move_is_set_when_exitfunc_and_enterfunc_run
+    permission: wizard
+    statement: |
+      from = create(#-1);
+      to = create(#-1);
+      thing = create(#-1);
+      for o in ({from, to})
+        add_verb(o, {player, "xd", "accept"}, {"this", "none", "this"});
+        set_verb_code(o, "accept", {"return 1;"});
+        add_verb(o, {player, "xd", "exitfunc enterfunc"}, {"this", "none", "this"});
+        set_verb_code(o, "exitfunc", {"this.name = this.name + verb + \" \" + toliteral(args[1].last_move[\"source\"]) + \";\";"});
+      endfor
+      move(thing, from);
+      move(thing, to);
+      results = {from.name == tostr("enterfunc #-1;exitfunc ", from, ";"), to.name == tostr("enterfunc ", from, ";"), thing.last_move["source"] == from};
+      for o in ({thing, from, to})
+        recycle(o);
+      endfor
+      return results;
+    expect:
+      value: [1, 1, 1]
+
+  - name: anonymous_object_has_zero_last_move
+    permission: wizard
+    requires:
+      features: [anonymous]
+    statement: |
+      o = create(#-1, 1);
+      return o.last_move;
+    expect:
+      value: 0

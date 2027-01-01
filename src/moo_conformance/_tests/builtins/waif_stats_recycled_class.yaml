@@ -1,0 +1,19 @@
+name: waif_stats_recycled_class
+description: waif_stats() counts a waif under its class until an access finds the class recycled, then under #-1
+requires:
+  builtins: [add_verb, create, mapkeys, new_waif, recycle, set_verb_code, waif_stats]
+tests:
+  - name: waif_moves_to_nothing_when_read
+    permission: wizard
+    statement: |
+      c = create(#-1);
+      add_verb(c, {player, "xd", "new"}, {"this", "none", "this"});
+      set_verb_code(c, "new", {"return new_waif();"});
+      w = c:new();
+      recycle(c);
+      before = waif_stats();
+      class = w.class;
+      after = waif_stats();
+      return {before[c], class, c in mapkeys(after), #-1 in mapkeys(after) != 0};
+    expect:
+      value: [1, "#-1", 0, 1]

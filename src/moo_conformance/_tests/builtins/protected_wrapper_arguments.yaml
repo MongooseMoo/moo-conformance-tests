@@ -1,0 +1,81 @@
+# Source: ToastStunt src/functions.cc call_bi_func. A protected builtin calls
+# #0:bf_<name> as an ordinary verb: args is the caller's whole argument list,
+# and the wrapper may change it, suspend, or be reprogrammed between two calls.
+# From MongooseMoo/barn#2651 and #2662.
+name: protected_wrapper_arguments
+description: What a #0:bf_ wrapper sees in args, and when a changed wrapper takes effect.
+requires:
+  builtins: [load_server_options, add_property, delete_property, add_verb, delete_verb, set_verb_code, create, recycle, abs, suspend]
+
+setup:
+  permission: wizard
+  code: |
+    add_property($server_options, "protect_abs", 1, {player, "r"});
+    add_verb(#0, {player, "rxd", "bf_abs"}, {"this", "none", "this"});
+    load_server_options();
+teardown:
+  permission: wizard
+  code: |
+    delete_property($server_options, "protect_abs");
+    delete_verb(#0, "bf_abs");
+    load_server_options();
+
+tests:
+  - name: wrapper_{case}
+    permission: wizard
+    table:
+      columns: [case, wrapper, caller, result]
+      rows:
+        - case: reads_one_argument_then_all
+          wrapper: '{"n = args[1];", "return {n, args};"}'
+          caller: '{"return abs(-7);"}'
+          result: [-7, [-7]]
+        - case: gets_arguments_the_builtin_would_refuse
+          wrapper: '{"return {length(args), args};"}'
+          caller: '{"return {abs(), abs(1, \"two\", {3})};"}'
+          result: [[0, []], [3, [1, "two", [3]]]]
+        - case: changes_its_arguments
+          wrapper: '{"old = args;", "args[1] = 5;", "return {old, args, abs(-3)};"}'
+          caller: '{"x = -7;", "return {abs(x), x};"}'
+          result: [[[-7], [5], 3], -7]
+        - case: reads_past_the_arguments
+          wrapper: '{"return `args[2] ! ANY'';"}'
+          caller: '{"return {abs(-7), abs(-7, 8)};"}'
+          result: [E_RANGE, 8]
+        - case: unpacks_its_arguments
+          wrapper: '{"{a, ?b = \"none\", @rest} = args;", "return {a, b, rest};"}'
+          caller: '{"return {abs(1), abs(1, 2, 3, 4)};"}'
+          result: [[1, "none", []], [1, 2, [3, 4]]]
+        - case: suspends_before_reading_arguments
+          wrapper: '{"n = args[1];", "suspend(0);", "return {n, args};"}'
+          caller: '{"return {1, abs(-7), 2};"}'
+          result: [1, [-7, [-7]], 2]
+        - case: forwards_a_bad_argument
+          wrapper: '{"return abs(args[1]);"}'
+          caller: '{"try", "return abs(\"x\");", "except e (ANY)", "return {e[1], e[4][1][2], e[4][2][2]};", "endtry"}'
+          result: [E_TYPE, "bf_abs", "test"]
+        - case: runs_as_a_verb_on_the_system_object
+          wrapper: '{"return {this, verb, caller == args[1], callers()[1][2]};"}'
+          caller: '{"return abs(this);"}'
+          result: ["#0", "bf_abs", 1, "test"]
+          requires: {builtins: [callers]}
+        - case: reprogrammed_between_two_calls
+          wrapper: '{"return abs(args[1]);"}'
+          caller: '{"n = 0;", "for i in [1..100]", "if (i == 51)", "set_verb_code(#0, \"bf_abs\", {\"return abs(args[1]) + 1000;\"});", "endif", "n = n + abs(-1);", "endfor", "return n;"}'
+          result: 50100
+        - case: protection_removed_between_two_calls
+          wrapper: '{"return 1000;"}'
+          caller: '{"n = 0;", "try", "for i in [1..100]", "if (i == 51)", "$server_options.protect_abs = 0;", "load_server_options();", "endif", "n = n + abs(-1);", "endfor", "finally", "$server_options.protect_abs = 1;", "load_server_options();", "endtry", "return n;"}'
+          result: 50050
+    statement: |
+      o = create($nothing);
+      try
+        set_verb_code(#0, "bf_abs", {wrapper});
+        add_verb(o, {player, "rxd", "test"}, {"this", "none", "this"});
+        set_verb_code(o, "test", {caller});
+        return o:test();
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: "{result}"

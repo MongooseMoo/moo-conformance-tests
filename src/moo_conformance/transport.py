@@ -16,9 +16,13 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from types import TracebackType
+from typing import TypeVar
 
-from .moo_types import MooError
+from .moo_literals import parse_moo_literal
+from .moo_types import MooError, MooValue, parse_error
+
+_Transport = TypeVar("_Transport", bound="MooTransport")
 
 
 @dataclass
@@ -26,10 +30,10 @@ class ExecutionResult:
     """Result from executing MOO code."""
 
     success: bool
-    value: Any = None
+    value: MooValue = None
     error: MooError | None = None
     error_message: str | None = None
-    notifications: list[dict] = field(default_factory=list)
+    notifications: list[dict[str, str]] = field(default_factory=list)
     logs: list[str] = field(default_factory=list)
 
 
@@ -52,12 +56,10 @@ class MooTransport(ABC):
         Args:
             user: User level to authenticate as ("wizard", "programmer", etc.)
         """
-        pass
 
     @abstractmethod
     def disconnect(self) -> None:
         """Disconnect from the MOO."""
-        pass
 
     @abstractmethod
     def execute(self, code: str) -> ExecutionResult:
@@ -69,7 +71,6 @@ class MooTransport(ABC):
         Returns:
             ExecutionResult with value or error
         """
-        pass
 
     def execute_as(self, user: str | int, code: str) -> ExecutionResult:
         """Execute MOO code as a specific user.
@@ -108,10 +109,15 @@ class MooTransport(ABC):
         """Open a secondary connection when the transport supports it."""
         raise NotImplementedError("open_connection() not supported by this transport")
 
-    def __enter__(self):
+    def __enter__(self: _Transport) -> _Transport:
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         self.disconnect()
 
 
@@ -123,6 +129,35 @@ QUIET_BEFORE_DATA = 0.5
 QUIET_AFTER_DATA = 0.1
 # How long a read with an expectation waits for the expected output.
 EXPECTED_OUTPUT_DEADLINE = 10.0
+# The lines that frame each command's output (the PREFIX and SUFFIX commands).
+RESPONSE_PREFIX = "-=!-^-!=-"
+RESPONSE_SUFFIX = "-=!-v-!=-"
+# Player names are case-sensitive: the databases have "Wizard", not "wizard".
+LOGIN_NAMES = {"programmer": "Programmer", "wizard": "Wizard"}
+# ToastStunt reports an uncaught error as a traceback of text, not as an error code.
+TOAST_ERROR_MESSAGES = {
+    "Type mismatch": MooError.E_TYPE,
+    "Division by zero": MooError.E_DIV,
+    "Permission denied": MooError.E_PERM,
+    "Property not found": MooError.E_PROPNF,
+    "Verb not found": MooError.E_VERBNF,
+    "Invalid argument": MooError.E_INVARG,
+    "Invalid indirection": MooError.E_INVIND,
+    "Resource limit exceeded": MooError.E_QUOTA,
+    "Out of range": MooError.E_RANGE,
+    "Range error": MooError.E_RANGE,
+    "Second argument must be a list": MooError.E_ARGS,
+    "No object match": MooError.E_INVARG,
+    "Recursive move": MooError.E_RECMOVE,
+    "Illegal object": MooError.E_INVARG,
+    "Maximum object recursion reached": MooError.E_MAXREC,
+    "Number of seconds must be non-negative": MooError.E_INVARG,
+    "Incorrect number of arguments": MooError.E_ARGS,
+    "Wrong number of arguments": MooError.E_ARGS,
+    "Too many arguments": MooError.E_ARGS,
+    "Not enough arguments": MooError.E_ARGS,
+}
+_TRACEBACK_START = "#-1:Input to EVAL"
 # How long a framed command waits for its reply unless a test declares timeout_ms.
 COMMAND_TIMEOUT = 3.0
 
@@ -148,7 +183,9 @@ class TestConnection:
         return self._receive_until_quiet()
 
     def send(
-        self, text: str, until: OutputPredicate | None = None,
+        self,
+        text: str,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Send raw text and return output lines."""
@@ -158,7 +195,9 @@ class TestConnection:
         return self._receive_until_quiet(until=until, deadline=deadline)
 
     def send_bytes(
-        self, data: bytes, until: OutputPredicate | None = None,
+        self,
+        data: bytes,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Send raw bytes and return output lines."""
@@ -168,7 +207,8 @@ class TestConnection:
         return self._receive_until_quiet(until=until, deadline=deadline)
 
     def read(
-        self, until: OutputPredicate | None = None,
+        self,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Return pending output lines without sending input."""
@@ -184,7 +224,8 @@ class TestConnection:
             self.sock = None
 
     def _receive_until_quiet(
-        self, until: OutputPredicate | None = None,
+        self,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Receive output lines.
@@ -289,21 +330,10 @@ class SocketTransport(MooTransport):
         self.sock.settimeout(self.command_timeout)
         self.sock.connect((self.host, self.port))
 
-        # Map user names to actual database users
-        # Toast/toastcore has both "Wizard" and "Programmer" players
-        # Note: player name is case-sensitive - must be "Wizard" not "wizard"
-        user_map = {
-            "programmer": "Programmer",
-            "wizard": "Wizard",
-        }
-        login_user = user_map.get(user, user)
-
-        self._login(login_user)
+        self._login(LOGIN_NAMES.get(user, user))
         self.current_user = user
-
-        # Set up PREFIX/SUFFIX for response parsing
-        self._send("PREFIX -=!-^-!=-")
-        self._send("SUFFIX -=!-v-!=-")
+        self._send(f"PREFIX {RESPONSE_PREFIX}")
+        self._send(f"SUFFIX {RESPONSE_SUFFIX}")
 
         # Ensure standard properties exist (only once per test session)
         if self.ensure_standard_properties and not SocketTransport._properties_initialized:
@@ -381,40 +411,14 @@ class SocketTransport(MooTransport):
         if self.current_user == user:
             return  # Already this user
 
-        # Map user names to database users
-        user_map = {
-            "programmer": "Programmer",
-            "wizard": "Wizard",
-        }
-        login_user = user_map.get(user, user)
-
         if self.login_script is not None and not self._login_script_uses_requested_user:
             raise RuntimeError(
                 "Cannot switch users with a static login script; include {user} "
                 "in --moo-login-script-env commands so the requested user is used."
             )
 
-        # Close existing connection
-        if self.sock:
-            try:
-                self.sock.close()
-            except Exception:
-                pass
-            self.sock = None
-
-        # Open new connection
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.settimeout(self.command_timeout)
-        self.sock.connect((self.host, self.port))
-
-        # Log in as new user
-        self._login(login_user)
-
-        # Set up PREFIX/SUFFIX for response parsing
-        self._send("PREFIX -=!-^-!=-")
-        self._send("SUFFIX -=!-v-!=-")
-
-        self.current_user = user
+        self.disconnect()
+        self.connect(user)
 
     def _login(self, login_user: str) -> None:
         """Run the configured login script, or the default connect command."""
@@ -493,49 +497,12 @@ class SocketTransport(MooTransport):
         if self.sock is None:
             raise RuntimeError("Transport not connected. Call connect() first.")
 
-        # Send raw command (no ; prefix)
         self._send(command)
-
-        # Receive output between PREFIX/SUFFIX markers
-        return self._receive_lines()
-
-    def _receive_lines(self) -> list[str]:
-        """Receive lines between PREFIX and SUFFIX markers.
-
-        Similar to _receive() but returns list of lines instead of joined string.
-        Used for raw command output where we want to preserve line structure.
-        """
-        if self.sock is None:
-            raise RuntimeError("Socket not connected")
-
         lines: list[str] = []
-        state = "looking"
-
-        buffer = b""
-        while state != "done":
-            try:
-                data = self.sock.recv(4096)
-                if not data:
-                    break
-                clean_data = self._strip_telnet_commands(data)
-                buffer += clean_data
-
-                while b"\n" in buffer:
-                    line_bytes, buffer = buffer.split(b"\n", 1)
-                    line = line_bytes.decode("utf-8").rstrip("\r")
-
-                    if line == "-=!-^-!=-" and state in ("looking", "found"):
-                        state = "found"
-                        continue
-                    if line == "-=!-v-!=-" and state == "found":
-                        # For raw commands, stop even if no output (unlike eval)
-                        state = "done"
-                        continue
-                    if state == "found":
-                        lines.append(line)
-            except socket.timeout:
-                break
-
+        try:
+            self._read_frame(lines, allow_empty=True)
+        except socket.timeout:
+            pass  # A command that prints no frame has whatever output arrived.
         return lines
 
     def _send(self, message: str) -> None:
@@ -597,37 +564,35 @@ class SocketTransport(MooTransport):
 
         We handle this by not stopping at SUFFIX until we have data.
         """
+        lines: list[str] = []
+        self._read_frame(lines, allow_empty=False)
+        return "\n".join(lines) if lines else None
+
+    def _read_frame(self, lines: list[str], *, allow_empty: bool) -> None:
+        """Append one framed reply's lines to ``lines``, which keeps them on a timeout.
+
+        Unless ``allow_empty``, a suffix that arrives before any output does
+        not end the frame.
+        """
         if self.sock is None:
             raise RuntimeError("Socket not connected")
-
-        lines: list[str] = []
-        state = "looking"
-
-        buffer = b""  # Use bytes buffer for telnet handling
-        while state != "done":
+        in_frame = False
+        buffer = b""
+        while True:
             data = self.sock.recv(4096)
             if not data:
-                break
-            # Strip telnet IAC sequences before decoding
-            clean_data = self._strip_telnet_commands(data)
-            buffer += clean_data
-
+                return
+            buffer += self._strip_telnet_commands(data)
             while b"\n" in buffer:
                 line_bytes, buffer = buffer.split(b"\n", 1)
                 line = line_bytes.decode("utf-8").rstrip("\r")
-
-                if line == "-=!-^-!=-" and state in ("looking", "found"):
-                    state = "found"
-                    continue
-                if line == "-=!-v-!=-" and state == "found":
-                    # Only stop if we have data - handles exec() early SUFFIX
-                    if lines:
-                        state = "done"
-                    continue
-                if state == "found":
+                if line == RESPONSE_PREFIX:
+                    in_frame = True
+                elif in_frame and line == RESPONSE_SUFFIX:
+                    if lines or allow_empty:
+                        return
+                elif in_frame:
                     lines.append(line)
-
-        return "\n".join(lines) if lines else None
 
     def _parse_response(self, response: str | None) -> ExecutionResult:
         """Parse MOO response into ExecutionResult.
@@ -644,9 +609,7 @@ class SocketTransport(MooTransport):
         result.notifications = [{"message": message} for message in notifications]
         return result
 
-    def _split_response_notifications(
-        self, response: str | None
-    ) -> tuple[str | None, list[str]]:
+    def _split_response_notifications(self, response: str | None) -> tuple[str | None, list[str]]:
         """Separate framed notify output from the final eval result."""
         if response is None:
             return None, []
@@ -660,12 +623,12 @@ class SocketTransport(MooTransport):
             result_index = len(lines) - 1
         else:
             for index, line in enumerate(lines):
-                if line.startswith("#-1:Input to EVAL"):
+                if line.startswith(_TRACEBACK_START):
                     result_index = index
                     break
 
         if result_index is None:
-            candidate = self._parse_moo_literal(lines[-1])
+            candidate = parse_moo_literal(lines[-1])
             if (
                 isinstance(candidate, list)
                 and len(candidate) == 2
@@ -692,17 +655,13 @@ class SocketTransport(MooTransport):
 
         # Check for bare error codes (some commands return these directly)
         if response.startswith("E_"):
-            error_match = re.match(r"(E_[A-Z]+)", response)
-            if error_match:
-                error_name = error_match.group(1)
-                try:
-                    error = MooError(error_name)
-                    return ExecutionResult(success=False, error=error)
-                except ValueError:
-                    pass
+            error_match = re.match(r"E_[A-Z]+", response)
+            error = parse_error(error_match.group()) if error_match else None
+            if error is not None:
+                return ExecutionResult(success=False, error=error)
 
         # Parse MOO literal
-        value = self._parse_moo_literal(response)
+        value = parse_moo_literal(response)
 
         # Toast returns raw values (already stripped of "=> " prefix above).
         # Don't try to unwrap Toast responses - they're not in {status, result} format.
@@ -713,7 +672,7 @@ class SocketTransport(MooTransport):
         # Format: "#-1:Input to EVAL ... line N:  Error message"
         if (
             isinstance(value, str)
-            and value.startswith("#-1:Input to EVAL")
+            and value.startswith(_TRACEBACK_START)
             and "(End of traceback)" in value
         ):
             # Extract error type from message
@@ -731,12 +690,9 @@ class SocketTransport(MooTransport):
                 # Could be parse/compile error: {0, {line, message, ...}}
                 # Or runtime error: {0, E_INVARG} (barn returns this format)
                 # Check if result is an error code first
-                if isinstance(result, str) and result.startswith("E_"):
-                    try:
-                        error = MooError(result)
-                        return ExecutionResult(success=False, error=error)
-                    except ValueError:
-                        pass
+                error = parse_error(result) if isinstance(result, str) else None
+                if error is not None:
+                    return ExecutionResult(success=False, error=error)
                 # Extract error message from nested structure
                 # Barn format: {0, {line, "error message"}}
                 error_msg = str(result)
@@ -753,14 +709,9 @@ class SocketTransport(MooTransport):
                 return ExecutionResult(success=True, value=result)
             elif status == 2:
                 # Runtime error: {2, {E_TYPE, message, value}}
-                if isinstance(result, list) and len(result) >= 1:
-                    error_name = result[0] if isinstance(result[0], str) else str(result[0])
-                    if error_name.startswith("E_"):
-                        try:
-                            error = MooError(error_name)
-                            return ExecutionResult(success=False, error=error)
-                        except ValueError:
-                            pass
+                error = parse_error(str(result[0])) if isinstance(result, list) and result else None
+                if error is not None:
+                    return ExecutionResult(success=False, error=error)
                 return ExecutionResult(
                     success=False,
                     error_message=f"Runtime error: {result}",
@@ -768,211 +719,11 @@ class SocketTransport(MooTransport):
 
         return ExecutionResult(success=True, value=value)
 
-    def _parse_moo_literal(self, text: str) -> Any:
-        """Parse a MOO literal value."""
-        text = text.strip()
-
-        # Integer
-        if re.match(r"^-?\d+$", text):
-            return int(text)
-
-        # Float
-        if re.match(r"^-?\d+\.\d+([eE][-+]?\d+)?$", text):
-            return float(text)
-
-        # Anonymous object - multiple formats:
-        # *#N (ToastStunt numbered format)
-        # *anonymous* (ToastStunt string format for create($anonymous, 1) return value)
-        if re.match(r"^\*#-?\d+$", text) or text == "*anonymous*":
-            return text  # Return as-is to preserve type info
-
-        # Object - keep as string with # prefix for type checking
-        # Toast may add object name like "#2  (Wizard)" - strip the name part
-        obj_match = re.match(r"^(#-?\d+)(?:\s+\(.+\))?$", text)
-        if obj_match:
-            return obj_match.group(1)  # Return just "#N" without name
-
-        # String
-        if text.startswith('"') and text.endswith('"'):
-            return self._parse_moo_string(text)
-
-        # Error
-        if text.startswith("E_"):
-            return text  # Return as string for checking
-
-        # List - proper nested parsing
-        if text.startswith("{") and text.endswith("}"):
-            inner = text[1:-1].strip()
-            if not inner:
-                return []
-            elements = self._split_moo_elements(inner)
-            return [self._parse_moo_literal(e.strip()) for e in elements]
-
-        # Map - proper nested parsing
-        if text.startswith("[") and text.endswith("]"):
-            inner = text[1:-1].strip()
-            if not inner:
-                return {}
-            return self._parse_moo_map(inner)
-
-        return text
-
-    def _parse_moo_string(self, text: str) -> str:
-        """Parse a MOO string literal with escape handling."""
-        # Remove surrounding quotes
-        inner = text[1:-1]
-        result = []
-        i = 0
-        while i < len(inner):
-            if inner[i] == "\\" and i + 1 < len(inner):
-                next_char = inner[i + 1]
-                if next_char == '"':
-                    result.append('"')
-                elif next_char == "\\":
-                    result.append("\\")
-                elif next_char == "n":
-                    result.append("\n")
-                elif next_char == "t":
-                    result.append("\t")
-                elif next_char == "r":
-                    result.append("\r")
-                else:
-                    result.append(next_char)
-                i += 2
-            else:
-                result.append(inner[i])
-                i += 1
-        return "".join(result)
-
-    def _split_moo_elements(self, text: str) -> list[str]:
-        """Split MOO elements at top-level commas, respecting nesting."""
-        elements = []
-        current = []
-        depth = 0
-        in_string = False
-        escape_next = False
-
-        for char in text:
-            if escape_next:
-                current.append(char)
-                escape_next = False
-                continue
-
-            if char == "\\" and in_string:
-                current.append(char)
-                escape_next = True
-                continue
-
-            if char == '"' and not escape_next:
-                in_string = not in_string
-                current.append(char)
-                continue
-
-            if not in_string:
-                if char in "{[":
-                    depth += 1
-                elif char in "}]":
-                    depth -= 1
-                elif char == "," and depth == 0:
-                    elements.append("".join(current))
-                    current = []
-                    continue
-
-            current.append(char)
-
-        if current:
-            elements.append("".join(current))
-
-        return elements
-
-    def _parse_moo_map(self, text: str) -> dict:
-        """Parse MOO map contents: key -> value, key -> value, ..."""
-        result = {}
-        elements = self._split_moo_elements(text)
-
-        for element in elements:
-            element = element.strip()
-            if not element:
-                continue
-            # Find the -> separator (not inside nested structures)
-            arrow_pos = self._find_arrow(element)
-            if arrow_pos == -1:
-                continue
-            key_str = element[:arrow_pos].strip()
-            value_str = element[arrow_pos + 2 :].strip()
-            key = self._parse_moo_literal(key_str)
-            value = self._parse_moo_literal(value_str)
-            result[key] = value
-
-        return result
-
-    def _find_arrow(self, text: str) -> int:
-        """Find -> in text, respecting nesting."""
-        depth = 0
-        in_string = False
-        escape_next = False
-
-        for i, char in enumerate(text):
-            if escape_next:
-                escape_next = False
-                continue
-
-            if char == "\\" and in_string:
-                escape_next = True
-                continue
-
-            if char == '"':
-                in_string = not in_string
-                continue
-
-            if not in_string:
-                if char in "{[":
-                    depth += 1
-                elif char in "}]":
-                    depth -= 1
-                elif char == "-" and depth == 0 and i + 1 < len(text) and text[i + 1] == ">":
-                    return i
-
-        return -1
-
     def _extract_toast_error(self, traceback: str) -> MooError | None:
-        """Extract error type from Toast-style error traceback.
-
-        Toast returns errors like:
-        "#-1:Input to EVAL (this == #-1), line 3:  Type mismatch"
-        "#-1:Input to EVAL (this == #-1), line 3:  Division by zero"
-        "#-1:Input to EVAL (this == #-1), line 3:  Permission denied"
-        etc.
+        """The error named by a ToastStunt traceback, such as
+        "#-1:Input to EVAL (this == #-1), line 3:  Type mismatch".
         """
-        # Map Toast error messages to error codes
-        error_map = {
-            "Type mismatch": "E_TYPE",
-            "Division by zero": "E_DIV",
-            "Permission denied": "E_PERM",
-            "Property not found": "E_PROPNF",
-            "Verb not found": "E_VERBNF",
-            "Invalid argument": "E_INVARG",
-            "Invalid indirection": "E_INVIND",
-            "Resource limit exceeded": "E_QUOTA",
-            "Out of range": "E_RANGE",
-            "Range error": "E_RANGE",  # Toast variant
-            "Second argument must be a list": "E_ARGS",
-            "No object match": "E_INVARG",
-            "Recursive move": "E_RECMOVE",
-            "Illegal object": "E_INVARG",
-            "Maximum object recursion reached": "E_MAXREC",
-            "Number of seconds must be non-negative": "E_INVARG",
-            "Incorrect number of arguments": "E_ARGS",
-            "Wrong number of arguments": "E_ARGS",
-            "Too many arguments": "E_ARGS",
-            "Not enough arguments": "E_ARGS",
-        }
-
-        for msg, error_code in error_map.items():
-            if msg in traceback:
-                try:
-                    return MooError(error_code)
-                except ValueError:
-                    pass
-
+        for message, error in TOAST_ERROR_MESSAGES.items():
+            if message in traceback:
+                return error
         return None

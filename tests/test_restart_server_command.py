@@ -6,18 +6,21 @@ from unittest.mock import Mock
 
 import pytest
 
+from moo_conformance.capability_probes import CapabilityProbes, RestartEngine
 from moo_conformance.conditions import keeps_database_across_restart
 from moo_conformance.moo_types import MooError
-from moo_conformance.plugin import RestartEngine
 from moo_conformance.runner import YamlTestRunner
-from moo_conformance.schema import MooTestCase, MooTestSuite, Requirements, validate_test_suite
+from moo_conformance.schema import (
+    MooTestCase,
+    MooTestSuite,
+    Requirements,
+    RestartServer,
+    validate_test_suite,
+)
 from moo_conformance.server import (
     ManagedServer,
     ManagedServerLifecycleError,
     RestartCommandError,
-)
-from moo_conformance.test_conformance import (
-    _reset_capability_caches_for_tests,
 )
 from moo_conformance.test_conformance import (
     test_yaml_conformance as run_yaml_case,
@@ -290,7 +293,7 @@ def test_reconnect_failure_on_a_running_server_is_reported_unchanged(tmp_path: P
     transport.connect.side_effect = ConnectionRefusedError("refused")
 
     with pytest.raises(ConnectionRefusedError, match="refused"):
-        runner._execute_restart_server(0, "restart")
+        runner._execute_restart_server(RestartServer(), "restart")
 
     assert runner._server_exited is False
 
@@ -329,10 +332,11 @@ class _ProbeTransport:
 
 
 def _two_engine_case(restart_builtins: tuple[str, ...], steps: list[dict]):
-    _reset_capability_caches_for_tests()
     events: list[str] = []
+    transport = _ProbeTransport("only_here")
     runner = SimpleNamespace(
-        transport=_ProbeTransport("only_here"),
+        transport=transport,
+        probes=CapabilityProbes(transport),
         restart_engine=RestartEngine(
             transport=_ProbeTransport(*restart_builtins), profile_features={}, named_log_file=None
         ),
@@ -350,44 +354,36 @@ def _two_engine_case(restart_builtins: tuple[str, ...], steps: list[dict]):
 
 def test_kept_restart_test_is_skipped_when_restart_engine_lacks_a_requirement():
     runner, suite, events = _two_engine_case((), [{"restart_server": {}}])
-    try:
-        with pytest.raises(pytest.skip.Exception, match="^Requires builtin: only_here$"):
-            run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
-        assert events == []
-        # Each engine answered from its own probe; neither cache served the other.
-        assert len(runner.transport.executed) == 1
-        assert len(runner.restart_engine.transport.executed) == 1
-    finally:
-        _reset_capability_caches_for_tests()
+    with pytest.raises(pytest.skip.Exception, match="^Requires builtin: only_here$"):
+        run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
+    assert events == []
+    # Each engine answered from its own probe; neither cache served the other.
+    assert len(runner.transport.executed) == 1
+    assert len(runner.restart_engine.transport.executed) == 1
 
 
 def test_kept_restart_test_runs_when_both_engines_meet_the_requirement():
     runner, suite, events = _two_engine_case(("only_here",), [{"restart_server": {}}])
-    try:
-        run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
-        run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
-        assert events == ["ran", "ran"]
-        # The second run is answered from each engine's own cache.
-        assert len(runner.transport.executed) == 1
-        assert len(runner.restart_engine.transport.executed) == 1
-    finally:
-        _reset_capability_caches_for_tests()
+    run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
+    run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
+    assert events == ["ran", "ran"]
+    # The second run is answered from each engine's own cache.
+    assert len(runner.transport.executed) == 1
+    assert len(runner.restart_engine.transport.executed) == 1
 
 
 def test_test_that_never_reaches_the_restart_engine_ignores_its_capabilities():
     runner, suite, events = _two_engine_case((), [{"restart_server": {"reset_db": True}}])
-    try:
-        run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
-        assert events == ["ran"]
-        assert runner.restart_engine.transport.executed == []
-    finally:
-        _reset_capability_caches_for_tests()
+    run_yaml_case(runner, (suite, suite.tests[0]), {"managed_server": "1"}, {})
+    assert events == ["ran"]
+    assert runner.restart_engine.transport.executed == []
 
 
 def test_kept_restart_test_requires_named_log_from_the_restart_command_too():
-    _reset_capability_caches_for_tests()
+    transport = _ProbeTransport()
     runner = SimpleNamespace(
-        transport=_ProbeTransport(),
+        transport=transport,
+        probes=CapabilityProbes(transport),
         restart_engine=RestartEngine(
             transport=_ProbeTransport(), profile_features={}, named_log_file=None
         ),

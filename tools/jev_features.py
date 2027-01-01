@@ -21,8 +21,10 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -33,6 +35,9 @@ from moo_conformance.features import vocabulary  # noqa: E402
 TESTS_DIR = REPO / "src" / "moo_conformance" / "_tests"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 MODEL = "typesafe/jev-1.14"
+
+# A test or table item: its ID, and what Jev and the readers are shown of it.
+Item = tuple[str, dict[str, Any]]
 
 
 def api_key() -> str:
@@ -64,7 +69,7 @@ def questions() -> dict[str, dict[str, str]]:
     }
 
 
-def authored_tests():
+def authored_tests() -> Iterator[Item]:
     """Yield (case_id, state) for every authored test, in file order."""
     for path in sorted(TESTS_DIR.rglob("*.yaml")):
         suite = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -89,7 +94,7 @@ def authored_tests():
             )
 
 
-def _row_values(row, columns) -> dict:
+def _row_values(row: dict[str, Any] | list[Any], columns: list[str]) -> dict[str, Any]:
     if isinstance(row, dict):
         return {k: v for k, v in row.items() if k != "requires"}
     if len(row) == len(columns) + 1 and isinstance(row[-1], dict):
@@ -97,14 +102,14 @@ def _row_values(row, columns) -> dict:
     return dict(zip(columns, row))
 
 
-def _fill(template: dict, values: dict) -> str:
+def _fill(template: dict[str, Any], values: dict[str, Any]) -> str:
     text = yaml.safe_dump(template, sort_keys=False, width=100)
     for key, value in values.items():
         text = text.replace("{" + key + "}", str(value))
     return text
 
 
-def table_items():
+def table_items() -> Iterator[Item]:
     """Yield (item_id, state) for each table template and each of its rows.
 
     The template item is the test with its placeholders left in; a row item is
@@ -120,19 +125,19 @@ def table_items():
         base = {k: v for k, v in state.items() if k != "test_yaml"}
         yield f"{case}::template", {**base, "test_yaml": _fill(body, {})}
         if "rows" in table:
-            axes = [(None, table.get("columns"), table["rows"])]
+            axes = [("", table.get("columns"), table["rows"])]
         else:
             axes = [
-                (a, axis.get("columns"), axis["rows"]) for a, axis in enumerate(table["product"])
+                (f"axis{a}.", axis.get("columns"), axis["rows"])
+                for a, axis in enumerate(table["product"])
             ]
-        for a, columns, rows in axes:
+        for prefix, columns, rows in axes:
             for i, row in enumerate(rows):
                 values = _row_values(row, columns)
-                key = f"{case}::row{i}" if a is None else f"{case}::axis{a}.row{i}"
-                yield key, {**base, "test_yaml": _fill(body, values)}
+                yield f"{case}::{prefix}row{i}", {**base, "test_yaml": _fill(body, values)}
 
 
-def decide(key: str, state: dict, qs: dict) -> dict:
+def decide(key: str, state: dict[str, Any], qs: dict[str, dict[str, str]]) -> dict[str, Any]:
     body = json.dumps({"model": MODEL, "state": state, "questions": qs}).encode()
     delay = 1.0
     for attempt in range(6):
@@ -143,7 +148,8 @@ def decide(key: str, state: dict, qs: dict) -> dict:
         )
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return json.loads(response.read())
+                answer: dict[str, Any] = json.loads(response.read())
+                return answer
         except urllib.error.HTTPError as exc:
             text = exc.read().decode(errors="replace")
             transient = (
@@ -195,7 +201,7 @@ def main() -> int:
     cost = 0.0
     failures = 0
 
-    def run(item):
+    def run(item: Item) -> None:
         nonlocal cost, failures
         case, state = item
         try:

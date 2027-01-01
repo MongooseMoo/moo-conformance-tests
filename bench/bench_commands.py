@@ -17,6 +17,7 @@ The login script is newline-separated raw lines sent before the mix; a
 literal {port} is substituted with the server's port (mongoose's trusted-proxy
 prelude embeds it).
 """
+
 from __future__ import annotations
 
 import os
@@ -40,7 +41,7 @@ COMMANDS = [
 
 
 class Conn:
-    def __init__(self, port: int):
+    def __init__(self, port: int) -> None:
         self.sock = socket.create_connection(("localhost", port), timeout=IDLE_TIMEOUT)
         self.sock.settimeout(IDLE_TIMEOUT)
         self.buf = b""
@@ -75,7 +76,7 @@ class Conn:
             pass
 
 
-def bench_server(name: str, port: int, login: list[str]) -> dict[str, dict]:
+def bench_server(name: str, port: int, login: list[str]) -> dict[str, dict[str, float]]:
     c = Conn(port)
     # Give the banner a moment, then run the login lines with small gaps
     # (mongoose's login is read()-based and prompt-driven).
@@ -95,7 +96,7 @@ def bench_server(name: str, port: int, login: list[str]) -> dict[str, dict]:
     c.send_line("home")
     c.drain_until(SUFFIX_TAG)
 
-    results: dict[str, dict] = {}
+    results: dict[str, dict[str, float]] = {}
     for shape, cmd in COMMANDS:
         for _ in range(WARMUP_PER_SHAPE):
             c.send_line(cmd)

@@ -40,13 +40,18 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "src"))
+sys.path[:0] = [str(REPO / "src"), str(REPO / "tools")]
+from case_rows import read_labels, read_rows  # noqa: E402
+
 from moo_conformance.conditions import parse_skip_conditions  # noqa: E402
 from moo_conformance.features import PROFILES_DIR, accepts, load_profile, vocabulary  # noqa: E402
 from moo_conformance.schema import validate_test_suite  # noqa: E402
@@ -59,7 +64,17 @@ _PROSE_KEYS = {"name", "description", "expect"}
 _CALL = re.compile(r"(?<![\w$:.])([a-z_][a-z0-9_]*)\s*\(")
 
 
-def code_text(node) -> str:
+# What one test or table row needs: its features and its builtins.
+Needs = tuple[list[str], list[str]]
+# The axis of a table a row belongs to, and its index there.
+RowPosition = tuple[int, int]
+# A test's own needs, and what each of its rows needs besides.
+TestPlan = tuple[list[str], list[str], dict[RowPosition, Needs]]
+# One table row as YAML gives it: values by column name, or in column order.
+Row = dict[str, Any] | list[Any]
+
+
+def code_text(node: object) -> str:
     """All strings in a test except its name, description and expectations."""
     if isinstance(node, dict):
         return "\n".join(code_text(v) for k, v in node.items() if k not in _PROSE_KEYS)
@@ -75,7 +90,9 @@ _INTEGER = re.compile(r"^-?\d+$")
 
 def _call_args(text: str, start: int) -> list[str] | None:
     """Top-level arguments of the call whose '(' is at text[start - 1]."""
-    args, depth, current, i = [], 0, [], start
+    args: list[str] = []
+    current: list[str] = []
+    depth, i = 0, start
     while i < len(text):
         ch = text[i]
         if ch == '"':
@@ -180,12 +197,12 @@ def literal_features(text: str) -> set[str]:
     return found
 
 
-def capture_names(test: dict) -> set[str]:
+def capture_names(test: dict[str, Any]) -> set[str]:
     steps = [*(test.get("steps") or []), *(test.get("cleanup") or [])]
     return {step["capture"] for step in steps if isinstance(step, dict) and step.get("capture")}
 
 
-def fill(node, values: dict):
+def fill(node: Any, values: dict[str, Any]) -> Any:
     """The node with each {column} replaced by its row value, as table expansion does."""
     if isinstance(node, str):
         for key, value in values.items():
@@ -276,33 +293,17 @@ def requires_text(features: list[str], builtins: list[str]) -> str:
 def reader_labels(directory: Path) -> set[str]:
     """Cases both readers marked as needing the feature; disagreements are left out."""
 
-    def read(prefix):
-        rows = {}
-        for path in sorted(directory.glob(f"labels-{prefix}-*.jsonl")):
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    row = json.loads(line)
-                    rows[row["case"]] = row["needs"]
-        return rows
-
-    a, b = read("a"), read("b")
-    return {case for case in a if a[case] is True and b.get(case) is True}
+    a, b = read_labels(directory, "a"), read_labels(directory, "b")
+    return {
+        case for case in a if a[case]["needs"] is True and case in b and b[case]["needs"] is True
+    }
 
 
 def agreed_features(directory: Path) -> dict[str, set[str]]:
     """Per item, the features both readers listed; a disagreement is left out."""
 
-    def read(prefix):
-        rows = {}
-        for path in sorted(directory.glob(f"labels-{prefix}-*.jsonl")):
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    row = json.loads(line)
-                    rows[row["case"]] = set(row["needs"])
-        return rows
-
-    a, b = read("a"), read("b")
-    return {case: a[case] & b[case] for case in a if case in b}
+    a, b = read_labels(directory, "a"), read_labels(directory, "b")
+    return {case: set(a[case]["needs"]) & set(b[case]["needs"]) for case in a if case in b}
 
 
 def arity_specs(text: str, ranges: dict[str, list[tuple[int, int]]]) -> set[str]:
@@ -344,16 +345,18 @@ def load_corrections(path: Path) -> dict[str, list[str]]:
 _FUNCTION_INFO_NAME = re.compile(r"\bfunction_info\s*\(\s*\"([A-Za-z0-9_]+)\"\s*\)")
 
 
+@dataclass(frozen=True)
 class Sources:
-    def __init__(self, jev, tables, thresholds, mi_cases, builtins, ranges, syntax, corrections):
-        self.jev = jev
-        self.tables = tables
-        self.syntax = syntax
-        self.corrections = corrections
-        self.thresholds = thresholds
-        self.mi_cases = mi_cases
-        self.builtins = builtins
-        self.ranges = ranges
+    """The committed inputs that decide every annotation."""
+
+    jev: dict[str, dict[str, float]]
+    tables: dict[str, set[str]]
+    thresholds: dict[str, float]
+    mi_cases: set[str]
+    builtins: set[str]
+    ranges: dict[str, list[tuple[int, int]]]
+    syntax: dict[str, set[str]]
+    corrections: dict[str, list[str]]
 
     def features(self, item_id: str, table_item: bool) -> list[str]:
         syntax = sorted(self.syntax.get(item_id, ())) + self.corrections.get(item_id, [])
@@ -369,7 +372,7 @@ class Sources:
             found.append("multiple_inheritance")
         return found + syntax
 
-    def calls(self, node) -> set[str]:
+    def calls(self, node: object) -> set[str]:
         text = code_text(node)
         names = {m.group(1) for m in _CALL.finditer(text)}
         # function_info("name") asks about a builtin it names in a string.
@@ -377,18 +380,18 @@ class Sources:
         return (names & self.builtins) | arity_specs(text, self.ranges)
 
 
-def ordered(features) -> list[str]:
+def ordered(features: Iterable[str]) -> list[str]:
     order = list(vocabulary())
     return sorted(set(features), key=order.index)
 
 
-def row_values(row, columns):
+def row_values(row: Row, columns: list[str] | None) -> dict[str, Any]:
     if isinstance(row, dict):
         return row
-    return dict(zip(columns, row))
+    return dict(zip(columns or [], row))
 
 
-def table_axes(table) -> list[tuple[str, list | None, list]]:
+def table_axes(table: dict[str, Any]) -> list[tuple[str, list[str] | None, list[Row]]]:
     """(id suffix prefix, columns, rows) for a rows table or each product axis."""
     if "rows" in table:
         return [("row", table.get("columns"), table["rows"])]
@@ -398,7 +401,7 @@ def table_axes(table) -> list[tuple[str, list | None, list]]:
     ]
 
 
-def _row_nodes(table_node):
+def _row_nodes(table_node: yaml.Node) -> Iterator[tuple[RowPosition, yaml.CollectionNode]]:
     """((axis index, row index), node) for every row node of a table."""
     table = {k.value: v for k, v in table_node.value}
     axes = (
@@ -411,10 +414,10 @@ def _row_nodes(table_node):
             yield (axis_index, i), node
 
 
-def plan_test(rel, test, suite, src: Sources):
+def plan_test(rel: str, test: dict[str, Any], suite: dict[str, Any], src: Sources) -> TestPlan:
     """(test features, test builtins, {(axis, row index): (features, builtins)})."""
     case = f"{rel}::{test['name']}"
-    governed = set()
+    governed: set[str] = set()
     if test.get("skip_if"):
         governed = {c.name for c in parse_skip_conditions(test["skip_if"]) if c.target == "feature"}
     fixture = (
@@ -456,7 +459,7 @@ def plan_test(rel, test, suite, src: Sources):
         if f not in governed
     )
     builtins = src.calls(body) | hooks
-    rows = {}
+    rows: dict[RowPosition, Needs] = {}
     for axis_index, (prefix, columns, axis_rows) in enumerate(axes):
         for i, row in enumerate(axis_rows):
             values = {k: v for k, v in row_values(row, columns).items() if k != "requires"}
@@ -491,7 +494,7 @@ def edit_file(path: Path, src: Sources) -> bool:
     requires = suite.get("requires") or {}
     have_f, have_b = set(requires.get("features", [])), set(requires.get("builtins", []))
 
-    plans = {}
+    plans: dict[str, TestPlan] = {}
     for test in suite["tests"]:
         if "requires" in test or any(
             isinstance(r, dict)
@@ -621,14 +624,17 @@ def edit_file(path: Path, src: Sources) -> bool:
     if not line_edits and not inline_edits:
         return False
     raw_lines = raw.split("\n")  # same line numbering as text; CRLF lines keep their \r
-    combined = [(line, col, "inline", text_) for line, col, text_ in inline_edits] + [
-        (first, -1, "lines", (end, new_lines)) for first, end, new_lines in line_edits
+    # Edits run from the end of the file back, so earlier positions stay valid. On
+    # one line, text inserted into it (column >= 0) comes before whole-line edits.
+    edits: list[tuple[int, int, str | tuple[int, list[str]]]] = [
+        *inline_edits,
+        *((first, -1, (end, new_lines)) for first, end, new_lines in line_edits),
     ]
-    for line, col, kind, payload in sorted(combined, key=lambda e: (e[0], e[1]), reverse=True):
-        if kind == "inline":
-            raw_lines[line] = raw_lines[line][:col] + payload + raw_lines[line][col:]
+    for line, col, edit in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+        if isinstance(edit, str):
+            raw_lines[line] = raw_lines[line][:col] + edit + raw_lines[line][col:]
         else:
-            end, new_lines = payload
+            end, new_lines = edit
             cr = "\r" if raw_lines[max(line - 1, 0)].endswith("\r") else ""
             raw_lines[line:end] = [new_line + cr for new_line in new_lines]
     new_raw = "\n".join(raw_lines)
@@ -639,8 +645,8 @@ def edit_file(path: Path, src: Sources) -> bool:
     return True
 
 
-def _want(features, builtins):
-    want = {}
+def _want(features: list[str], builtins: list[str]) -> dict[str, list[str]]:
+    want: dict[str, list[str]] = {}
     if features:
         want["features"] = features
     if builtins:
@@ -648,14 +654,20 @@ def _want(features, builtins):
     return want
 
 
-def check(old, new, new_requires, plans, rel) -> None:
+def check(
+    old: dict[str, Any],
+    new: dict[str, Any],
+    new_requires: dict[str, Any],
+    plans: dict[str, TestPlan],
+    rel: str,
+) -> None:
     """The edit may change only requires on the suite, the tests and table rows."""
     a, b = deepcopy(old), deepcopy(new)
     if (b.get("requires") or {}) != new_requires:
         raise SystemExit(f"{rel}: suite requires came out wrong: {b.get('requires')}")
     a.pop("requires", None)
     b.pop("requires", None)
-    stripped: dict[int, dict] = {}
+    stripped: dict[int, dict[str, list[str]]] = {}
     for test in b["tests"]:
         f, bl, rows = plans[test["name"]]
         if test.pop("requires", {}) != _want(f, bl):
@@ -688,13 +700,6 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    def load(path):
-        return {
-            json.loads(line)["case"]: json.loads(line)["p"]
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        }
-
     settings = json.loads(THRESHOLDS.read_text(encoding="utf-8"))
     toast = load_profile("toaststunt")
     others = [
@@ -705,7 +710,7 @@ def main() -> int:
         for name, arg_range in toast.builtins.items()
     }
     src = Sources(
-        jev=load(args.jev),
+        jev={case: row["p"] for case, row in read_rows(args.jev).items()},
         tables=agreed_features(Path(__file__).with_name("table_labels")),
         thresholds=settings["thresholds"],
         mi_cases=reader_labels(Path(__file__).with_name("mi_labels")),

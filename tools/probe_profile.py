@@ -22,7 +22,9 @@ from moo_conformance.admission import (  # noqa: E402
     CapabilityProbeFailure,
     resolve_outbound_network,
 )
+from moo_conformance.capability_probes import FEATURE_STATEMENTS  # noqa: E402
 from moo_conformance.features import vocabulary  # noqa: E402
+from moo_conformance.moo_literals import quote_moo_string  # noqa: E402
 from moo_conformance.moo_types import MooError  # noqa: E402
 from moo_conformance.transport import SocketTransport  # noqa: E402
 
@@ -51,17 +53,17 @@ PROBES = {
     ),
     "toast_errors": "return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3};",
     "misplaced_anchor_errors": (
-        "return {`match(\"ab\", \"a$b\") ! E_INVARG => 1', "
-        "`match(\"abc\", \"a^b\") ! E_INVARG => 1'} == {1, 1};"
+        'return {`match("ab", "a$b") ! E_INVARG => 1\', '
+        '`match("abc", "a^b") ! E_INVARG => 1\'} == {1, 1};'
     ),
-    # The same statement the harness probes at run time (test_conformance._has_feature).
-    "float_literals_read_back": "return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;",
+    # The statement the harness probes at run time when no profile is given.
+    "float_literals_read_back": FEATURE_STATEMENTS["float_literals_read_back"],
 }
 
 
-def run_probe(transport, code: str):
-    literal = '"' + code.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    result = transport.execute(f"; r = eval({literal}); return r;")
+def run_probe(transport: SocketTransport, code: str) -> tuple[bool | None, object]:
+    """Whether a probe answered 1 (None: it could not run), and its raw answer."""
+    result = transport.execute(f"; r = eval({quote_moo_string(code)}); return r;")
     if not result.success:
         return None, f"{result.error}: {result.error_message}"
     value = result.value
@@ -70,7 +72,7 @@ def run_probe(transport, code: str):
     return False, value
 
 
-class _FlowRange(list):
+class _FlowRange(list[int]):
     """A [min, max] pair written on one line."""
 
 
@@ -79,8 +81,10 @@ yaml.SafeDumper.add_representer(
 )
 
 
-def builtin_ranges(signatures) -> dict[str, list[int]]:
+def builtin_ranges(signatures: object) -> dict[str, list[int]]:
     """{name: [min args, max args]} from function_info() rows; max -1 means no limit."""
+    if not isinstance(signatures, list):
+        raise CapabilityProbeError(f"function_info() did not return a list: {signatures!r}")
     return {name: _FlowRange([low, high]) for name, low, high in sorted(signatures)}
 
 
@@ -99,7 +103,7 @@ def probe_outbound_network(transport: SocketTransport) -> tuple[object, bool]:
         if separator == "/" and reported in ("ON", "OFF"):
             # Toast's slash-only version metadata gives its build default.
             # Its url_encode uses the runtime switch without opening a socket.
-            result = transport.execute("; return `url_encode(\"probe\") ! E_PERM => 0';")
+            result = transport.execute('; return `url_encode("probe") ! E_PERM => 0\';')
             if not result.success:
                 detail = result.error_message or result.error or "unsuccessful execution"
                 raise CapabilityProbeFailure(f"Failed to probe option OUTBOUND_NETWORK: {detail}")
@@ -145,7 +149,7 @@ def main() -> int:
                 break
         promote = transport.execute("; return `1 + 1.0 ! ANY';")
 
-        features = {}
+        features: dict[str, bool | None] = {}
         evidence = {}
         for name in vocabulary():
             if name in PROBES:

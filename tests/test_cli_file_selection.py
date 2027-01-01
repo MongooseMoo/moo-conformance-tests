@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from moo_conformance import cli, plugin
+from moo_conformance.schema import MooTestCase, MooTestSuite, Requirements
 
 pytest_plugins = ("pytester",)
 
@@ -231,8 +232,8 @@ def test_literal_yaml_skip_remains_allowed(tmp_path: Path) -> None:
 def test_strict_accounting_authorizes_only_emitted_literal_skip_reason(
     suite_skip, test_skip, reason: str
 ) -> None:
-    suite = SimpleNamespace(skip=suite_skip)
-    test = SimpleNamespace(skip=test_skip, skip_if=None)
+    suite = MooTestSuite(name="suite", skip=suite_skip)
+    test = MooTestCase(name="case", skip=test_skip)
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -251,8 +252,8 @@ def test_strict_accounting_authorizes_only_emitted_literal_skip_reason(
 def test_literal_skip_does_not_authorize_mismatched_or_prefixed_reason(
     actual_reason: str,
 ) -> None:
-    suite = SimpleNamespace(skip=False)
-    test = SimpleNamespace(skip="documented", skip_if=None)
+    suite = MooTestSuite(name="suite")
+    test = MooTestCase(name="case", skip="documented")
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -268,16 +269,8 @@ def test_literal_skip_does_not_authorize_mismatched_or_prefixed_reason(
 
 
 def test_literal_skip_does_not_authorize_unreachable_requirement_reason() -> None:
-    suite = SimpleNamespace(
-        skip=False,
-        requires=SimpleNamespace(
-            builtins=[],
-            features=["maps"],
-            min_version=None,
-            config=[],
-        ),
-    )
-    test = SimpleNamespace(skip="documented", skip_if=None)
+    suite = MooTestSuite(name="suite", requires=Requirements(features=["maps"]))
+    test = MooTestCase(name="case", skip="documented")
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -346,16 +339,16 @@ tests:
 
 
 def test_test_literal_skip_reason_takes_precedence_over_suite_skip() -> None:
-    suite = SimpleNamespace(skip="suite reason")
-    test = SimpleNamespace(skip="test reason")
+    suite = MooTestSuite(name="suite", skip="suite reason")
+    test = MooTestCase(name="case", skip="test reason")
 
     with pytest.raises(pytest.skip.Exception, match="test reason"):
         plugin._skip_declared_yaml_case(suite, test)
 
 
 def test_matching_declared_conditional_skip_remains_allowed() -> None:
-    suite = SimpleNamespace(skip=False)
-    test = SimpleNamespace(skip=False, skip_if="missing builtin.background_test")
+    suite = MooTestSuite(name="suite")
+    test = MooTestCase(name="case", skip_if="missing builtin.background_test")
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -371,12 +364,10 @@ def test_matching_declared_conditional_skip_remains_allowed() -> None:
 
 
 def test_any_declared_condition_authorizes_its_exact_runtime_reason() -> None:
-    suite = SimpleNamespace(skip=False, requires=None)
-    test = SimpleNamespace(
-        skip=False,
+    suite = MooTestSuite(name="suite")
+    test = MooTestCase(
+        name="case",
         skip_if="missing builtin.url_encode or not option.OUTBOUND_NETWORK",
-        steps=[],
-        cleanup=[],
     )
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
@@ -393,8 +384,8 @@ def test_any_declared_condition_authorizes_its_exact_runtime_reason() -> None:
 
 
 def test_declared_conditional_skip_does_not_allow_unrelated_runtime_skip() -> None:
-    suite = SimpleNamespace(skip=False)
-    test = SimpleNamespace(skip=False, skip_if="missing builtin.background_test")
+    suite = MooTestSuite(name="suite")
+    test = MooTestCase(name="case", skip_if="missing builtin.background_test")
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -419,8 +410,8 @@ def test_declared_conditional_skip_does_not_allow_unrelated_runtime_skip() -> No
     ],
 )
 def test_nonliteral_skip_categories_fail(reason: str, when: str) -> None:
-    suite = SimpleNamespace(skip=False)
-    test = SimpleNamespace(skip=False, skip_if=None)
+    suite = MooTestSuite(name="suite")
+    test = MooTestCase(name="case")
     item = SimpleNamespace(
         callspec=SimpleNamespace(params={"yaml_test_case": (suite, test)})
     )
@@ -505,6 +496,7 @@ tests:
                 "from types import SimpleNamespace",
                 "import pytest",
                 "from moo_conformance import plugin",
+                "from moo_conformance.capability_probes import CapabilityProbes",
                 "from moo_conformance.transport import ExecutionResult",
                 f"plugin.get_tests_dir = lambda: Path({str(suites)!r})",
                 "class FakeTransport:",
@@ -512,8 +504,11 @@ tests:
                 "    def execute(self, code): return ExecutionResult(True, value=[])",
                 "@pytest.fixture",
                 "def runner():",
+                "    transport = FakeTransport()",
                 "    return SimpleNamespace(",
-                "        transport=FakeTransport(),",
+                "        transport=transport,",
+                "        probes=CapabilityProbes(transport),",
+                "        restart_engine=None,",
                 "        prepare_suite_environment=lambda suite: None,",
                 "    )",
                 "@pytest.fixture",

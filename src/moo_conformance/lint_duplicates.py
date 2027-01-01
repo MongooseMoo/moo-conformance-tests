@@ -336,9 +336,7 @@ def enforce_duplicate_baseline(
         expected_content = {
             json.dumps(group, sort_keys=True) for group in expected["content_groups"]
         }
-        actual_content = {
-            json.dumps(group, sort_keys=True) for group in actual["content_groups"]
-        }
+        actual_content = {json.dumps(group, sort_keys=True) for group in actual["content_groups"]}
         changes = {
             "new_name_groups": sorted(actual_names - expected_names),
             "stale_name_groups": sorted(expected_names - actual_names),

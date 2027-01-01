@@ -17,9 +17,7 @@ ADMISSION_PROBE_INVENTORY = (
 
 ADMISSION_PREREQUISITES = {
     "admission::option.OUTBOUND_NETWORK": (),
-    "admission::feature.connectable_listener_port": (
-        "admission::option.OUTBOUND_NETWORK",
-    ),
+    "admission::feature.connectable_listener_port": ("admission::option.OUTBOUND_NETWORK",),
     "admission::feature.ephemeral_listen": (),
     "admission::option.PROMOTE_NUMBERS": (),
 }
@@ -39,9 +37,7 @@ class CapabilityProbeFailure(CapabilityProbeError):
     """A capability probe was executed but the server rejected it."""
 
 
-def resolve_outbound_network(
-    reported: object, execute: Callable[[str], ExecutionResult]
-) -> bool:
+def resolve_outbound_network(reported: object, execute: Callable[[str], ExecutionResult]) -> bool:
     """Resolve the Lambda-family build default against the server's runtime flag."""
     if reported in ("OBN_OFF", "OBN_ON"):
         # These builds check the runtime switch before validating arguments.
@@ -300,8 +296,6 @@ def admission_counts(evidence: dict[str, object]) -> dict[str, int]:
     probes = evidence["probes"]
     assert isinstance(probes, list)
     return {
-        status: sum(
-            isinstance(probe, dict) and probe.get("status") == status for probe in probes
-        )
+        status: sum(isinstance(probe, dict) and probe.get("status") == status for probe in probes)
         for status in ("passed", "failed", "error", "blocked")
     }

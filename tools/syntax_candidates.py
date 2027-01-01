@@ -54,7 +54,7 @@ def main() -> int:
     )
     size = -(-len(items) // BATCHES)
     for b in range(BATCHES):
-        chunk = items[b * size:(b + 1) * size]
+        chunk = items[b * size : (b + 1) * size]
         (OUT / f"batch-{b:02d}.jsonl").write_text(
             "".join(json.dumps(i) + "\n" for i in chunk), encoding="utf-8"
         )

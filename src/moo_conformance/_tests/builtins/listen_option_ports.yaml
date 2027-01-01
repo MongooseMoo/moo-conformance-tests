@@ -1,0 +1,24 @@
+name: listen_option_ports
+description: TCP listeners return integer ports and ignore non-string interfaces.
+requires:
+  builtins: [listen, unlisten]
+  features: [maps]
+tests:
+  - name: listen_option_ports_ipv6
+    permission: wizard
+    statement: |
+      port = listen(#0, 0, ["ipv6" -> 1]);
+      unlisten(port, 1);
+      return typeof(port) == INT;
+    expect: {value: 1}
+  - name: listen_option_ports_interface
+    permission: wizard
+    statement: |
+      port = listen(#0, 0, ["interface" -> 5]);
+      unlisten(port);
+      return typeof(port) == INT;
+    expect: {value: 1}
+  - name: listen_option_ports_empty_interface
+    permission: wizard
+    code: 'listen(#0, 0, ["interface" -> ""])'
+    expect: {error: E_QUOTA}

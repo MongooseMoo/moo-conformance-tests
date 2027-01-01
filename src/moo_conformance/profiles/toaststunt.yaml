@@ -139,7 +139,7 @@ builtins:
   floor: [1, 1]
   flush_input: [1, 2]
   force_input: [2, 3]
-  frandom: [1, 3]
+  frandom: [1, 2]
   ftime: [0, 1]
   function_info: [0, 1]
   gc_stats: [0, 0]

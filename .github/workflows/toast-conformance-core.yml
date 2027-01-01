@@ -259,7 +259,7 @@ jobs:
       - quality
     timeout-minutes: 60
     env:
-      TOAST_ORACLE_SHA: 2a091d09da407699cccfeeac72b1126e8979d6ad
+      TOAST_ORACLE_SHA: 03af4fa2b53b418999f03566b646ee42bc7ea647
     strategy:
       fail-fast: false
       matrix:
@@ -527,7 +527,7 @@ jobs:
       contents: read
     env:
       UNTRUSTED_CANDIDATE_CODE: "true"
-      TOAST_ORACLE_SHA: 2a091d09da407699cccfeeac72b1126e8979d6ad
+      TOAST_ORACLE_SHA: 03af4fa2b53b418999f03566b646ee42bc7ea647
     strategy:
       fail-fast: false
       matrix:

@@ -15,34 +15,23 @@ import json
 import sys
 from pathlib import Path
 
-from jev_features import vocabulary
+from case_rows import read_labels, read_rows
+
+from moo_conformance.features import vocabulary
 
 THRESHOLDS = [round(0.05 * i, 2) for i in range(1, 20)]
 
 
-def read_jsonl(path: Path) -> dict[str, dict]:
-    rows = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            row = json.loads(line)
-            rows[row["case"]] = row
-    return rows
-
-
 def main() -> None:
-    jev = read_jsonl(Path(sys.argv[1]))
+    jev = read_rows(Path(sys.argv[1]))
     EVAL = Path(sys.argv[2])
     fixed = json.loads(Path(sys.argv[3]).read_text())["thresholds"] if len(sys.argv) > 3 else None
-    a, b = {}, {}
-    for path in sorted(EVAL.glob("labels-a-*.jsonl")):
-        a.update(read_jsonl(path))
-    for path in sorted(EVAL.glob("labels-b-*.jsonl")):
-        b.update(read_jsonl(path))
+    a, b = read_labels(EVAL, "a"), read_labels(EVAL, "b")
     cases = [c for c in EVAL.joinpath("cases.txt").read_text().split() if c in a and c in b]
     features = [n for n, f in vocabulary().items() if f.annotate]
 
     disputes = []
-    report = {"cases_scored": len(cases), "features": {}}
+    scores: dict[str, object] = {}
     for feature in features:
         gold = {}
         for case in cases:
@@ -51,14 +40,16 @@ def main() -> None:
             if in_a == in_b:
                 gold[case] = in_a
             else:
-                disputes.append({
-                    "case": case,
-                    "feature": feature,
-                    "reader_a": in_a,
-                    "reader_b": in_b,
-                    "evidence": (a[case] if in_a else b[case]).get("evidence", {}).get(feature),
-                    "jev": round(jev[case]["p"].get(feature, 0.0), 3),
-                })
+                disputes.append(
+                    {
+                        "case": case,
+                        "feature": feature,
+                        "reader_a": in_a,
+                        "reader_b": in_b,
+                        "evidence": (a[case] if in_a else b[case]).get("evidence", {}).get(feature),
+                        "jev": round(jev[case]["p"].get(feature, 0.0), 3),
+                    }
+                )
         positives = sum(gold.values())
         sweep = []
         for t in THRESHOLDS:
@@ -68,28 +59,41 @@ def main() -> None:
             precision = tp / (tp + fp) if tp + fp else 1.0
             recall = tp / positives if positives else 1.0
             f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-            sweep.append({"t": t, "tp": tp, "fp": fp, "fn": fn,
-                          "precision": round(precision, 3), "recall": round(recall, 3),
-                          "f1": round(f1, 3)})
+            sweep.append(
+                {
+                    "t": t,
+                    "tp": tp,
+                    "fp": fp,
+                    "fn": fn,
+                    "precision": round(precision, 3),
+                    "recall": round(recall, 3),
+                    "f1": round(f1, 3),
+                }
+            )
         if fixed is not None:
             if feature not in fixed:
                 continue
             best = min(sweep, key=lambda s: abs(s["t"] - fixed[feature]))
         else:
             best = max(sweep, key=lambda s: (s["f1"], s["precision"], -s["t"]))
-        report["features"][feature] = {
+        scores[feature] = {
             "positives": positives,
             "scored": len(gold),
             "best": best,
             "sweep": sweep,
         }
-        print(f"{feature:22} pos={positives:3} n={len(gold):3}  best t={best['t']:.2f} "
-              f"P={best['precision']:.2f} R={best['recall']:.2f} F1={best['f1']:.2f} "
-              f"(tp={best['tp']} fp={best['fp']} fn={best['fn']})")
+        print(
+            f"{feature:22} pos={positives:3} n={len(gold):3}  best t={best['t']:.2f} "
+            f"P={best['precision']:.2f} R={best['recall']:.2f} F1={best['f1']:.2f} "
+            f"(tp={best['tp']} fp={best['fp']} fn={best['fn']})"
+        )
 
     agree = sum(1 for c in cases for f in features if (f in a[c]["needs"]) == (f in b[c]["needs"]))
-    print(f"\nreaders agree on {agree}/{len(cases) * len(features)} case-feature pairs; "
-          f"{len(disputes)} disputes")
+    print(
+        f"\nreaders agree on {agree}/{len(cases) * len(features)} case-feature pairs; "
+        f"{len(disputes)} disputes"
+    )
+    report = {"cases_scored": len(cases), "features": scores}
     (EVAL / "scores.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (EVAL / "disputes.json").write_text(json.dumps(disputes, indent=2) + "\n", encoding="utf-8")
 

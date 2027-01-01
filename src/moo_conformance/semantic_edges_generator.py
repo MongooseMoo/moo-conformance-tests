@@ -11,27 +11,32 @@ import copy
 import itertools
 import json
 from pathlib import Path
+from typing import Any
 
 import yaml
+
+from .moo_types import MooValue
+
+Case = dict[str, object]
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "src/moo_conformance/_tests/language"
 
 
-def literal(value):
+def literal(value: object) -> str:
     if isinstance(value, list):
         return "{" + ", ".join(literal(item) for item in value) + "}"
     return json.dumps(value)
 
 
-def case(name, statement, value):
+def case(name: str, statement: str, value: MooValue) -> Case:
     return {"name": name, "statement": statement, "expect": {"value": value}}
 
 
-def scatter_cases():
+def scatter_cases() -> list[Case]:
     # r=required, d=optional with observing default, o=optional preserving old
     # binding, s=rest. Exercise all three-slot layouts, not renamed copies.
-    cases = []
+    cases: list[Case] = []
     for layout in itertools.product("rdos", repeat=3):
         if layout.count("s") > 1:
             continue
@@ -46,10 +51,10 @@ def scatter_cases():
                 }[kind]
             )
         for length in range(6):
-            rhs = [101 + 11 * i for i in range(length)]
-            values = [-11, -22, -33]
-            trace = []
-            result = "unassigned"
+            rhs: list[MooValue] = [101 + 11 * i for i in range(length)]
+            values: list[MooValue] = [-11, -22, -33]
+            trace: list[MooValue] = []
+            result: MooValue = "unassigned"
             nreq = layout.count("r")
             error = length < nreq or ("s" not in layout and length > 3)
             if not error:
@@ -114,12 +119,14 @@ BOUNDS = (
 )
 
 
-def range_cases():
-    cases = []
-    for kind, source, replacements in (
+def range_cases() -> list[Case]:
+    cases: list[Case] = []
+    # Lists and strings are spliced alike, so one Python expression serves both.
+    sources: tuple[tuple[str, Any, list[Any]], ...] = (
         ("list", [11, 22, 33, 44], [[], [91], [91, 92, 93]]),
         ("string", "aBcD", ["", "X", "xYz"]),
-    ):
+    )
+    for kind, source, replacements in sources:
         for shape, wrap, path in (
             ("root", "SOURCE", ""),
             ("list", "{SOURCE, SOURCE}", "[1]"),
@@ -161,9 +168,9 @@ def range_cases():
                         # the operation happened to return an error.
                         code = (
                             'width = server_version("options/ONLY_32_BITS");\n'
-                            'if (!equal(width, {0}) && !equal(width, #-1))\n'
+                            "if (!equal(width, {0}) && !equal(width, #-1))\n"
                             '  raise(E_INVARG, "Unknown ONLY_32_BITS setting");\nendif\n'
-                            'narrow = equal(width, {0});\n'
+                            "narrow = equal(width, {0});\n"
                             + code
                             + f"return {{status == (narrow ? E_RANGE | E_NONE), "
                             f"equal(root{path}, (narrow ? {literal(source)} | {literal(new)})), "
@@ -214,8 +221,8 @@ TRUTH_VALUES = (
 )
 
 
-def short_circuit_cases():
-    cases = []
+def short_circuit_cases() -> list[Case]:
+    cases: list[Case] = []
     first = '{(trace = {@trace, 1}), "first"}[2]'
     second = '{(trace = {@trace, 2}), {"second"}}[2]'
     poison = "{(trace = {@trace, 3}), 1 / 0}[2]"
@@ -275,12 +282,12 @@ def short_circuit_cases():
                 f"return {{equal(result, {expected}), "
                 f"typeof(result) == typeof({expected}), trace}};"
             )
-            cases.append(case(f"lazy_effects_{name}_{label}", code, [1, 1, trace]))
+            cases.append(case(f"lazy_effects_{name}_{label}", code, [1, 1, [*trace]]))
     return cases
 
 
-def finally_cases():
-    cases = []
+def finally_cases() -> list[Case]:
+    cases: list[Case] = []
     actions = {
         "normal": "0;",
         "break": "break;",
@@ -306,11 +313,11 @@ def finally_cases():
             'except ex (ANY)\nreturn {"error", ex[1], trace};\nendtry\n'
             'return {"done", trace};'
         )
-        trace = []
-        expected = None
+        trace: list[MooValue] = []
+        expected: MooValue = None
         for i in (1, 2):
             trace.append(i)
-            returned = ["body-return", trace.copy()] if pending == "return" else None
+            returned: MooValue = ["body-return", trace.copy()] if pending == "return" else None
             trace.append(10 + i)
             if final == "return":
                 returned = ["final-return", trace.copy()]
@@ -349,7 +356,7 @@ def finally_cases():
     return cases
 
 
-def outputs():
+def outputs() -> dict[str, list[Case]]:
     return {
         "semantic_edges_scatter": scatter_cases(),
         "semantic_edges_range_write": range_cases(),
@@ -362,7 +369,7 @@ class Dumper(yaml.SafeDumper):
     pass
 
 
-def represent_string(dumper, value):
+def represent_string(dumper: yaml.SafeDumper, value: str) -> yaml.ScalarNode:
     return dumper.represent_scalar(
         "tag:yaml.org,2002:str", value, style="|" if "\n" in value else None
     )
@@ -371,7 +378,7 @@ def represent_string(dumper, value):
 Dumper.add_representer(str, represent_string)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()

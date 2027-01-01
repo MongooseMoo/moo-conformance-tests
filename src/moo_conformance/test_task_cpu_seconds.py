@@ -1,6 +1,9 @@
 """Conformance for seconds budgets across I/O waits and suspension."""
 
+from __future__ import annotations
+
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import monotonic, sleep
@@ -8,28 +11,41 @@ from time import monotonic, sleep
 import pytest
 
 from .conditions import config_skip_reason
+from .runner import YamlTestRunner
 from .schema import MooTestSuite, Requirements
-from .test_conformance import _has_builtin
+from .server import ManagedServer
+from .transport import MooTransport
 
 
 @pytest.fixture
-def managed_wizard(runner, managed_server):
+def managed_wizard(runner: YamlTestRunner, managed_server: ManagedServer | None) -> MooTransport:
     if managed_server is None:
         pytest.skip(config_skip_reason("managed_server"))
-    runner.prepare_suite_environment(MooTestSuite(
-        name="task_cpu_seconds", requires=Requirements(builtins=["seconds_left"]),
-    ))
+    runner.prepare_suite_environment(
+        MooTestSuite(
+            name="task_cpu_seconds",
+            requires=Requirements(builtins=["seconds_left"]),
+        )
+    )
     runner.transport.switch_user("wizard")
     return runner.transport
 
 
-def _restore_seconds_option_after_test(request, runner, option):
-    original = runner.transport.execute(f'''
+def _require_builtins(runner: YamlTestRunner, *builtins: str) -> None:
+    for builtin in builtins:
+        if not runner.probes.has_builtin(builtin):
+            pytest.skip(f"Requires builtin: {builtin}")
+
+
+def _restore_seconds_option_after_test(
+    request: pytest.FixtureRequest, runner: YamlTestRunner, option: str
+) -> None:
+    original = runner.transport.execute(f"""
         try return {{toliteral($server_options.{option})}};
         except (E_PROPNF) return {{}}; endtry
-    ''')
+    """)
     assert original.success, original
-    if original.value:
+    if isinstance(original.value, list) and original.value:
         restore = f"$server_options.{option} = {original.value[0]};"
     else:
         restore = f'''
@@ -37,7 +53,7 @@ def _restore_seconds_option_after_test(request, runner, option):
             except (E_PROPNF) endtry
         '''
 
-    def restore_option():
+    def restore_option() -> None:
         runner._ensure_transport_connected()
         result = runner.transport.execute(f"{restore} load_server_options(); return 1;")
         assert result.success, result
@@ -46,14 +62,23 @@ def _restore_seconds_option_after_test(request, runner, option):
 
 
 @pytest.mark.conformance
-def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard, moo_server_dir):
-    if not hasattr(os, "mkfifo"):
+def test_task_seconds_ignore_synchronous_io_wait(
+    request: pytest.FixtureRequest,
+    runner: YamlTestRunner,
+    managed_wizard: MooTransport,
+    moo_server_dir: str,
+) -> None:
+    if sys.platform == "win32":
         pytest.skip("Requires POSIX named pipes")
-    for builtin in (
-        "file_open", "file_close", "ftime", "load_server_options", "seconds_left", "toliteral",
-    ):
-        if not _has_builtin(runner, builtin):
-            pytest.skip(f"Requires builtin: {builtin}")
+    _require_builtins(
+        runner,
+        "file_open",
+        "file_close",
+        "ftime",
+        "load_server_options",
+        "seconds_left",
+        "toliteral",
+    )
 
     transport = managed_wizard
     previous_timeout = transport.command_timeout
@@ -71,14 +96,14 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
     assert created.success, created
     driver = created.value
 
-    def recycle_driver():
+    def recycle_driver() -> None:
         runner._ensure_transport_connected()
         result = transport.execute(f"recycle({driver}); return 1;")
         assert result.success, result
 
     request.addfinalizer(recycle_driver)
     _restore_seconds_option_after_test(request, runner, "fg_seconds")
-    setup = transport.execute(rf'''
+    setup = transport.execute(rf"""
         try
           $server_options.fg_seconds = 2;
         except (E_PROPNF)
@@ -94,10 +119,10 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
             "file_close(handle);",
             "return {{task_id() == id, ftime() - start > 2.0, seconds_left() > 0}};"
         }});
-    ''')
+    """)
     assert setup.success and setup.value == [], setup
 
-    def release_fifo():
+    def release_fifo() -> tuple[bool, int]:
         deadline = monotonic() + 5.0
         while not ready.exists() and monotonic() < deadline:
             sleep(0.01)
@@ -120,13 +145,15 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
 
 
 @pytest.mark.conformance
-def test_task_seconds_reset_on_resume(request, runner, managed_wizard):
-    for builtin in ("task_id", "seconds_left", "suspend", "load_server_options", "toliteral"):
-        if not _has_builtin(runner, builtin):
-            pytest.skip(f"Requires builtin: {builtin}")
+def test_task_seconds_reset_on_resume(
+    request: pytest.FixtureRequest, runner: YamlTestRunner, managed_wizard: MooTransport
+) -> None:
+    _require_builtins(
+        runner, "task_id", "seconds_left", "suspend", "load_server_options", "toliteral"
+    )
 
     _restore_seconds_option_after_test(request, runner, "bg_seconds")
-    result = managed_wizard.execute('''
+    result = managed_wizard.execute("""
         id = task_id();
         before = seconds_left();
         budget = before + 5;
@@ -139,6 +166,6 @@ def test_task_seconds_reset_on_resume(request, runner, managed_wizard):
         suspend(0);
         after = seconds_left();
         return {task_id() == id, after > before, after <= budget};
-    ''')
+    """)
     assert result.success, result
     assert result.value == [1, 1, 1], result

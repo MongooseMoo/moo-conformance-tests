@@ -1,0 +1,48 @@
+# Source: ToastStunt src/db_properties.cc dbpriv_fix_properties_after_chparent.
+# The new slots copy the owner and permissions the parent's property has at that
+# moment, also when the same task has just set them. From barn commits for
+# MongooseMoo/barn#2597, #2606 and #2615.
+name: chparents_after_property_changes
+description: Inherited slots after one task changes a property and then the parents.
+requires:
+  builtins: [create, recycle, add_property, set_property_info, property_info, chparents, clear_property, is_clear_property, suspend]
+  features: [multiple_inheritance]
+
+tests:
+  - name: chparents_after_{case}
+    permission: wizard
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: new_owner_and_permissions
+          program: 'set_property_info(a, "q", {b, "r"}); chparents(x, {a}); i = property_info(x, "q"); return {i[1] == b, i[2]};'
+          result: [1, "r"]
+        - case: new_owner_with_c_permission
+          program: 'x.owner = x; set_property_info(a, "q", {b, "rc"}); chparents(x, {a}); i = property_info(x, "q"); return {i[1] == x, i[2]};'
+          result: [1, "rc"]
+        - case: permissions_changed_after_the_parents
+          program: 'chparents(x, {a}); set_property_info(a, "q", {b, "r"}); i = property_info(x, "q"); return {i[1] == player, i[2]};'
+          result: [1, "rw"]
+        - case: own_value_cleared
+          program: 'chparents(x, {a}); x.q = 5; suspend(0); x.q = 6; chparents(x, {b, a}); before = x.q; clear_property(x, "q"); a.q = 2; suspend(0); return {before, x.q, is_clear_property(x, "q")};'
+          result: [6, 2, 1]
+        - case: own_value_written_again
+          program: 'chparents(x, {a}); x.q = 5; chparents(x, {a, b}); x.q = 1; chparents(x, {a}); x.q = 5; seen = x.q; suspend(0); return {seen, x.q, a.q};'
+          result: [5, 5, 1]
+        - case: value_lost_with_the_parent
+          program: 'chparents(x, {a}); x.q = 5; chparents(x, {b}); gone = `x.q ! ANY''; chparents(x, {a}); suspend(0); return {gone, x.q, is_clear_property(x, "q")};'
+          result: [E_PROPNF, 1, 1]
+    statement: |
+      a = create($nothing);
+      b = create($nothing);
+      x = create($nothing);
+      try
+        add_property(a, "q", 1, {player, "rw"});
+        {program}
+      finally
+        for o in ({x, b, a})
+          recycle(o);
+        endfor
+      endtry
+    expect:
+      value: "{result}"

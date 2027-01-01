@@ -1,0 +1,132 @@
+# A builtin called again and again from one place answers for the arguments and
+# the world as they are at each call. From MongooseMoo/barn#2617, #2622, #2627,
+# #2660 and #2662, which remember answers between calls.
+name: repeated_calls_see_changes
+description: Repeated builtin calls follow changed arguments, objects and options.
+requires:
+  builtins: [create, recycle]
+
+tests:
+  - name: repeated_call_{case}
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: equal_integer_then_float
+          program: 'n = 0; m = 0; for i in [1..200] n = n + equal(1, i % 2 ? 1 | 2); m = m + equal(i % 2 ? "a" | "A", "a"); endfor return {n, m};'
+          result: [100, 100]
+        - case: letter_case
+          program: 'r = {}; for i in [1..100] v = reverse(i % 2 ? "Apples" | "apples"); endfor for s in ({"Apples", "apples", "Apples"}) r = {@r, equal(reverse(s), "selppA"), equal(reverse(s), "selppa")}; endfor return r;'
+          result: [1, 0, 0, 1, 1, 0]
+          requires: {builtins: [reverse]}
+        - case: sign_of_zero
+          program: 'for i in [1..100] v = sin(0.0); endfor r = {}; w = 0.0; for z in ({w, -w, w}) r = {@r, atan(sin(z), -1.0) > 0.0}; endfor return r;'
+          result: [1, 0, 1]
+        - case: argument_count
+          program: 'l = {1, 2}; r = {}; for i in [1..100] a = listappend(l, 0); b = listappend(l, 0, 1); endfor return {a, b, listinsert(l, 0), listinsert(l, 0, 2)};'
+          result: [[1, 2, 0], [1, 0, 2], [0, 1, 2], [1, 0, 2]]
+        - case: list_changed_in_place
+          program: 'l = {0, 5}; s = 0; for i in [1..1000] l[1] = i; s = s + reverse(l)[2]; endfor return s;'
+          result: 500500
+          requires: {builtins: [reverse]}
+        - case: inputs_that_stop_repeating
+          program: 's = 0; for i in [1..1200] s = s + length(tostr(i <= 600 ? i % 3 | i)) + abs(i <= 600 ? -1 | -i); endfor return s;'
+          result: 543501
+    statement: "{program}"
+    expect:
+      value: "{result}"
+
+  - name: repeated_call_on_objects_{case}
+    permission: wizard
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: valid_after_recycle
+          program: 'x = create($nothing); n = 0; for i in [1..200] if (i == 100) recycle(x); endif n = n + valid(x); endfor return n;'
+          result: 99
+        - case: isa_while_the_parent_alternates
+          program: 'n = 0; for i in [1..200] chparent(c, i % 2 ? a | b); n = n + isa(c, a) + 1000 * isa(c, b); endfor return n;'
+          result: 100100
+          requires: {builtins: [chparent, isa]}
+        - case: parent_and_children_while_the_parent_alternates
+          program: 'n = 0; for i in [1..200] chparent(c, i % 2 ? a | b); n = n + (parent(c) == a) + 1000 * length(children(b)) + 1000000 * length(children(a)); endfor return n;'
+          result: 100100100
+          requires: {builtins: [chparent, parent, children]}
+        - case: ancestors_while_the_parent_alternates
+          program: 'chparent(c, a); chparent(b, a); n = 0; for i in [1..200] chparent(c, i % 2 ? a | b); n = n + length(ancestors(c)); endfor return n;'
+          result: 300
+          requires: {builtins: [chparent, ancestors]}
+        - case: respond_to_while_the_verb_comes_and_goes
+          program: 'n = 0; for i in [1..100] add_verb(a, {player, "rxd", "v"}, {"this", "none", "this"}); chparent(c, a); n = n + !!respond_to(c, "v"); delete_verb(a, "v"); n = n + 1000 * !!respond_to(c, "v"); endfor return n;'
+          result: 100
+          requires: {builtins: [chparent, add_verb, delete_verb, respond_to]}
+        - case: property_info_while_it_changes
+          program: 'add_property(a, "p", 0, {player, "r"}); r = {}; for i in [1..100] set_property_info(a, "p", {player, i % 2 ? "r" | "rw"}); info = property_info(a, "p")[2]; if (i > 97) r = {@r, info}; endif endfor return r;'
+          result: ["rw", "r", "rw"]
+          requires: {builtins: [add_property, set_property_info, property_info]}
+        - case: is_clear_property_while_it_changes
+          program: 'chparent(c, a); add_property(a, "p", 0, {player, "rw"}); n = 0; for i in [1..100] n = n + is_clear_property(c, "p"); c.p = i; n = n + 1000 * is_clear_property(c, "p"); clear_property(c, "p"); endfor return n;'
+          result: 100
+          requires: {builtins: [chparent, add_property, clear_property, is_clear_property]}
+        - case: same_name_on_another_object
+          program: 'add_property(a, "p", "a", {player, "r"}); add_property(b, "p", "bb", {player, "r"}); n = 0; for i in [1..200] o = i % 2 ? a | b; n = n + length(o.p); endfor return n;'
+          result: 300
+          requires: {builtins: [add_property]}
+    statement: |
+      a = create($nothing);
+      b = create($nothing);
+      c = create($nothing);
+      try
+        {program}
+      finally
+        for o in ({c, b, a})
+          recycle(o);
+        endfor
+      endtry
+    expect:
+      value: "{result}"
+
+  - name: repeated_call_after_a_lower_size_limit
+    description: The same listappend() that succeeded 50 times raises E_QUOTA once the limit is lowered, and succeeds once it is raised again.
+    permission: wizard
+    requires:
+      builtins: [listappend, load_server_options, add_property, delete_property]
+    statement: |
+      saved = {};
+      for name in ({"max_concat_catchable", "max_list_value_bytes"})
+        saved = {@saved, {name, @`{1, $server_options.(name)} ! E_PROPNF => {0, 0}'}};
+        if (!saved[$][2])
+          add_property($server_options, name, 0, {player, "r"});
+        endif
+      endfor
+      try
+        $server_options.max_concat_catchable = 1;
+        $server_options.max_list_value_bytes = 1000000;
+        load_server_options();
+        l = {};
+        for i in [1..1000]
+          l = {@l, i};
+        endfor
+        seen = {};
+        for i in [1..150]
+          if (i % 50 == 1)
+            $server_options.max_list_value_bytes = i == 51 ? 2000 | 1000000;
+            load_server_options();
+          endif
+          got = `length(listappend(l, 0)) ! E_QUOTA => "quota"';
+          if (i % 50 == 0)
+            seen = {@seen, got};
+          endif
+        endfor
+        return seen;
+      finally
+        for entry in (saved)
+          if (entry[2])
+            $server_options.(entry[1]) = entry[3];
+          else
+            delete_property($server_options, entry[1]);
+          endif
+        endfor
+        load_server_options();
+      endtry
+    expect:
+      value: [1001, "quota", 1001]

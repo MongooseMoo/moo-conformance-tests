@@ -5,7 +5,7 @@
 name: exec_processes
 description: What exec() returns for programs that end, start or fail in unusual ways, and what it gives them.
 requires:
-  builtins: [exec, file_chmod, file_close, file_mkdir, file_open, file_remove, file_rmdir, file_writeline, suspend]
+  builtins: [exec, file_chmod, file_close, file_mkdir, file_open, file_remove, file_rmdir, file_writeline, kill_task, suspend]
   features: [exec_support, fork]
 tests:
   - name: "exec_{case}"
@@ -47,28 +47,31 @@ tests:
     expect:
       value: [E_INVARG, "Does not exist", 0]
   - name: exec_refuses_more_than_256_programs
-    permission: wizard
-    statement: |
-      add_property(#0, "exec_refused", 0, {player, "rw"});
-      add_property(#0, "exec_done", 0, {player, "rw"});
-      for i in [1..260]
-        fork (0)
-          try
-            exec({"sleep", "5"});
-          except (E_QUOTA)
-            #0.exec_refused = #0.exec_refused + 1;
-          endtry
-          #0.exec_done = #0.exec_done + 1;
-        endfork
-      endfor
-      "The next test needs the places of these programs, so let all of them end.";
-      while (#0.exec_done < 260)
-        suspend(0.1);
-      endwhile
-      refused = #0.exec_refused;
-      delete_property(#0, "exec_refused");
-      delete_property(#0, "exec_done");
-      return refused;
     requires: {builtins: [add_property, delete_property]}
-    expect:
-      value: 4
+    steps:
+      - run: |
+          add_property(#0, "exec_refused", 0, {player, "rw"});
+          tasks = {};
+          for i in [1..260]
+            fork id (0)
+              try
+                exec({"sleep", "10"});
+              except (E_QUOTA)
+                #0.exec_refused = #0.exec_refused + 1;
+              endtry
+            endfork
+            tasks = {@tasks, id};
+          endfor
+          for i in [1..10]
+            suspend(0);
+          endfor
+          for id in (tasks)
+            `kill_task(id) ! E_INVARG';
+          endfor
+          refused = #0.exec_refused;
+          delete_property(#0, "exec_refused");
+          return refused;
+        as: wizard
+        expect: {value: 4}
+      # ToastStunt leaves the killed tasks' programs running, which would fill the next test's places.
+      - restart_server: {reset_db: true}

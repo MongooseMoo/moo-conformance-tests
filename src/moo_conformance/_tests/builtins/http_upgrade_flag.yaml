@@ -1,0 +1,20 @@
+name: http_upgrade_flag
+description: The parser marks an HTTP upgrade before bytes of the new protocol.
+requires:
+  builtins: [read_http, force_input, set_connection_option]
+  features: [maps, fork]
+tests:
+  - name: http_upgrade_flag
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "GET / HTTP/1.1~0D~0AUpgrade: websocket~0D~0AConnection: Upgrade~0D~0A~0D~0Aextra");
+      endfork
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return {result["method"], result["uri"], result["upgrade"]};
+    expect:
+      value: ["GET", "/", 1]

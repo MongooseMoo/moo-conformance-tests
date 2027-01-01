@@ -22,7 +22,7 @@ setup:
     add_verb(#0.wrd_class, {player, "xd", ":recycle"}, {"this", "none", "this"});
     set_verb_code(#0.wrd_class, ":recycle", {"this.class.hits = this.class.hits + 1;"});
     add_verb(#0.wrd_class, {player, "xd", "settled"}, {"this", "none", "this"});
-    set_verb_code(#0.wrd_class, "settled", {"for i in [1..40]", "if (this.hits >= args[1])", "break;", "endif", "suspend(0.05);", "endfor", "suspend(0.1);", "hits = this.hits;", "this.hits = 0;", "return hits;"});
+    set_verb_code(#0.wrd_class, "settled", {"for i in [1..40]", "if (this.hits >= args[1])", "break;", "endif", "suspend(0.05);", "endfor", "suspend(0);", "suspend(0);", "hits = this.hits;", "this.hits = 0;", "return hits;"});
 
 teardown:
   permission: wizard
@@ -217,7 +217,8 @@ tests:
       c = #0.wrd_class;
       r = {};
       for w in ({c:new(), 1})
-        suspend(0.1);
+        suspend(0);
+        suspend(0);
         r = {@r, c.hits};
       endfor
       r = {@r, c:settled(1)};

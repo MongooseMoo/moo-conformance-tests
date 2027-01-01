@@ -7,7 +7,7 @@ description: >
   evaluated before the protected body runs and are held by the suspended
   frame, so the checkpointed task must carry them across the restart.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, add_property, delete_property, add_verb, set_verb_code, recycle, suspend, create, length, properties, valid]
+  builtins: [dump_database, queued_tasks, kill_task, resume, add_property, delete_property, add_verb, set_verb_code, recycle, suspend, create, length, properties, valid]
   config: [managed_server]
 tests:
   - name: suspended_try_computed_codes_resume_after_checkpoint_restart
@@ -29,7 +29,7 @@ tests:
           name: "nap_div"
           args: ["this", "none", "this"]
           code: |
-            suspend(6);
+            suspend();
             return 1 / 0;
         expect:
           value: []
@@ -42,7 +42,7 @@ tests:
             codes = {E_DIV};
             fork t (0)
               try
-                suspend(6);
+                suspend();
                 x = 1 / 0;
                 #0.suspended_codes_log = {@#0.suspended_codes_log, "uncaught-splice"};
               except e (E_PERM, @codes)
@@ -52,7 +52,7 @@ tests:
             tasks = {@tasks, t};
             fork t (0)
               try
-                suspend(6);
+                suspend();
                 x = {}[1];
               except e (E_QUOTA, 0.0, E_RANGE, E_QUOTA)
                 #0.suspended_codes_log = {@#0.suspended_codes_log, {"mixed", e[1]}};
@@ -70,10 +70,11 @@ tests:
       - run: |
           tasks = {obj}:start();
           add_property(#0, "suspended_codes_tasks", tasks, {player, "rw"});
+          suspend(0);
+          suspend(0);
           return length(tasks);
         expect:
           value: 3
-      - wait: 500
       - run: "return dump_database();"
         expect:
           value: 0
@@ -91,6 +92,13 @@ tests:
           return {found, #0.suspended_codes_log};
         expect:
           value: [3, []]
+      - run: |
+          for t in (#0.suspended_codes_tasks)
+            resume(t);
+          endfor
+          return 0;
+        expect:
+          value: 0
       - run: |
           log = #0.suspended_codes_log;
           return {length(log), {"splice", E_DIV} in log > 0, {"mixed", E_RANGE} in log > 0, {"catch", "handled"} in log > 0};

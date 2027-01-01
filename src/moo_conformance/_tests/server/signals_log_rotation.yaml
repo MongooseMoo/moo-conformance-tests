@@ -59,7 +59,7 @@ tests:
       rows:
         - [handled, "return 1;"]
         - [aborted, "raise(E_PERM);", {requires: {builtins: [raise]}}]
-        - [suspended, "suspend(10); return 0;"]
+        - [suspended, "suspend(); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -76,7 +76,7 @@ tests:
           path: "signal-{label}-handled.log"
           contains: "SIGNAL-ROTATE-{label}-HANDLED"
           timeout_ms: 5000
-      - run: 'suspend(0.1); server_log("SIGNAL-ROTATE-{label}-STILL-OLD"); return 1;'
+      - run: 'suspend(0); suspend(0); server_log("SIGNAL-ROTATE-{label}-STILL-OLD"); return 1;'
         as: wizard
         expect: {value: 1}
       - assert_file: {path: server.log, exists: false}

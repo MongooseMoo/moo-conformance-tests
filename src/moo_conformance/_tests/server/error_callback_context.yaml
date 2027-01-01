@@ -23,11 +23,11 @@ tests:
           return 1;
         as: wizard
         expect: {value: 1}
+      - run: "return #0.cb_task != 0;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
-          for attempt in [1..100]
-            if (#0.cb_task) break; endif
-            suspend(0.01);
-          endfor
           kill_task(#0.cb_task);
           suspend(0);
           return #0.cb_events;
@@ -74,11 +74,11 @@ tests:
         as: wizard
         expect: {value: 1}
       - command: cb_error
+      - run: "return length(#0.cb_events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
-          for attempt in [1..100]
-            if (length(#0.cb_events)) break; endif
-            suspend(0.01);
-          endfor
           e = #0.cb_events[1];
           p = e[5];
           frame = p[4][1];
@@ -148,7 +148,10 @@ tests:
         as: wizard
         expect: {value: 1}
       - command: cb_timeout
-      - wait: 2500
+      - run: "return length(#0.cb_events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           e = #0.cb_events[1];
           p = e[5]; frame = p[2][1];

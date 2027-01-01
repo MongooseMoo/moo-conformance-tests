@@ -141,7 +141,8 @@ tests:
         rec.frame == {"recycle", owner, parent, player} && seen[15]
       };
       target = 0; seen = {}; rec.seen = {};
-      suspend(0.05);
+      suspend(0);
+      suspend(0);
       return {@answer, rec.calls};
     expect: {value: [1, 1, 1, 1, 1, 1]}
     teardown:

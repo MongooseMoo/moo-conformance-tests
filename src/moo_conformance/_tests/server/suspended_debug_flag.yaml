@@ -87,10 +87,11 @@ tests:
     cleanup: *suspended_debug_cleanup_object
 
   - name: suspended_debug_verb_raises_after_checkpoint_restart
+    requires: {builtins: [resume]}
     permission: wizard
     steps:
       - *suspended_debug_make_debug_verb
-      - run: "return {suspended_obj}:start(8);"
+      - run: "return {suspended_obj}:start(3600);"
         capture: suspended_task
       - &suspended_debug_task_is_suspended
         run: |
@@ -116,6 +117,9 @@ tests:
           return {{suspended_obj}.result, {suspended_task} in ids > 0, verb_info({suspended_obj}, "start")[2]};
         expect:
           value: [[], 1, "xd"]
+      - run: "return resume({suspended_task});"
+        expect:
+          value: 0
       - run: "return {suspended_obj}.result;"
         expect:
           value: ["raised", "E_TYPE"]
@@ -127,10 +131,11 @@ tests:
           return 0;
 
   - name: suspended_non_debug_verb_raises_after_checkpoint_restart
+    requires: {builtins: [resume]}
     permission: wizard
     steps:
       - *suspended_debug_make_non_debug_verb
-      - run: "return {suspended_obj}:start(8);"
+      - run: "return {suspended_obj}:start(3600);"
         capture: suspended_task
       - *suspended_debug_task_is_suspended
       - *suspended_debug_dump
@@ -144,6 +149,9 @@ tests:
           return {{suspended_obj}.result, {suspended_task} in ids > 0, verb_info({suspended_obj}, "start")[2]};
         expect:
           value: [[], 1, "x"]
+      - run: "return resume({suspended_task});"
+        expect:
+          value: 0
       - run: "return {suspended_obj}.result;"
         expect:
           value: ["raised", "E_TYPE"]
@@ -249,10 +257,11 @@ tests:
     cleanup: *suspended_debug_cleanup_object
 
   - name: suspended_non_debug_frame_under_debug_frame_both_raise_after_checkpoint_restart
+    requires: {builtins: [resume]}
     permission: wizard
     steps:
       - *suspended_debug_make_debug_outer_non_debug_inner
-      - run: "return {suspended_obj}:outer(8);"
+      - run: "return {suspended_obj}:outer(3600);"
         capture: suspended_task
       - *suspended_debug_task_is_suspended
       - *suspended_debug_dump
@@ -266,6 +275,9 @@ tests:
           return {{suspended_obj}.inner_result, {suspended_obj}.outer_result, {suspended_task} in ids > 0, verb_info({suspended_obj}, "outer")[2], verb_info({suspended_obj}, "inner")[2]};
         expect:
           value: [[], [], 1, "xd", "x"]
+      - run: "return resume({suspended_task});"
+        expect:
+          value: 0
       - run: "return {{suspended_obj}.inner_result, {suspended_obj}.outer_result};"
         expect:
           value: [["raised", "E_TYPE"], ["raised", "E_TYPE"]]
@@ -273,10 +285,11 @@ tests:
     cleanup: *suspended_debug_cleanup_task_and_object
 
   - name: suspended_debug_frame_under_non_debug_frame_both_raise_after_checkpoint_restart
+    requires: {builtins: [resume]}
     permission: wizard
     steps:
       - *suspended_debug_make_non_debug_outer_debug_inner
-      - run: "return {suspended_obj}:outer(8);"
+      - run: "return {suspended_obj}:outer(3600);"
         capture: suspended_task
       - *suspended_debug_task_is_suspended
       - *suspended_debug_dump
@@ -290,6 +303,9 @@ tests:
           return {{suspended_obj}.inner_result, {suspended_obj}.outer_result, {suspended_task} in ids > 0, verb_info({suspended_obj}, "outer")[2], verb_info({suspended_obj}, "inner")[2]};
         expect:
           value: [[], [], 1, "x", "xd"]
+      - run: "return resume({suspended_task});"
+        expect:
+          value: 0
       - run: "return {{suspended_obj}.inner_result, {suspended_obj}.outer_result};"
         expect:
           value: [["raised", "E_TYPE"], ["raised", "E_TYPE"]]

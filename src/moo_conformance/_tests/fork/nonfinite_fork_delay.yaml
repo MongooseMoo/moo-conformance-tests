@@ -57,7 +57,12 @@ tests:
         o.nan = 1;
       endfork
       before = {o.positive, o.nan};
-      suspend(0.05);
+      for turn in [1..100]
+        if (o.positive && o.nan)
+          break;
+        endif
+        suspend(0);
+      endfor
       after = {o.positive, o.nan};
       try kill_task(positive); except (E_INVARG) endtry
       try kill_task(nan); except (E_INVARG) endtry

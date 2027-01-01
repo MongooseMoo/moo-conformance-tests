@@ -1,0 +1,82 @@
+# Source: ToastStunt src/execute.cc OP_GET_PROP, OP_PUSH_GET_PROP and OP_PUT_PROP.
+# Each pass reads and writes the property its operands name at that moment, and
+# checks permissions again. From MongooseMoo/barn#2688, #2691 and #2692.
+name: property_assignments_in_loops
+description: Property reads and writes repeated in a loop.
+requires:
+  builtins: [create, recycle, add_property, delete_property, clear_property, set_property_info, is_clear_property]
+
+tests:
+  - name: property_loop_{case}
+    permission: wizard
+    table:
+      columns: [case, program, result]
+      rows:
+        - case: name_that_alternates
+          program: 's = 0; for i in [1..1500] n = i % 2 ? "p" | "q"; o.(n) = i; s = s + o.(n); endfor return {s, o.p, o.q};'
+          result: [1125750, 1499, 1500]
+        - case: value_built_from_the_last
+          program: 'o.p = 0; n = "p"; for i in [1..1500] o.(n) = i + o.(n); endfor return o.p;'
+          result: 1125750
+        - case: object_that_alternates
+          program: 'for i in [1..1500] (i % 2 ? o | c).p = i; endfor return {o.p, c.p};'
+          result: [1499, 1500]
+        - case: list_element_out_of_range
+          program: 'o.p = {1, 2}; s = 0; for i in [1..600] j = i % 3; o.p[1] = i; s = s + `o.p[j] ! E_RANGE => 0''; endfor return {s, o.p};'
+          result: [60300, [600, 2]]
+        - case: nested_element_and_alias
+          program: 'o.p = {{0, 0}, {0, 0}}; s = 0; for i in [1..1000] j = 1 + i % 2; before = o.p; v = o.p[j][j] = i; s = s + before[j][j] + o.p[j][j] + v; endfor return {s, o.p, before};'
+          result: [1499501, [[1000, 0], [0, 999]], [[998, 0], [0, 999]]]
+        - case: original_value_put_back
+          program: 'o.p = 5; seen = {}; for i in [1..4] o.p = i; seen = {@seen, o.p}; o.p = 5; seen = {@seen, o.p}; endfor return seen;'
+          result: [1, 5, 2, 5, 3, 5, 4, 5]
+        - case: cleared_between_writes
+          program: 'seen = {}; o.p = 9; for i in [1..3] c.p = i; seen = {@seen, c.p}; clear_property(c, "p"); seen = {@seen, c.p, is_clear_property(c, "p")}; endfor return seen;'
+          result: [1, 9, 1, 2, 9, 1, 3, 9, 1]
+        - case: inherited_value_that_changes
+          program: 'clear_property(c, "p"); s = 0; for i in [1..1000] o.p = i; s = s + c.p; endfor return s;'
+          result: 500500
+        - case: property_deleted_during_the_loop
+          program: 'try for i in [1..100] o.q = i; if (i == 60) delete_property(o, "q"); endif endfor except e (ANY) return {i, e[1]}; endtry return 0;'
+          result: [61, E_PROPNF]
+        - case: property_added_again_during_the_loop
+          program: 'seen = {}; for i in [1..3] o.q = i; seen = {@seen, o.q}; delete_property(o, "q"); add_property(o, "q", -i, {player, "rw"}); seen = {@seen, o.q}; endfor return seen;'
+          result: [1, -1, 2, -2, 3, -3]
+        - case: object_recycled_during_the_loop
+          program: 'x = create($nothing); add_property(x, "p", 0, {player, "rw"}); try for i in [1..100] x.p = i; if (i == 60) recycle(x); endif endfor except e (ANY) return {i, e[1]}; endtry return 0;'
+          result: [61, E_INVIND]
+    statement: |
+      o = create($nothing);
+      c = create(o);
+      try
+        add_property(o, "p", 0, {player, "rw"});
+        add_property(o, "q", 0, {player, "rw"});
+        {program}
+      finally
+        recycle(c);
+        recycle(o);
+      endtry
+    expect:
+      value: "{result}"
+
+  - name: property_loop_permission_withdrawn
+    description: A programmer's loop stops at the first write after the property becomes read-only.
+    permission: wizard
+    requires:
+      builtins: [add_verb, set_verb_code, set_task_perms]
+    statement: |
+      o = create($nothing);
+      who = create($nothing);
+      try
+        add_property(o, "p", 0, {player, "rw"});
+        add_verb(o, {player, "rxd", "close"}, {"this", "none", "this"});
+        set_verb_code(o, "close", {"set_property_info(this, \"p\", {this.owner, \"r\"});"});
+        add_verb(o, {player, "rxd", "work"}, {"this", "none", "this"});
+        set_verb_code(o, "work", {"set_task_perms(args[1]);", "try", "for i in [1..100]", "this.p = i;", "if (i == 60)", "this:close();", "endif", "endfor", "except e (ANY)", "return {i, e[1], this.p};", "endtry", "return 0;"});
+        return o:work(who);
+      finally
+        recycle(who);
+        recycle(o);
+      endtry
+    expect:
+      value: [61, E_PERM, 60]

@@ -1,0 +1,94 @@
+# Source: ToastStunt src/tasks.cc run_ready_tasks. One task runs at a time until
+# it suspends or ends, so an update made without suspending is never lost.
+# From MongooseMoo/barn#2634, #2635, #2641 and #2645.
+name: property_updates_from_many_tasks
+description: Totals, maps and queues in one property that many tasks change.
+requires:
+  builtins: [create, recycle, add_property, suspend]
+  features: [fork]
+
+tests:
+  - name: tasks_update_{case}
+    permission: wizard
+    timeout_ms: 60000
+    table:
+      columns: [case, start, tasks, body, answer, result]
+      rows:
+        - case: float_total
+          start: "0.0"
+          tasks: "20"
+          body: 'for i in [1..25] n = 0.5; o.p = o.p + n; suspend(0); endfor'
+          answer: "o.p"
+          result: 250.0
+        - case: float_total_with_subtraction
+          start: "100.0"
+          tasks: "20"
+          body: 'for i in [1..25] n = 0.25; o.p = o.p + n; suspend(0); o.p = o.p - n; endfor'
+          answer: "o.p"
+          result: 100.0
+        - case: float_additions_in_task_order
+          start: "2.0"
+          tasks: "2"
+          body: 'n = {0.7, 0.1}[t]; o.p = o.p + n;'
+          answer: "{o.p == (2.0 + 0.7) + 0.1, o.p == 2.0 + (0.7 + 0.1)}"
+          result: [1, 0]
+        - case: float_total_that_would_overflow
+          start: "1.0e308"
+          tasks: "2"
+          body: 'n = 1.5e308; o.seen = {@o.seen, `o.p = o.p + n ! ANY''};'
+          answer: "{o.seen, o.p == 1.0e308}"
+          result: [[E_FLOAT, E_FLOAT], 1]
+        - case: integer_total
+          start: "0"
+          tasks: "20"
+          body: 'for i in [1..25] o.p = o.p + t; suspend(0); endfor'
+          answer: "o.p"
+          result: 5250
+        - case: map_entry_added_and_removed
+          start: '["keep" -> 1]'
+          tasks: "12"
+          body: 'for i in [1..10] o.p[t] = i; suspend(0); if (o.p[t] != i) o.seen = {@o.seen, {t, i}}; endif o.p = mapdelete(o.p, t); o.p["n"] = `o.p["n"] ! E_RANGE => 0'' + 1; endfor'
+          answer: '{o.seen, length(o.p), o.p["keep"], o.p["n"]}'
+          result: [[], 2, 1, 120]
+          requires: {features: [maps], builtins: [mapdelete]}
+        - case: queue_taken_from_the_front
+          start: "{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}"
+          tasks: "6"
+          body: 'while (o.p) n = o.p[1]; o.p = listdelete(o.p, 1); o.seen = {@o.seen, n}; suspend(0); endwhile'
+          answer: "{o.p, o.seen}"
+          result: [[], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]]
+        - case: map_queue_taken_by_key
+          start: '[1 -> "a", 2 -> "b", 3 -> "c", 4 -> "d", 5 -> "e", 6 -> "f", 7 -> "g", 8 -> "h"]'
+          tasks: "3"
+          body: 'while (o.p) k = mapkeys(o.p)[1]; n = o.p[k]; o.p = mapdelete(o.p, k); o.seen = {@o.seen, n, maphaskey(o.p, k), maphaskey(o.p, 8)}; suspend(0); endwhile'
+          answer: "{length(o.p), o.seen}"
+          result: [0, ["a", 0, 1, "b", 0, 1, "c", 0, 1, "d", 0, 1, "e", 0, 1, "f", 0, 1, "g", 0, 1, "h", 0, 0]]
+          requires: {features: [maps], builtins: [mapdelete, mapkeys, maphaskey]}
+    statement: |
+      o = create($nothing);
+      add_property(o, "p", {start}, {player, "rw"});
+      add_property(o, "seen", {}, {player, "rw"});
+      add_property(o, "left", {tasks}, {player, "rw"});
+      try
+        for t in [1..{tasks}]
+          fork (0)
+            try
+              {body}
+            except e (ANY)
+              o.seen = {@o.seen, e[1..2]};
+            endtry
+            o.left = o.left - 1;
+          endfork
+        endfor
+        for wait in [1..400]
+          if (!o.left)
+            break;
+          endif
+          suspend(0.05);
+        endfor
+        return o.left ? "not finished" | {answer};
+      finally
+        recycle(o);
+      endtry
+    expect:
+      value: "{result}"

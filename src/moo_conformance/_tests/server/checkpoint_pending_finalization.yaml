@@ -1,0 +1,112 @@
+# Source: ToastStunt src/server.cc main_loop writes a requested checkpoint before
+# recycle_anonymous_objects() and recycle_waifs(), and every checkpoint holds the
+# values still waiting (write_values_pending_finalization). A server started from
+# that checkpoint therefore runs their :recycle verbs.
+# From MongooseMoo/barn#2658.
+name: checkpoint_pending_finalization
+description: A checkpoint of a running server keeps the values waiting for :recycle.
+requires:
+  builtins: [dump_database, create, recycle, add_property, delete_property, add_verb, set_verb_code, new_waif]
+  config: [managed_server]
+  features: [waifs, anonymous]
+
+tests:
+  - name: pending_value_recycled_after_restart_{case}
+    permission: wizard
+    timeout_ms: 60000
+    table:
+      columns: [case, program, live, restarted]
+      rows:
+        - case: waif
+          program: 'w = c:make("waif"); dump_database(); w = 0;'
+          live: ["waif"]
+          restarted: ["waif"]
+        - case: anonymous_object
+          program: 'w = create(c, 1); w.tag = "anonymous"; dump_database(); w = 0;'
+          live: ["anonymous"]
+          restarted: ["anonymous"]
+        - case: waif_inside_a_waif
+          program: 'w = c:make("outer"); w.held = c:make("inner"); dump_database(); w = 0;'
+          live: ["outer", "inner"]
+          restarted: ["outer", "inner"]
+        - case: waif_still_held_by_a_property
+          program: '#0.cpf_held = c:make("held"); w = c:make("dropped"); dump_database(); w = 0;'
+          live: ["dropped"]
+          restarted: ["dropped"]
+    steps:
+      - run: |
+          add_property(#0, "cpf_log", {}, {player, "rw"});
+          add_property(#0, "cpf_held", 0, {player, "rw"});
+          c = create($nothing);
+          add_property(#0, "cpf_class", c, {player, "rw"});
+          add_property(c, "tag", "", {player, "rw"});
+          add_property(c, ":tag", "", {player, "rw"});
+          add_property(c, ":held", 0, {player, "rw"});
+          add_verb(c, {player, "rxd", "make"}, {"this", "none", "this"});
+          set_verb_code(c, "make", {"w = new_waif();", "w.tag = args[1];", "return w;"});
+          add_verb(c, {player, "rxd", ":recycle"}, {"this", "none", "this"});
+          set_verb_code(c, ":recycle", {"#0.cpf_log = {@#0.cpf_log, this.tag};"});
+          add_verb(c, {player, "rxd", "recycle"}, {"this", "none", "this"});
+          set_verb_code(c, "recycle", {"#0.cpf_log = {@#0.cpf_log, this.tag};"});
+          return 1;
+      - run: |
+          c = #0.cpf_class;
+          {program}
+          return 1;
+        expect:
+          value: 1
+      - run: "return #0.cpf_log;"
+        poll_ms: 10000
+        expect:
+          value: "{live}"
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: "return #0.cpf_log;"
+        poll_ms: 10000
+        expect:
+          value: "{restarted}"
+      - wait: 300
+      - run: "return #0.cpf_log;"
+        expect:
+          value: "{restarted}"
+    cleanup:
+      - run: |
+          set_verb_code(#0.cpf_class, ":recycle", {});
+          #0.cpf_held = 0;
+          recycle(#0.cpf_class);
+          for name in ({"cpf_log", "cpf_held", "cpf_class"})
+            delete_property(#0, name);
+          endfor
+
+  - name: finished_recycle_not_repeated_after_restart
+    description: A WAIF whose :recycle ran before the checkpoint is not recycled by the restarted server.
+    permission: wizard
+    timeout_ms: 60000
+    steps:
+      - run: |
+          add_property(#0, "cpf_log", {}, {player, "rw"});
+          c = create($nothing);
+          add_property(#0, "cpf_class", c, {player, "rw"});
+          add_verb(c, {player, "rxd", "make"}, {"this", "none", "this"});
+          set_verb_code(c, "make", {"return new_waif();"});
+          add_verb(c, {player, "rxd", ":recycle"}, {"this", "none", "this"});
+          set_verb_code(c, ":recycle", {"#0.cpf_log = {@#0.cpf_log, 1};"});
+          c:make();
+          return 1;
+      - run: "return #0.cpf_log;"
+        poll_ms: 10000
+        expect:
+          value: [1]
+      - run: "return dump_database();"
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - wait: 300
+      - run: "return #0.cpf_log;"
+        expect:
+          value: [1]
+    cleanup:
+      - run: |
+          set_verb_code(#0.cpf_class, ":recycle", {});
+          recycle(#0.cpf_class);
+          delete_property(#0, "cpf_log");
+          delete_property(#0, "cpf_class");

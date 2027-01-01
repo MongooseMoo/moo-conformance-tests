@@ -16,7 +16,7 @@ Merging is not ordered.
 
 ## State
 
-Pull request 394 is open, from worktree `C:/Users/Q/code/moo-conformance-typed`. Main, with pull requests 392, 393, 395 and 396, is merged in. The one conflict, in `tests/test_managed_server.py`, keeps main's fake clock and the renamed `ConformanceAssertionError`. Next: watch CI on the merged branch. Merging 394 into main has not been ordered.
+Pull request 394 is open, from worktree `C:/Users/Q/code/moo-conformance-typed`. Main, with pull requests 392, 393 and 395 to 398, is merged in. The one conflict, in `tests/test_managed_server.py`, keeps main's fake clock and the renamed `ConformanceAssertionError`. Q ordered the merge of 394 into main. Next: merge it once CI passes on the updated branch.
 
 ## Decisions and why
 

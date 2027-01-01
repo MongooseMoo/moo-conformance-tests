@@ -39,17 +39,13 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_connected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: cross_listener_redirect_context_and_order
@@ -88,18 +84,16 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length(#0.cb_connection_events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "#0.cb_connection_events = {}; return 1;"
         as: wizard
         expect: {value: 1}
       - new_connection: {capture: second, port: "{other_port}"}
-      - wait: 100
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(#0.cb_connection_events) >= 2) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return #0.cb_connection_events == {
             {"user_client_disconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}},
@@ -107,6 +101,7 @@ tests:
           };
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: switch_to_connected_{silent}_callback_frame
@@ -144,12 +139,18 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.login_user = {handler}.other_user; return 1;"
         as: wizard
         expect: {value: 1}
       - new_connection: {capture: second, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 2;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           h = {handler}; h.events = {};
           switch_player(h.original_user, h.other_user, {silent});
@@ -158,14 +159,11 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_reconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: existing_login_callback_frame
@@ -199,17 +197,13 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_connected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: created_login_callback_frame
@@ -244,17 +238,13 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_created", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: same_listener_reconnect_callback_frame
@@ -288,22 +278,21 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
       - new_connection: {capture: second, port: "{port}"}
-      - wait: 100
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_reconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: boot_logged_in_callback_frame
@@ -338,7 +327,10 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
@@ -350,14 +342,11 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_disconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: switch_to_unused_callback_frame
@@ -391,7 +380,10 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
@@ -403,14 +395,11 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 2) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_disconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}, {"user_connected", h, #-1, h.other_user, {h.other_user}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: switch_to_unused_silent_callback_frame
@@ -444,7 +433,10 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
@@ -456,14 +448,11 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 2) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_disconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}, {"user_connected", h, #-1, h.other_user, {h.other_user}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: client_close_callback_frame
@@ -497,21 +486,21 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
       - close_connection: first
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_client_disconnected", h, #-1, u, {u}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: prelogin_boot_callback_frame
@@ -546,7 +535,10 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return {handler}.connection_id != #-1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
@@ -558,14 +550,11 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_disconnected", h, #-1, h.connection_id, {h.connection_id}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: prelogin_client_close_callback_frame
@@ -599,21 +588,21 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return {handler}.connection_id != #-1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
       - close_connection: first
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_client_disconnected", h, #-1, h.connection_id, {h.connection_id}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: prelogin_switch_callback_frame
@@ -647,7 +636,10 @@ tests:
         capture: handler
         as: wizard
       - new_connection: {capture: first, port: "{port}"}
-      - wait: 100
+      - run: "return {handler}.connection_id != #-1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: "{handler}.events = {}; return 1;"
         as: wizard
         expect: {value: 1}
@@ -659,12 +651,9 @@ tests:
         expect: {value: 1}
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) >= 1) break; endif
-            suspend(0.01);
-          endfor
           u = h.login_user;
           return h.events == {{"user_connected", h, #-1, h.other_user, {h.other_user}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}

@@ -3,8 +3,8 @@ description: |
   Tests fork timing behavior: zero-delay execution, delayed task visibility
   in queued_tasks(), and kill_task() preventing execution.
 
-  Uses the `wait` step type to pause between steps, allowing forked tasks
-  time to execute (or confirming they don't execute when killed).
+  Polls for what a forked task does. A killed fork is shown not to run by letting
+  every ready task run with suspend(0), not by waiting for its delay to pass.
 version: "1.0"
 assumes: [queued_tasks]
 
@@ -12,8 +12,8 @@ tests:
   - name: fork_zero_delay_executes
     requires: {builtins: [add_property, delete_property]}
     description: |
-      Fork with 0 delay executes immediately. After forking, wait 500ms,
-      then verify the forked code set the property.
+      Fork with 0 delay executes once the forking task has ended: the forked
+      code sets the property.
     permission: wizard
     steps:
       - run: |
@@ -62,29 +62,33 @@ tests:
         as: wizard
 
   - name: fork_killed_does_not_execute
-    requires: {builtins: [add_property, delete_property, kill_task]}
+    requires: {builtins: [add_property, delete_property, kill_task, queued_tasks, suspend]}
     description: |
-      Fork with delay, kill it, wait, verify property was NOT changed.
-      The forked code would set the property to 999, but since we kill
-      the task, the property should remain at its initial value.
+      A killed fork never runs. The delayed fork leaves the queue when it is
+      killed. The fork with no delay is ready when it is killed, so if the kill
+      failed it would set the property during suspend(0).
     permission: wizard
     steps:
       - run: |
           add_property(#0, "__ft_kill", 0, {#2, "r"});
           return "setup_done";
       - run: |
-          fork t (2)
+          fork delayed (3600)
             #0.__ft_kill = 999;
           endfork
-          return t;
-        capture: task_id
-      - run: "return kill_task({task_id});"
+          fork ready (0)
+            #0.__ft_kill = 999;
+          endfork
+          killed = {kill_task(delayed), kill_task(ready)};
+          queued = 0;
+          for t in (queued_tasks())
+            queued = queued || t[1] in {delayed, ready};
+          endfor
+          suspend(0);
+          suspend(0);
+          return {killed, queued, #0.__ft_kill};
         expect:
-          value: 0
-      - wait: 3000
-      - run: "return #0.__ft_kill;"
-        expect:
-          value: 0
+          value: [[0, 0], 0, 0]
     cleanup:
       - run: "delete_property(#0, \"__ft_kill\");"
         as: wizard

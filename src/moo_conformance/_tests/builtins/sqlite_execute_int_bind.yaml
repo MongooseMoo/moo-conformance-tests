@@ -1,9 +1,9 @@
 name: sqlite_execute_int_bind
 description: |
-  sqlite_execute binds a MOO INT parameter with sqlite3_bind_int, whose value
-  argument is a C int: on a 64-bit build the MOO integer is truncated to its
-  low 32 bits
-  (sqlite.cc sqlite_execute_thread_callback, case TYPE_INT).
+  sqlite_execute binds a MOO INT parameter with sqlite3_bind_int64, which keeps
+  the whole integer (sqlite.cc sqlite_execute_thread_callback, case TYPE_INT).
+  ToastStunt before 2.8.1 kept only the low 32 bits; the test names date from
+  then.
 
 requires:
   builtins:
@@ -22,7 +22,7 @@ tests:
       sqlite_close(db);
       return toliteral(r);
     expect:
-      value: '{{-2147483648, 2147483647, -1, 5, -5}}'
+      value: '{{2147483648, -2147483649, 9223372036854775807, 4294967301, -5}}'
     skip_if: "not feature.64bit"
 
   - name: sqlite_execute_int_parameter_is_stored_truncated
@@ -36,11 +36,11 @@ tests:
       sqlite_close(db);
       return toliteral(r);
     expect:
-      value: '{{-2147483648, 5, "integer", "text"}}'
+      value: '{{2147483648, 5, "integer", "text"}}'
     skip_if: "not feature.64bit"
 
   - name: sqlite_execute_int_parameter_in_32bit_range_is_unchanged_32bit
-    description: A 32-bit MOO integer always fits the C int that sqlite3_bind_int takes.
+    description: A 32-bit MOO integer is bound unchanged.
     permission: wizard
     statement: |
       db = sqlite_open(":memory:");

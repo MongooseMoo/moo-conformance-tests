@@ -163,7 +163,7 @@ def test_task_seconds_reset_on_resume(
           add_property($server_options, "bg_seconds", budget, {player, "r"});
         endtry
         load_server_options();
-        suspend(1);
+        suspend(0);
         after = seconds_left();
         return {task_id() == id, after > before, after <= budget};
     """)

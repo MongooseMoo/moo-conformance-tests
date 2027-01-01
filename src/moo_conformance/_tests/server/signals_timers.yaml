@@ -80,7 +80,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: sigalrm_during_running_task_requests_checkpoint_without_aborting_task
-    requires: {builtins: [load_server_options, time]}
+    requires: {builtins: [file_size, load_server_options]}
     description: >
       Task seconds limits use the virtual timer, so the checkpoint timer is still the first
       real-time timer while a task runs; the checkpoint follows and the task completes.
@@ -98,9 +98,10 @@ tests:
           add_verb(#0, {player, "rxd", "checkpoint_finished"}, {"this", "none", "this"});
           set_verb_code(#0, "checkpoint_finished", {"server_log(\"ALARM-BUSY-CHECKPOINT-\" + tostr(args[1]));"});
           fork (0)
-            started = time();
             server_log("ALARM-BUSY-START");
-            while (time() < started + 3)
+            released = 0;
+            while (!released)
+              released = `file_size("alarm_busy.release") ! ANY => -1' >= 0;
             endwhile
             server_log("ALARM-BUSY-DONE");
           endfork
@@ -109,6 +110,8 @@ tests:
         expect: {value: 1}
       - assert_file: {path: server.log, contains: "ALARM-BUSY-START", timeout_ms: 10000}
       - signal_server: SIGALRM
+      # The task runs until this file exists, so the signal arrives while it is running.
+      - write_file: {path: files/alarm_busy.release, content: release}
       - assert_file: {path: server.log, contains: "ALARM-BUSY-DONE", timeout_ms: 10000}
       - assert_file: {path: server.log, contains: "ALARM-BUSY-CHECKPOINT-1", timeout_ms: 10000}
       - assert_log: {not_contains: "PANIC:"}
@@ -148,6 +151,13 @@ tests:
       - wait: 1000
       - signal_server: SIGALRM
       - assert_file: {path: server.log, contains: "ALARM-CONNECT-DONE E_INVARG Connection failure fast=1", timeout_ms: 10000}
-      - wait: 1000
+      # A checkpoint requested by the signal would start before these commands run.
+      - run: "return 1;"
+        as: wizard
+        expect: {value: 1}
+      - run: "return 1;"
+        as: wizard
+        expect: {value: 1}
+      - assert_log: {not_contains: "CHECKPOINTING"}
       - assert_log: {not_contains: "ALARM-CONNECT-CHECKPOINT-"}
       - restart_server: {reset_db: true}

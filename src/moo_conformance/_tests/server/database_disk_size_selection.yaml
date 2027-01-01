@@ -18,7 +18,7 @@ tests:
       - run: return dump_database();
         expect:
           value: 0
-      - wait: 1500
+      - assert_file: {path: disk_size_selection.db.new, contains: "LambdaMOO Database, Format Version", timeout_ms: 10000}
       - write_file:
           path: disk_size_selection.db.new
           content: checkpoint-size-probe

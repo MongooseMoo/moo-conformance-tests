@@ -133,7 +133,7 @@ tests:
     fork go (0)
       exec({"sleep", "1"});
     endfork
-    suspend(0.1);
+    suspend(0);
     found = 0;
     for task in (queued_tasks())
       if (task[1] == go)
@@ -154,7 +154,7 @@ tests:
     fork go (0)
       exec({"sleep", "1"});
     endfork
-    suspend(0.1);
+    suspend(0);
     found = "not listed";
     for task in (queued_tasks(1))
       if (task[1] == go)
@@ -172,7 +172,7 @@ tests:
   requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
-  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
+  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0);\n\
     result = kill_task(go);\nreturn result;\n"
   expect:
     value: 0
@@ -180,7 +180,7 @@ tests:
   requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
-  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
+  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0);\n\
     kill_task(go);\nreturn kill_task(go);\n"
   expect:
     error: E_INVARG
@@ -188,7 +188,7 @@ tests:
   requires: {builtins: [suspend]}
   skip_if: not feature.forking
   permission: wizard
-  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0.1);\n\
+  statement: "fork go (0)\n  exec({\"sleep\", \"1\"});\nendfork\nsuspend(0);\n\
     try\n  resume(go);\nexcept e (E_INVARG)\n  kill_task(go);\n  return e[1];\nendtry\n\
     kill_task(go);\nreturn \"resume unexpectedly succeeded\";\n"
   expect:
@@ -198,7 +198,7 @@ tests:
   skip_if: not feature.forking
   permission: wizard
   statement: "fork go1 (0)\n  suspend(1);\nendfork\nfork go2 (0)\n  exec({\"sleep\"\
-    , \"1\"});\nendfork\nsuspend(0.1);\nstack1 = task_stack(go1);\nstack2 = task_stack(go2);\n\
+    , \"1\"});\nendfork\nsuspend(0);\nstack1 = task_stack(go1);\nstack2 = task_stack(go2);\n\
     try\n  kill_task(go1);\nexcept e (ANY)\nendtry\ntry\n  kill_task(go2);\nexcept\
     \ e (ANY)\nendtry\nreturn stack1 == stack2 && go1 != go2;\n"
   expect:
@@ -215,7 +215,7 @@ tests:
       endfork
       task_ids = listappend(task_ids, go);
     endfor
-    suspend(0.1);
+    suspend(0);
     seen_before = {};
     for task in (queued_tasks())
       if (task[1] in task_ids)

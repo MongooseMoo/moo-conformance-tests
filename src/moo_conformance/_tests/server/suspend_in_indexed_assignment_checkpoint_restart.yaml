@@ -4,10 +4,10 @@ description: >
   value of an indexed assignment (to a list, map, or string variable, to a
   nested list element, and to a property's value, including ranges that use
   ^ and $) survive dump_database() and a managed server restart: each task
-  resumes after reload, suspend() returns 0, and the assignment completes
+  is resumed after reload, suspend() returns 0, and the assignment completes
   against the collection it held when it suspended.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, suspend, tostr]
+  builtins: [dump_database, queued_tasks, kill_task, create, recycle, add_property, add_verb, set_verb_code, suspend, resume, tostr]
   config: [managed_server]
   features: [maps, index_extensions]
 tests:
@@ -21,16 +21,16 @@ tests:
           add_property(obj, "q", {1, 2}, {player, "rw"});
           add_property(obj, "results", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {player, "rw"});
           bodies = {
-            {"n = {1, 2, 3};", "n[suspend(6) + 1] = 5;", "r = n;"},
-            {"n = {1, 2, 3};", "n[2] = suspend(6);", "r = n;"},
-            {"m = [1 -> 2];", "m[suspend(6)] = 5;", "r = m;"},
-            {"s = \"abc\";", "s[suspend(6) + 1..2] = \"x\";", "r = s;"},
-            {"n = {1, 2, 3};", "n[^..suspend(6) + 1] = {};", "r = n;"},
-            {"n = {1, 2, 3};", "n[2..{$, suspend(6)}[1]] = {};", "r = n;"},
-            {"l = {{1, 2}, {3, 4}};", "l[2][suspend(6) + 1] = 5;", "r = l;"},
-            {"l = {{1, 2, 3}, {3, 4}};", "l[1][^..suspend(6) + 1] = {9};", "r = l;"},
-            {"this.p[suspend(6) + 1] = 3;", "r = this.p;"},
-            {"this.q[suspend(6) + 1..$] = {3};", "r = this.q;"}
+            {"n = {1, 2, 3};", "n[suspend() + 1] = 5;", "r = n;"},
+            {"n = {1, 2, 3};", "n[2] = suspend();", "r = n;"},
+            {"m = [1 -> 2];", "m[suspend()] = 5;", "r = m;"},
+            {"s = \"abc\";", "s[suspend() + 1..2] = \"x\";", "r = s;"},
+            {"n = {1, 2, 3};", "n[^..suspend() + 1] = {};", "r = n;"},
+            {"n = {1, 2, 3};", "n[2..{$, suspend()}[1]] = {};", "r = n;"},
+            {"l = {{1, 2}, {3, 4}};", "l[2][suspend() + 1] = 5;", "r = l;"},
+            {"l = {{1, 2, 3}, {3, 4}};", "l[1][^..suspend() + 1] = {9};", "r = l;"},
+            {"this.p[suspend() + 1] = 3;", "r = this.p;"},
+            {"this.q[suspend() + 1..$] = {3};", "r = this.q;"}
           };
           for i in [1..length(bodies)]
             name = "run" + tostr(i);
@@ -70,6 +70,14 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
+      - run: |
+          before = {assign_obj}.results;
+          for t in ({assign_tasks})
+            resume(t);
+          endfor
+          return before;
+        expect:
+          value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       - run: "return {assign_obj}.results;"
         expect:
           value:

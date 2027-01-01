@@ -216,68 +216,38 @@ tests:
       value: [1, 1, 2, 3]
 
   - name: hierarchy_walks_remain_bounded_on_stacked_diamonds
-    description: Compound hierarchy work grows with visited objects rather than ancestor paths.
+    description: >
+      Hierarchy work grows with visited objects rather than ancestor paths. The
+      64 stacked diamonds have 2^64 paths to the root, so a walk that follows
+      every path never finishes.
     permission: wizard
     timeout_ms: 15000
     statement: |
-      shallow_objects = {};
-      deep_objects = {};
+      objects = {};
       outsider = #-1;
-      shallow_child = #-1;
-      deep_child = #-1;
+      child = #-1;
       try
         outsider = create($nothing);
-
-        shallow_root = create($nothing);
-        shallow_objects = {shallow_root};
-        for i in [1..8]
-          left = create(shallow_root);
-          right = create(shallow_root);
-          shallow_root = create({left, right});
-          shallow_objects = {shallow_root, left, right, @shallow_objects};
+        root = create($nothing);
+        objects = {root};
+        for i in [1..64]
+          left = create(root);
+          right = create(root);
+          root = create({left, right});
+          objects = {root, left, right, @objects};
         endfor
-        started = ftime();
-        shallow_child = create(shallow_root);
-        shallow_missing = `shallow_root:mi_contract_missing_walk() ! ANY';
-        shallow_isa = isa(shallow_root, outsider);
-        add_property(shallow_root, "mi_contract_walk_probe", 17, {player, "rc"});
-        shallow_property = shallow_child.mi_contract_walk_probe;
-        delete_property(shallow_root, "mi_contract_walk_probe");
-        shallow_seconds = ftime() - started;
-
-        deep_root = create($nothing);
-        deep_objects = {deep_root};
-        for i in [1..16]
-          left = create(deep_root);
-          right = create(deep_root);
-          deep_root = create({left, right});
-          deep_objects = {deep_root, left, right, @deep_objects};
-        endfor
-        started = ftime();
-        deep_child = create(deep_root);
-        deep_missing = `deep_root:mi_contract_missing_walk() ! ANY';
-        deep_isa = isa(deep_root, outsider);
-        add_property(deep_root, "mi_contract_walk_probe", 17, {player, "rc"});
-        deep_property = deep_child.mi_contract_walk_probe;
-        delete_property(deep_root, "mi_contract_walk_probe");
-        deep_seconds = ftime() - started;
-
-        return {shallow_missing == E_VERBNF, shallow_isa == 0, shallow_property == 17,
-                deep_missing == E_VERBNF, deep_isa == 0, deep_property == 17,
-                deep_seconds < max(shallow_seconds * 8.0, 0.05)};
+        child = create(root);
+        missing = `root:mi_contract_missing_walk() ! ANY';
+        outside = isa(root, outsider);
+        add_property(root, "mi_contract_walk_probe", 17, {player, "rc"});
+        value = child.mi_contract_walk_probe;
+        delete_property(root, "mi_contract_walk_probe");
+        return {missing == E_VERBNF, outside, value};
       finally
-        if (valid(deep_child))
-          recycle(deep_child);
+        if (valid(child))
+          recycle(child);
         endif
-        for object in (deep_objects)
-          if (valid(object))
-            recycle(object);
-          endif
-        endfor
-        if (valid(shallow_child))
-          recycle(shallow_child);
-        endif
-        for object in (shallow_objects)
+        for object in (objects)
           if (valid(object))
             recycle(object);
           endif
@@ -287,52 +257,31 @@ tests:
         endif
       endtry
     expect:
-      value: [1, 1, 1, 1, 1, 1, 1]
+      value: [1, 0, 17]
 
   - name: isa_remains_bounded_on_stacked_diamonds
-    description: isa() visits ancestor objects once even when many paths reach them.
+    description: >
+      isa() visits ancestor objects once even when many paths reach them. The 64
+      stacked diamonds have 2^64 paths to the root, so following every path
+      never finishes.
     permission: wizard
     timeout_ms: 15000
     statement: |
-      shallow_objects = {};
-      deep_objects = {};
+      objects = {};
       outsider = #-1;
       try
         outsider = create($nothing);
-
-        shallow_root = create($nothing);
-        shallow_objects = {shallow_root};
-        for i in [1..8]
-          left = create(shallow_root);
-          right = create(shallow_root);
-          shallow_root = create({left, right});
-          shallow_objects = {shallow_root, left, right, @shallow_objects};
+        root = create($nothing);
+        objects = {root};
+        for i in [1..64]
+          left = create(root);
+          right = create(root);
+          root = create({left, right});
+          objects = {root, left, right, @objects};
         endfor
-        started = ftime();
-        shallow_result = isa(shallow_root, outsider);
-        shallow_seconds = ftime() - started;
-
-        deep_root = create($nothing);
-        deep_objects = {deep_root};
-        for i in [1..16]
-          left = create(deep_root);
-          right = create(deep_root);
-          deep_root = create({left, right});
-          deep_objects = {deep_root, left, right, @deep_objects};
-        endfor
-        started = ftime();
-        deep_result = isa(deep_root, outsider);
-        deep_seconds = ftime() - started;
-
-        return {shallow_result, deep_result,
-                deep_seconds < max(shallow_seconds * 8.0, 0.05)};
+        return {isa(root, outsider), isa(root, objects[$])};
       finally
-        for object in (deep_objects)
-          if (valid(object))
-            recycle(object);
-          endif
-        endfor
-        for object in (shallow_objects)
+        for object in (objects)
           if (valid(object))
             recycle(object);
           endif
@@ -342,4 +291,4 @@ tests:
         endif
       endtry
     expect:
-      value: [0, 0, 1]
+      value: [0, 1]

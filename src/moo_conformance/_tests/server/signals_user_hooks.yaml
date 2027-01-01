@@ -15,8 +15,8 @@ tests:
             - [true_string, 'return \"handled\";']
             - [true_list, "return {1};"]
             - [aborted, "raise(E_PERM);", {requires: {builtins: [raise]}}]
-            - [suspended, "suspend(10); return 0;"]
-            - [resumed_false, "suspend(0.05); return 0;"]
+            - [suspended, "suspend(); return 0;"]
+            - [resumed_false, "suspend(0); return 0;"]
     steps:
       - restart_server: {reset_db: true}
       - run: |
@@ -36,19 +36,21 @@ tests:
           path: server.log
           contains: "SIGNAL-HOOK-{signal}-{label}-1"
           timeout_ms: 5000
-      - run: 'suspend(0.1); return #0.signal_calls;'
+      - run: 'suspend(0); suspend(0); return #0.signal_calls;'
         as: wizard
         expect: {value: [[["{signal}"], 1, 1, 1, 1, 1]]}
       - assert_file: {path: Test.db.new, exists: false}
       - assert_log: {not_contains: "LOGFILE: Reopening due to remote request signal."}
+      - assert_log: {not_contains: "CHECKPOINTING"}
       - signal_server: "{signal}"
       - assert_file:
           path: server.log
           contains: "SIGNAL-HOOK-{signal}-{label}-2"
           timeout_ms: 5000
-      - run: 'suspend(0.1); return length(#0.signal_calls);'
+      - run: 'suspend(0); suspend(0); return length(#0.signal_calls);'
         as: wizard
         expect: {value: 2}
       - assert_file: {path: Test.db.new, exists: false}
       - assert_log: {not_contains: "LOGFILE: Reopening due to remote request signal."}
+      - assert_log: {not_contains: "CHECKPOINTING"}
       - restart_server: {reset_db: true}

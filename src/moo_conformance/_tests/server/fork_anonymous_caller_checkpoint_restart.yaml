@@ -6,7 +6,7 @@ description: >
   restart the object is still alive while the fork waits, and its :recycle
   runs once the restored fork ends.
 requires:
-  builtins: [dump_database, kill_task, create, recycle, add_property, add_verb, set_verb_code, raise, suspend, tostr, typeof]
+  builtins: [dump_database, kill_task, create, recycle, add_property, add_verb, set_verb_code, raise, suspend, resume, tostr, typeof]
   config: [managed_server]
   features: [anonymous]
 tests:
@@ -25,7 +25,7 @@ tests:
           add_verb(c, {player, "xd", "go"}, {"this", "none", "this"});
           set_verb_code(c, "go", {tostr(c) + ":spawn();"});
           add_verb(c, {player, "xd", "spawn"}, {"this", "none", "this"});
-          set_verb_code(c, "spawn", {"fork t (0)", "  suspend(8);", "endfork", "this.fork_task = t;"});
+          set_verb_code(c, "spawn", {"fork t (0)", "  suspend();", "endfork", tostr(c) + ".fork_task = t;"});
           return c;
         capture: caller_class
       - run: |
@@ -39,13 +39,19 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-      - run: "return {caller_class}.recycle_called;"
+      - run: |
+          suspend(0);
+          suspend(0);
+          return {caller_class}.recycle_called;
+        expect:
+          value: 0
+      - run: "return resume({caller_class}.fork_task);"
         expect:
           value: 0
       - run: "return {caller_class}.recycle_called;"
         expect:
           value: 1
-        poll_ms: 20000
+        poll_ms: 10000
     cleanup:
       - run: |
           `kill_task({caller_class}.fork_task) ! ANY';

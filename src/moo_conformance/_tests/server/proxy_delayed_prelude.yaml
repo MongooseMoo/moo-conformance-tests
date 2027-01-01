@@ -4,8 +4,8 @@ description: >
   handshake. Toast (tasks.cc do_login_task) inspects every pre-login line from a
   trusted proxy address: a blank line is swallowed, a line starting with PROXY
   rewrites the connection name and is replaced by an empty do_login_command
-  call. A prelude that arrives seconds after connect therefore behaves exactly
-  like one sent as the first bytes, and a do_login_command that read()s the
+  call. A prelude that arrives after the server has handled the new
+  connection therefore behaves exactly like one sent as the first bytes, and a do_login_command that read()s the
   next line still completes.
 
 requires:
@@ -14,8 +14,9 @@ requires:
 
 tests:
   - name: proxy_prelude_after_delay_reaches_read_login
+    requires: {builtins: [connected_players]}
     description: >
-      PROXY sent two seconds after connect on a trusted address still triggers
+      PROXY sent on a trusted address once the server lists the connection still triggers
       do_login_command("") whose read() consumes the following line.
     steps:
       - run: |
@@ -68,7 +69,17 @@ tests:
         as: wizard
       - new_connection:
           capture: conn1
-      - wait: 2000
+      - run: |
+          for c in (connected_players(1))
+            if (c < #0)
+              return 1;
+            endif
+          endfor
+          return 0;
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: conn1
           text: "PROXY TCP4 198.51.100.9 127.0.0.1 4242 7777"

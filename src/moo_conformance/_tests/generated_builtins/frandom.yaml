@@ -5,9 +5,9 @@
 # registration_file: C:\Users\Q\src\toaststunt\src\numbers.cc
 # implementation: bf_frandom
 # implementation_file: C:\Users\Q\src\toaststunt\src\numbers.cc
-# arg_type_tokens: ['TYPE_FLOAT', 'TYPE_FLOAT']
-# arg_type_names: ['float', 'float']
-# arg_type_codes: [9, 9]
+# arg_type_tokens: ['TYPE_FLOAT', 'TYPE_FLOAT', 'TYPE_INT']
+# arg_type_names: ['float', 'float', 'int']
+# arg_type_codes: [9, 9, 0]
 # inferred_success_type_names: []
 # inferred_raised_error_codes: []
 # unresolved_returns: ['make_var_pack(ret)']
@@ -26,9 +26,10 @@ tests:
     value:
     - frandom
     - 1
-    - 2
+    - 3
     - - 9
       - 9
+      - 0
 - name: frandom_too_few_args
   permission: wizard
   code: frandom()
@@ -36,7 +37,7 @@ tests:
     error: E_ARGS
 - name: frandom_too_many_args
   permission: wizard
-  code: frandom(1.5, 1.5, 1)
+  code: frandom(1.5, 1.5, 1, 1)
   expect:
     error: E_ARGS
 - name: frandom_arg_1_rejects_wrong_type
@@ -47,5 +48,10 @@ tests:
 - name: frandom_arg_2_rejects_wrong_type
   permission: wizard
   code: frandom(1.5, "x")
+  expect:
+    error: E_TYPE
+- name: frandom_arg_3_rejects_wrong_type
+  permission: wizard
+  code: frandom(1.5, 1.5, "x")
   expect:
     error: E_TYPE

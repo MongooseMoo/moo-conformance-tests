@@ -13,16 +13,43 @@ tests:
 
   - name: distance_mismatched_lengths_uses_shorter
     requires: {builtins: [distance]}
-    description: Extra coordinates in one argument are ignored, not an error.
+    description: Lists of different lengths raise E_INVARG. ToastStunt before 2.8.1 ignored the extra coordinates.
     code: "distance({1, 2}, {1, 2, 3})"
     expect:
-      value: 0.0
+      error: E_INVARG
 
   - name: relative_heading_two_coordinates_is_type_error
     requires: {builtins: [relative_heading]}
+    description: Fewer than three coordinates raise E_INVARG before any type is checked. ToastStunt before 2.8.1 raised E_TYPE.
     code: "relative_heading({0, 0}, {1, 1})"
     expect:
-      error: E_TYPE
+      error: E_INVARG
+
+  - name: relative_heading_ignores_coordinates_past_the_third
+    requires: {builtins: [relative_heading]}
+    code: 'relative_heading({1.0, 1.0, 1.0, "x"}, {2.0, 2.0, 2.0})'
+    expect:
+      value: [44, 35]
+
+  - name: frandom_precision_rounds_and_stays_in_bounds
+    requires: {builtins: [frandom]}
+    statement: |
+      for i in [1..50]
+        x = frandom(1.0, 2.0, 2);
+        if (x < 1.0 || x > 2.0 || abs(x - tofloat(floatstr(x, 2))) > 0.0000001)
+          return x;
+        endif
+      endfor
+      return {frandom(1.25, 1.25, 0), frandom(3.0, 3.0, 15)};
+    expect:
+      value: [1.25, 3.0]
+
+  - name: frandom_precision_outside_0_to_15_is_invarg
+    requires: {builtins: [frandom]}
+    statement: |
+      return {`frandom(1.0, 2.0, -1) ! ANY', `frandom(1.0, 2.0, 16) ! ANY'};
+    expect:
+      value: [E_INVARG, E_INVARG]
 
   - name: simplex_noise_1d_reference_value
     requires: {builtins: [simplex_noise]}

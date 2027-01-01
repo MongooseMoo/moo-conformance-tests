@@ -22,7 +22,7 @@ TOAST_EXCEPTION_BASELINE_PATH = (
     Path(__file__).resolve().parents[1] / "ci" / "toast-never-executed.json"
 )
 PINNED_ACTION = re.compile(r"^[^@]+@[0-9a-f]{40}$")
-TOAST_ORACLE_SHA = "03af4fa2b53b418999f03566b646ee42bc7ea647"
+TOAST_ORACLE_SHA = "2a091d09da407699cccfeeac72b1126e8979d6ad"
 
 
 def load_workflow(path=WORKFLOW_PATH):

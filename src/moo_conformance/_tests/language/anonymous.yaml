@@ -850,12 +850,13 @@ tests:
     A fork copies its verb's whole environment, caller included, even when the
     fork body never reads caller. An anonymous object whose last reference is
     that caller stays alive until the fork ends, and only then runs :recycle.
-  requires: {builtins: [raise, set_verb_code, suspend, tostr, typeof]}
+  requires: {builtins: [raise, resume, set_verb_code, suspend, tostr, typeof]}
   permission: programmer
   steps:
   - run: |
       c = create($object);
       add_property(c, "recycle_called", 0, {player, ""});
+      add_property(c, "fork_task", 0, {player, ""});
       add_verb(c, {player, "xd", "recycle"}, {"this", "none", "this"});
       set_verb_code(c, "recycle", {
         "typeof(this) == ANON || raise(E_INVARG);",
@@ -864,7 +865,7 @@ tests:
       add_verb(c, {player, "xd", "go"}, {"this", "none", "this"});
       set_verb_code(c, "go", {tostr(c) + ":spawn();"});
       add_verb(c, {player, "xd", "spawn"}, {"this", "none", "this"});
-      set_verb_code(c, "spawn", {"fork (0)", "  suspend(3);", "endfork"});
+      set_verb_code(c, "spawn", {"fork t (0)", "  suspend();", "endfork", tostr(c) + ".fork_task = t;"});
       return c;
     capture: anon_class
   - run: |
@@ -873,7 +874,13 @@ tests:
       return 0;
     expect:
       value: 0
-  - run: "{anon_class}.recycle_called"
+  - run: |
+      suspend(0);
+      suspend(0);
+      return {anon_class}.recycle_called;
+    expect:
+      value: 0
+  - run: "return resume({anon_class}.fork_task);"
     expect:
       value: 0
   - run: "{anon_class}.recycle_called"

@@ -1,5 +1,6 @@
 """Socket response parsing and raw-read timing regressions."""
 
+import select
 import socket
 import threading
 import time
@@ -125,38 +126,45 @@ def test_read_without_expectation_still_stops_at_silence() -> None:
 
 
 def test_login_returns_at_the_connected_marker() -> None:
+    logged_in = threading.Event()
+    output_ended = threading.Event()
+
     def script(conn: socket.socket) -> None:
         conn.recv(4096)
         conn.sendall(b"*** Connected ***\r\n")
         # Output that keeps trickling must not hold the login open.
-        for _ in range(40):
-            time.sleep(0.05)
+        for _ in range(100):
+            if logged_in.wait(0.05):
+                return
             conn.sendall(b"room description\r\n")
+        output_ended.set()
 
     with scripted_server(script) as port:
         transport = SocketTransport("127.0.0.1", port, ensure_standard_properties=False)
         transport.sock = socket.create_connection(("127.0.0.1", port))
         try:
-            started = time.monotonic()
             transport._login("Wizard")
-            elapsed = time.monotonic() - started
+            returned_during_output = not output_ended.is_set()
+            logged_in.set()
         finally:
             transport.disconnect()
 
-    assert elapsed < 1.0
+    assert returned_during_output
 
 
 def test_a_reply_that_arrives_after_a_timeout_is_never_returned_to_the_next_request() -> None:
+    timed_out = threading.Event()
+
     def script(conn: socket.socket) -> None:
         conn.recv(4096)
-        time.sleep(0.6)
+        timed_out.wait(5)
         conn.sendall(b"-=!-^-!=-\r\n=> 111\r\n-=!-v-!=-\r\n")
         conn.recv(4096)
         conn.sendall(b"-=!-^-!=-\r\n=> 222\r\n-=!-v-!=-\r\n")
 
     with scripted_server(script) as port:
         transport = SocketTransport("127.0.0.1", port, ensure_standard_properties=False)
-        transport.sock = socket.create_connection(("127.0.0.1", port))
+        sock = transport.sock = socket.create_connection(("127.0.0.1", port))
         transport.command_timeout = 0.3
         try:
             try:
@@ -165,7 +173,9 @@ def test_a_reply_that_arrives_after_a_timeout_is_never_returned_to_the_next_requ
                 pass
             else:
                 raise AssertionError("the first request should have timed out")
-            time.sleep(0.5)  # the late reply has now reached the client socket
+            timed_out.set()
+            if sock.fileno() != -1:  # still open: the late reply reaches it first
+                assert select.select([sock], [], [], 5)[0]
 
             second: object
             try:

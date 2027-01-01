@@ -129,7 +129,11 @@ tests:
       - send:
           connection: conn1
           text: "login-through-handler"
-      - wait: 500
+      - run: "return (#0.audit_command_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: conn1
           text: "postlogin alpha beta"
@@ -297,7 +301,7 @@ tests:
           set_verb_info(#0, "do_login_command", {player, "rxd", "do_login_command"});
           set_verb_args(#0, "do_login_command", {"this", "none", "this"});
           set_verb_code(#0, "do_login_command", {
-            "#0.audit_proxy_seen = {args, argstr};",
+            "#0.audit_proxy_seen = {@#0.audit_proxy_seen, {args, argstr}};",
             "return 0;"
           });
           return 1;
@@ -307,13 +311,12 @@ tests:
       - send:
           connection: conn1
           text: "PROXY TCP4 127.0.0.1 198.51.100.9 4242 7777"
-      - wait: 500
+      # A trusted address's blank first line is swallowed, so the PROXY line makes the only call.
       - run: "return #0.audit_proxy_seen;"
         as: wizard
         expect:
-          value:
-            - []
-            - ""
+          value: [[[], ""]]
+        poll_ms: 10000
       - close_connection: conn1
     cleanup:
       - run: |
@@ -857,6 +860,7 @@ tests:
         as: wizard
 
   - name: audit_user_client_disconnected_hook
+    requires: {builtins: [length]}
     description: Toast calls user_client_disconnected exactly once with the disconnected player frame after logical disassociation.
     steps:
       - run: |
@@ -923,10 +927,20 @@ tests:
       - send:
           connection: conn1
           text: "login-client-disconnect"
-      - wait: 500
+      - run: "return (#0.audit_client_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - close_connection: conn1
-      - wait: 500
+      - run: "return length(#0.audit_client_seen) >= 1;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
+      # suspend(0) lets every task that is ready run, so a second call would show.
       - run: |
+          suspend(0);
           p = #0.audit_client_player;
           return #0.audit_client_seen == {{#0, p, #-1, {p}, "", 0}};
         as: wizard
@@ -973,7 +987,7 @@ tests:
         as: wizard
 
   - name: audit_user_reconnected_cross_listener_hooks
-    requires: {features: [maps]}
+    requires: {features: [maps], builtins: [length]}
     description: Toast cross-listener reconnect calls old user_client_disconnected before new user_connected with the replacement connection, not user_reconnected.
     steps:
       - allocate_port:
@@ -1036,15 +1050,24 @@ tests:
       - send:
           connection: conn1
           text: "login-old-listener"
-      - wait: 500
+      - run: "return (#0.audit_cross_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - new_connection:
           capture: conn2
           port: "{new_port}"
       - send:
           connection: conn2
           text: "login-new-listener"
-      - wait: 500
+      - run: "return length(#0.audit_cross_order) >= 2;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
+          suspend(0);
           p = #0.audit_cross_player;
           old_handler = #0.audit_cross_old_handler;
           new_handler = #0.audit_cross_new_handler;
@@ -1255,8 +1278,8 @@ tests:
         as: wizard
 
   - name: audit_connect_timeout_server_option
-    requires: {builtins: [caller_perms, callers, length, typeof]}
-    description: Toast resets $server_options.connect_timeout on unauthenticated activity and calls user_disconnected exactly once with the connection frame.
+    requires: {builtins: [caller_perms, callers, idle_seconds, length]}
+    description: Toast resets $server_options.connect_timeout on unauthenticated activity, so the connection that sent input times out last, and calls user_disconnected exactly once for each connection with the connection frame.
     steps:
       - run: |
           for prop in ({"audit_timeout_seen", "audit_timeout_option_saved", "audit_timeout_hook_saved"})
@@ -1274,10 +1297,10 @@ tests:
           endtry
           #0.audit_timeout_option_saved = {option_exists, option_saved};
           try
-            add_property($server_options, "connect_timeout", 4, {player, "r"});
+            add_property($server_options, "connect_timeout", 3, {player, "r"});
           except (E_INVARG)
           endtry
-          $server_options.connect_timeout = 4;
+          $server_options.connect_timeout = 3;
           old_hook_exists = 1;
           try
             old_hook_info = verb_info(#0, "user_disconnected");
@@ -1302,46 +1325,70 @@ tests:
           });
           return 1;
         as: wizard
+      # Two silent connections, the first opened in an earlier second. Input on the
+      # first after both are open makes it the later one to time out.
+      - run: "return connected_players(1);"
+        as: wizard
+        capture: timeout_before
       - new_connection:
           capture: conn1
-      - wait: 2800
-      - run: "return #0.audit_timeout_seen == {};"
+      - run: |
+          for c in (connected_players(1))
+            if (!(c in {timeout_before}))
+              return c;
+            endif
+          endfor
+          return 0;
+        as: wizard
+        capture: timeout_first
+        expect:
+          type: obj
+        poll_ms: 10000
+      - run: "return idle_seconds({timeout_first}) >= 1;"
         as: wizard
         expect:
           value: 1
+        poll_ms: 10000
+      - new_connection:
+          capture: conn2
+      - run: |
+          for c in (connected_players(1))
+            if (!(c in {timeout_before}) && c != {timeout_first})
+              return c;
+            endif
+          endfor
+          return 0;
+        as: wizard
+        capture: timeout_second
+        expect:
+          type: obj
+        poll_ms: 10000
+      - run: "return idle_seconds({timeout_second}) >= 1;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: conn1
           text: "timeout-reset-probe"
-      # Cross the original 5-second upper bound while keeping the probe's
-      # 500 ms silent-read window inside the renewed 4-second lower bound.
-      - wait: 2700
-      - run: "return length(#0.audit_timeout_seen) == 0;"
+      - run: "return length(#0.audit_timeout_seen) >= 2;"
         as: wizard
         expect:
           value: 1
-      - wait: 2500
+        poll_ms: 20000
       - run: |
+          suspend(0);
           seen = #0.audit_timeout_seen;
-          if (length(seen) != 1)
-            return 0;
-          endif
-          frame = seen[1];
-          hook_player = frame[2];
-          return {frame[1] == #0, typeof(hook_player) == 1, hook_player < #-1, frame[3] == #-1, frame[4] == {hook_player}, frame[5..14] == {"", "user_disconnected", #-1, "", "", #-1, "", player, #-1, {}}};
-        as: wizard
-        expect:
-          value:
-            - 1
-            - 1
-            - 1
-            - 1
-            - 1
-            - 1
-      - wait: 500
-      - run: "return length(#0.audit_timeout_seen) == 1;"
+          answer = {length(seen)};
+          for frame in (seen)
+            hook_player = frame[2];
+            answer = {@answer, {frame[1] == #0, hook_player, frame[3] == #-1, frame[4] == {hook_player}, frame[5..14] == {"", "user_disconnected", #-1, "", "", #-1, "", player, #-1, {}}}};
+          endfor
+          return answer == {2, {1, {timeout_second}, 1, 1, 1}, {1, {timeout_first}, 1, 1, 1}};
         as: wizard
         expect:
           value: 1
+      - close_connection: conn2
       - close_connection: conn1
     cleanup:
       - run: |
@@ -1418,7 +1465,11 @@ tests:
       - send:
           connection: conn1
           text: "login-flush-command"
-      - wait: 500
+      - run: "return (#0.audit_flush_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           set_connection_option(#0.audit_flush_player, "hold-input", 1);
           set_connection_option(#0.audit_flush_player, "flush-command", ".flush");
@@ -1440,12 +1491,10 @@ tests:
               - ">>     auditflush first"
               - ">>     auditflush second"
               - ">> (Done flushing)"
-      - wait: 500
       - run: |
           set_connection_option(#0.audit_flush_player, "hold-input", 0);
           return 1;
         as: wizard
-      - wait: 500
       - send:
           connection: conn1
           text: "auditflush"
@@ -1632,7 +1681,11 @@ tests:
       - send:
           connection: conn1
           text: "login-for-boot"
-      - wait: 500
+      - run: "return (#0.audit_boot_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: "boot_player(#0.audit_boot_player); return 1;"
         as: wizard
         expect:
@@ -1712,7 +1765,11 @@ tests:
       - send:
           connection: conn1
           text: "login-for-recycle"
-      - wait: 500
+      - run: "return (#0.audit_recycle_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: "recycle(#0.audit_recycle_player); return 1;"
         as: wizard
       - read_connection:
@@ -1833,31 +1890,35 @@ tests:
       - send:
           connection: conn1
           text: "login-redirect-old"
-      - wait: 500
+      - run: "return (#0.audit_redirect_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - new_connection:
           capture: conn2
       - send:
           connection: conn2
           text: "login-redirect-new"
-        capture: redirect_send_output
-      - wait: 500
-      - read_connection:
-          connection: conn2
-        capture: redirect_new_output
+        expect:
+          output:
+            exact:
+              - "I couldn't understand that."
       - read_connection:
           connection: conn1
-        capture: redirect_old_output
-      - run: |
-          return {{redirect_send_output}, {redirect_new_output}, {redirect_old_output}, #0.audit_redirect_player in connected_players(1)};
+        expect:
+          output:
+            exact:
+              - "*** Redirecting connection to new port ***"
+      - read_connection:
+          connection: conn2
+        expect:
+          output:
+            exact: []
+      - run: "return #0.audit_redirect_player in connected_players(1);"
         as: wizard
         expect:
-          value:
-            -
-              - "I couldn't understand that."
-            - []
-            -
-              - "*** Redirecting connection to new port ***"
-            - 1
+          value: 1
       - close_connection: conn2
     cleanup:
       - run: |

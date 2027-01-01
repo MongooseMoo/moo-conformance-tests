@@ -4,27 +4,28 @@ requires:
   builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag, notify, suspend, task_id, task_stack, queue_info, boot_player, kill_task]
 tests:
   - name: completed_fork_has_no_task_stack
-    requires: {builtins: [raise, typeof]}
+    requires: {builtins: [raise, resume, typeof]}
     permission: wizard
     statement: |
       fork finished (0)
-        suspend(1);
+        suspend();
       endfork
-      suspend(0.2);
+      suspend(0);
       if (typeof(`task_stack(finished) ! E_INVARG') != LIST) raise(E_TYPE); endif
-      suspend(1.2);
+      resume(finished);
+      suspend(0);
       return task_stack(finished);
     expect:
       error: E_INVARG
 
   - name: native_command_suffix_once_and_last_input_identity_survives_oob
-    requires: {features: [maps], builtins: [notify/4, typeof]}
+    requires: {features: [maps], builtins: [connected_players, notify/4, resume, typeof]}
     permission: wizard
     steps:
       - allocate_port:
           capture: port
       - run: |
-          for p in ({"itc_handler", "itc_player", "itc_port", "itc_task"})
+          for p in ({"itc_handler", "itc_player", "itc_port", "itc_task", "itc_oob"})
             add_property(#0, p, 0, {player, "rw"});
           endfor
           handler = create($nothing);
@@ -39,12 +40,12 @@ tests:
           set_verb_code(handler, "do_command", {"return 0;"});
           add_verb(handler, {player, "rxd", "do_out_of_band_command"}, {"this", "none", "this"});
           set_verb_code(handler, "do_out_of_band_command", {
-            "fork (0)", "suspend(1);", "notify(player, \"oob-done\");", "endfork"
+            "fork (0)", "#0.itc_oob = task_id();", "suspend();", "notify(player, \"oob-done\");", "endfork"
           });
           add_verb(pl, {player, "rxd", "work"}, {"none", "none", "none"});
           set_verb_code(pl, "work", {
             "#0.itc_task = task_id();", "notify(player, \"before\");",
-            "suspend(2);", "notify(player, \"after\");"
+            "suspend();", "notify(player, \"after\");"
           });
           return listen(handler, {port}, ["print-messages" -> 0]);
         expect:
@@ -55,7 +56,10 @@ tests:
       - send:
           connection: client
           text: connect anything
-      - wait: 300
+      - run: "return (#0.itc_player in connected_players()) != 0;"
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: client
           text: OUTPUTPREFIX ==START==
@@ -71,6 +75,9 @@ tests:
       - run: 'return typeof(task_stack(#0.itc_task)) == LIST;'
         expect:
           value: 1
+      - run: 'return resume(#0.itc_task);'
+        expect:
+          value: 0
       - read_connection:
           connection: client
         expect:
@@ -88,6 +95,13 @@ tests:
         expect:
           output:
             exact: []
+      - run: "return #0.itc_oob != 0;"
+        expect:
+          value: 1
+        poll_ms: 10000
+      - run: 'return resume(#0.itc_oob);'
+        expect:
+          value: 0
       - read_connection:
           connection: client
         expect:
@@ -110,16 +124,17 @@ tests:
       - run: |
           try unlisten(#0.itc_port); except (ANY) endtry
           try kill_task(#0.itc_task); except (ANY) endtry
+          try kill_task(#0.itc_oob); except (ANY) endtry
           try boot_player(#0.itc_player); except (ANY) endtry
           try recycle(#0.itc_player); except (ANY) endtry
           try recycle(#0.itc_handler); except (ANY) endtry
-          for p in ({"itc_handler", "itc_player", "itc_port", "itc_task"})
+          for p in ({"itc_handler", "itc_player", "itc_port", "itc_task", "itc_oob"})
             try delete_property(#0, p); except (ANY) endtry
           endfor
           return 0;
 
   - name: native_command_suffix_precedes_output_after_suspend
-    requires: {features: [maps], builtins: [notify/4]}
+    requires: {features: [maps], builtins: [connected_players, notify/4]}
     description: Toast do_command_task sends the output suffix after the command's first run returns or suspends, before the suspended task can resume, so output printed after suspend(0) follows the suffix.
     permission: wizard
     steps:
@@ -148,7 +163,10 @@ tests:
       - send:
           connection: client
           text: connect anything
-      - wait: 300
+      - run: "return (#0.sbr_player in connected_players()) != 0;"
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: client
           text: OUTPUTPREFIX ==START==
@@ -174,7 +192,7 @@ tests:
           return 0;
 
   - name: empty_do_command_command_verb_and_huh_run_silently
-    requires: {builtins: [move, typeof]}
+    requires: {builtins: [connected_players, move, typeof]}
     permission: wizard
     description: >
       Verbs with no code still run as tasks: an empty #0-style do_command hook
@@ -213,7 +231,10 @@ tests:
       - send:
           connection: client
           text: connect anything
-      - wait: 300
+      - run: "return (#0.evt_player in connected_players()) != 0;"
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: client
           text: OUTPUTPREFIX ==START==

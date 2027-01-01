@@ -52,23 +52,20 @@ tests:
           return 1;
         as: wizard
         expect: {value: 1}
-      - run: 'suspend(0.05); return #0.cb_events;'
+      - run: 'suspend(0); suspend(0); return #0.cb_events;'
         as: wizard
         expect: {value: []}
       - run: '#0.cb_held = 0; return 1;'
         as: wizard
         expect: {value: 1}
       - run: |
-          for attempt in [1..100]
-            if (length(#0.cb_events)) break; endif
-            suspend(0.01);
-          endfor
           return {
             #0.cb_events == {{1, 314, #-1, #-1, "{verb}", {}, "", #-1, "", "", #-1, "", #0.cb_owner, #-1, {}}},
             #0.cb_frame == {1, "{verb}", #0.cb_owner, #0.cb_proto, #-1}
           };
         as: wizard
         expect: {value: [1, 1]}
+        poll_ms: 10000
       - run: suspend(0); return length(#0.cb_events);
         as: wizard
         expect: {value: 1}

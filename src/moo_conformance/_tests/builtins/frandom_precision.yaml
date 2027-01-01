@@ -1,0 +1,24 @@
+name: frandom_precision
+description: |
+  frandom(min, max, precision) rounds to precision decimal places, 0 to 15, and
+  clamps the result to its bounds (numbers.cc bf_frandom, ToastStunt 2.8.1).
+requires:
+  builtins: [frandom]
+tests:
+  - name: frandom_precision_rounds_and_stays_in_bounds
+    statement: |
+      for i in [1..50]
+        x = frandom(1.0, 2.0, 2);
+        if (x < 1.0 || x > 2.0 || abs(x - tofloat(floatstr(x, 2))) > 0.0000001)
+          return x;
+        endif
+      endfor
+      return {frandom(1.25, 1.25, 0), frandom(3.0, 3.0, 15)};
+    expect:
+      value: [1.25, 3.0]
+
+  - name: frandom_precision_outside_0_to_15_is_invarg
+    statement: |
+      return {`frandom(1.0, 2.0, -1) ! ANY', `frandom(1.0, 2.0, 16) ! ANY'};
+    expect:
+      value: [E_INVARG, E_INVARG]

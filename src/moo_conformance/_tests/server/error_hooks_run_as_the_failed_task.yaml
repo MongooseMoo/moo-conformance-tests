@@ -1,0 +1,115 @@
+name: error_hooks_run_as_the_failed_task
+description: >
+  #0:handle_uncaught_error, #0:handle_task_timeout and #0:handle_lagging_task
+  have the task number and the task_local() value of the run they report. When
+  handle_lagging_task runs for a run that also failed, it replaces the error
+  hook: the failure is reported only if handle_lagging_task fails too, and then
+  to the hook its own failure calls for, with the arguments of the run.
+  (execute.cc run_interpreter.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, delete_verb, ftime, kill_task, load_server_options, queued_tasks, raise, recycle, resume, set_task_local, set_verb_code, suspend, task_id, task_local]
+  features: [fork]
+  config: [managed_server]
+tests:
+  - name: "hook_{case}"
+    permission: wizard
+    table:
+      columns: [case, threshold, lag_code, failure, result]
+      rows:
+        - ["uncaught_error", 5.0, "0;", "raise(E_PERM);", [["handle_uncaught_error", "E_PERM", 5, 1, "mine"]]]
+        - ["timeout", 5.0, "0;", "while (1) endwhile", [["handle_task_timeout", "ticks", 3, 1, "mine"]]]
+        - ["lagging_error", 0.2, "0;", "#0.hooks:busy(0.3); raise(E_PERM);", [["handle_lagging_task", 0, 2, 1, "mine"]]]
+        - ["lagging_return", 0.2, "0;", "#0.hooks:busy(0.3);", [["handle_lagging_task", 0, 2, 1, "mine"]]]
+        - ["lagging_error_and_failing_lag_hook", 0.2, "raise(E_RANGE);", "#0.hooks:busy(0.3); raise(E_PERM);", [["handle_lagging_task", 0, 2, 1, "mine"], ["handle_uncaught_error", "E_PERM", 5, 1, "mine"]]]
+        - ["lagging_error_and_lag_hook_out_of_ticks", 0.2, "while (1) endwhile", "#0.hooks:busy(0.3); raise(E_PERM);", [["handle_lagging_task", 0, 2, 1, "mine"], ["handle_task_timeout", "E_PERM", 5, 1, "mine"]]]
+        - ["lagging_return_and_failing_lag_hook", 0.2, "raise(E_RANGE);", "#0.hooks:busy(0.3);", [["handle_lagging_task", 0, 2, 1, "mine"]]]
+        - ["lag_hook_failing_after_suspend", 0.2, "suspend(0); raise(E_RANGE);", "#0.hooks:busy(0.3); raise(E_PERM);", [["handle_lagging_task", 0, 2, 1, "mine"], ["handle_uncaught_error", "E_RANGE", 5, 1, "mine"]]]
+    steps:
+      - run: |
+          hooks = create($nothing);
+          add_property(#0, "hooks", hooks, {player, "r"});
+          add_property(hooks, "log", {}, {player, "r"});
+          add_property(hooks, "id", 0, {player, "r"});
+          add_property($server_options, "task_lag_threshold", {threshold}, {player, "r"});
+          add_property($server_options, "bg_ticks", 30000000, {player, "r"});
+          add_property($server_options, "bg_seconds", 20, {player, "r"});
+          load_server_options();
+          add_verb(hooks, {player, "rxd", "busy"}, {"this", "none", "this"});
+          set_verb_code(hooks, "busy", {"stop = ftime() + args[1];", "while (ftime() < stop) endwhile"});
+          add_verb(hooks, {player, "rxd", "note"}, {"this", "none", "this"});
+          set_verb_code(hooks, "note", {"{hook, values} = args;", "first = typeof(values[1]) == LIST ? 0 | values[1];", "this.log = {@this.log, {hook, first, length(values), task_id() == this.id, task_local()}};"});
+          for hook in ({"handle_uncaught_error", "handle_task_timeout", "handle_lagging_task"})
+            try
+              delete_verb(#0, hook);
+            except (ANY)
+            endtry
+            add_verb(#0, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(#0, hook, {"#0.hooks:note(verb, args);", hook == "handle_lagging_task" ? "{lag_code}" | "return 1;"});
+          endfor
+          return 1;
+        expect:
+          value: 1
+      - run: |
+          $server_options.bg_ticks = "{case}" == "timeout" ? 2000000 | 30000000;
+          fork (0)
+            #0.hooks.id = task_id();
+            set_task_local("mine");
+            {failure}
+          endfork
+          suspend(1.5);
+          return #0.hooks.log;
+        expect:
+          value: "{result}"
+    cleanup:
+      - run: |
+          for hook in ({"handle_uncaught_error", "handle_task_timeout", "handle_lagging_task"})
+            try
+              delete_verb(#0, hook);
+            except (ANY)
+            endtry
+          endfor
+          for option in ({"task_lag_threshold", "bg_ticks", "bg_seconds"})
+            try
+              delete_property($server_options, option);
+            except (ANY)
+            endtry
+          endfor
+          load_server_options();
+          recycle(#0.hooks);
+          delete_property(#0, "hooks");
+
+  - name: suspended_error_hook_is_reached_by_the_failed_task_number
+    permission: wizard
+    statement: |
+      hooks = create($nothing);
+      add_property(#0, "hooks", hooks, {player, "r"});
+      add_property(hooks, "log", {}, {player, "r"});
+      try
+        delete_verb(#0, "handle_uncaught_error");
+      except (ANY)
+      endtry
+      add_verb(#0, {player, "rxd", "handle_uncaught_error"}, {"this", "none", "this"});
+      set_verb_code(#0, "handle_uncaught_error", {"#0.hooks.log = {@#0.hooks.log, suspend()};"});
+      fork first (0)
+        raise(E_PERM);
+      endfork
+      fork second (0)
+        suspend(0);
+        raise(E_PERM);
+      endfork
+      suspend(0.3);
+      r = {};
+      for row in (queued_tasks())
+        if (row[1] in {first, second})
+          r = {@r, row[7]};
+        endif
+      endfor
+      r = {@r, resume(first, "resumed"), kill_task(second)};
+      suspend(0.1);
+      r = {@r, hooks.log, `kill_task(first) ! ANY', `kill_task(second) ! ANY'};
+      delete_verb(#0, "handle_uncaught_error");
+      recycle(hooks);
+      delete_property(#0, "hooks");
+      return r;
+    expect:
+      value: ["handle_uncaught_error", "handle_uncaught_error", 0, 0, ["resumed"], E_INVARG, E_INVARG]

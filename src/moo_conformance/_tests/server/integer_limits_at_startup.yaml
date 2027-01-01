@@ -1,0 +1,32 @@
+name: integer_limits_at_startup
+description: >
+  At startup the server gives #0.maxint and #0.minint, where they exist, the
+  limits of its integers, whatever the database holds. Oracle: ToastStunt
+  server.cc set_system_object_integer_limits.
+requires:
+  features: [64bit]
+  builtins: [add_property, dump_database, property_info]
+tests:
+  - name: both_properties_are_set_at_startup
+    permission: wizard
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          for p in ({"maxint", "minint"})
+            try
+              add_property(#0, p, 5, {player, "r"});
+            except (E_INVARG)
+            endtry
+            #0.(p) = 5;
+          endfor
+          #0.minint = "five";
+          dump_database();
+          return {#0.maxint, #0.minint};
+        expect:
+          value: [5, "five"]
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: 'return {tostr(#0.maxint), tostr(#0.minint)};'
+        expect:
+          value: ["9223372036854775807", "-9223372036854775807"]
+      - restart_server: {reset_db: true}

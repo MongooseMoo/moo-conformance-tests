@@ -6,8 +6,8 @@ Plan: "go through the last week of Barn development and add new moo conformance 
 - [x] Write the rows. `git status -s src/moo_conformance/_tests` Done when: eleven new files are listed. | Evidence: eleven files.
 - [x] Run them on 64-bit and 32-bit Toast 03af4fa with CI's profile. `moo-conformance --server-command=... --oracle-profile-manifest=... --target-profile-manifest=...` Done when: none fails and only rows that need 64-bit integers are skipped. | Evidence: 117 passed on 64-bit; 115 passed and 2 skipped on 32-bit. Both counts include the admission case.
 - [x] Give the two templates in `repeated_calls_see_changes` different names and run Toast again. `python -m moo_conformance.lint_duplicates` Done when: the lint names none of the new files and Toast passes. | Evidence: the lint names none of them and the commit hook's lint matches its reviewed baseline of 73 groups; 117 passed on 64-bit, 115 passed and 2 skipped on 32-bit.
-- [ ] Commit, push and open the pull request. `gh pr create --repo MongooseMoo/moo-conformance-tests` Done when: the pull request exists.
-- [ ] Merge it once green. `gh pr checks --repo MongooseMoo/moo-conformance-tests --watch` Done when: every check passes and the state is MERGED.
+- [x] Commit, push and open the pull request. `gh pr create --repo MongooseMoo/moo-conformance-tests` Done when: the pull request exists. | Evidence: pull request 391.
+- [x] Merge it once green. `gh pr checks --repo MongooseMoo/moo-conformance-tests --watch` Done when: every check passes and the state is MERGED. | Evidence: every check passed, the three Toast builds included, and GitHub reports MERGED.
 
 ## Goal
 
@@ -48,4 +48,4 @@ Plan: "go through the last week of Barn development and add new moo conformance 
 
 ## Next step
 
-The first open step above.
+Barn fails the three rows under Surprises as soon as it pins a suite that holds them.

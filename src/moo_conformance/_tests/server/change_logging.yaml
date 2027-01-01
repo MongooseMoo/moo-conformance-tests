@@ -1,0 +1,59 @@
+name: change_logging
+description: The server log names who changed a wizard bit or a verb's code
+requires:
+  builtins: [add_verb, create, recycle, server_log, set_verb_code, verb_code]
+  config: [log_file]
+tests:
+  - name: wizard_bit_changes_are_logged_with_a_traceback
+    permission: wizard
+    steps:
+      - run: "o = create(#-1); o.wizard = 0; o.wizard = 1; recycle(o); return 1;"
+        expect: {value: 1}
+      - assert_log: {contains: "WIZARDED: #", timeout_ms: 10000}
+      - assert_log: {contains: " by programmer #"}
+      - assert_log: {contains: "line 3:  Wizard bit set."}
+      - assert_log: {not_contains: "DEWIZARDED: #"}
+
+  - name: clearing_a_wizard_bit_is_logged
+    permission: wizard
+    steps:
+      - run: "o = create(#-1); o.wizard = 1; o.wizard = 0; recycle(o); return 1;"
+        expect: {value: 1}
+      - assert_log: {contains: "DEWIZARDED: #", timeout_ms: 10000}
+      - assert_log: {contains: "line 3:  Wizard bit unset."}
+
+  - name: unchanged_wizard_bit_is_not_logged
+    permission: wizard
+    steps:
+      - run: 'o = create(#-1); o.wizard = 0; recycle(o); server_log("wizard bit unchanged"); return 1;'
+        expect: {value: 1}
+      - assert_log: {contains: "wizard bit unchanged", timeout_ms: 10000}
+      - assert_log: {not_contains: "WIZARDED: #"}
+
+  - name: set_verb_code_is_logged
+    permission: wizard
+    steps:
+      - run: |
+          o = create(#-1);
+          add_verb(o, {player, "rxd", "logged  change"}, {"this", "none", "this"});
+          errors = set_verb_code(o, "change", {"return 1;"});
+          recycle(o);
+          return errors;
+        expect: {value: []}
+      - assert_log: {contains: "CODE_CHANGE: ", timeout_ms: 10000}
+      - assert_log: {contains: ":logged  change"}
+
+  - name: program_command_is_logged
+    permission: wizard
+    steps:
+      - run: |
+          o = create(#-1);
+          add_verb(o, {player, "rwxd", "logged_program"}, {"this", "none", "this"});
+          return o;
+        capture: o
+      - command: ".program {o}:logged_program"
+      - command: "return 1;"
+      - command: "."
+      - assert_log: {contains: ":logged_program via .PROGRAM", timeout_ms: 10000}
+      - run: "code = verb_code({o}, 1); recycle({o}); return code;"
+        expect: {value: ["return 1;"]}

@@ -1,0 +1,23 @@
+name: http_incomplete_error
+description: A bad prefix fails before a line terminator arrives.
+requires:
+  builtins: [read_http, force_input, set_connection_option, suspend]
+  features: [maps, fork]
+tests:
+  - name: http_incomplete_error_{kind}
+    permission: wizard
+    table:
+      columns: [kind, prefix, error]
+      rows:
+        - [method, NONSENSE, INVALID_METHOD]
+        - [version, "GET / HTTP/1.1Host: x", INVALID_VERSION]
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      fork (0)
+        force_input(player, "{prefix}");
+      endfork
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      return result["error"][1];
+    expect:
+      value: "{error}"

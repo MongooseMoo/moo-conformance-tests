@@ -1,0 +1,55 @@
+name: max_background_threads
+description: >
+  A builtin that runs on a background thread raises E_QUOTA while
+  $server_options.max_background_threads calls are unfinished. The option is
+  read at each call, a negative value sets no limit, and set_thread_mode(0)
+  escapes it. (background.cc can_create_thread, background_thread.)
+requires:
+  builtins: [add_property, all_members, connection_name_lookup, curl, delete_property, kill_task, load_server_options, set_thread_mode, sort, sqlite_close, sqlite_execute, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend]
+  features: [fork]
+  config: [managed_server]
+tests:
+  - name: no_threaded_call_passes_a_limit_of_zero
+    permission: wizard
+    statement: |
+      db = sqlite_open(":memory:");
+      add_property($server_options, "max_background_threads", 0, {player, "r"});
+      try
+        r = {`sort({2, 1}) ! ANY', `all_members(1, {1}) ! ANY', `sqlite_query(db, "SELECT 1;") ! ANY', `sqlite_execute(db, "SELECT ?;", {1}) ! ANY', `curl("http://127.0.0.1:1/") ! ANY', `connection_name_lookup(player) ! ANY'};
+        $server_options.max_background_threads = -1;
+        r = {@r, `sort({2, 1}) ! ANY'};
+        $server_options.max_background_threads = 1;
+        r = {@r, `sort({2, 1}) ! ANY'};
+        $server_options.max_background_threads = 0;
+        set_thread_mode(0);
+        r = {@r, `sort({2, 1}) ! ANY'};
+      finally
+        delete_property($server_options, "max_background_threads");
+        sqlite_close(db);
+      endtry
+      return r;
+    expect:
+      value: [E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, [1, 2], [1, 2], [1, 2]]
+
+  - name: an_unfinished_call_counts_against_the_limit
+    permission: wizard
+    statement: |
+      db = sqlite_open(":memory:");
+      add_property($server_options, "max_background_threads", 1, {player, "r"});
+      fork id (0)
+        sqlite_query(db, "WITH RECURSIVE c(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c;");
+      endfork
+      suspend(0.2);
+      r = {`sort({2, 1}) ! ANY'};
+      $server_options.max_background_threads = 2;
+      r = {@r, `sort({2, 1}) ! ANY'};
+      kill_task(id);
+      delete_property($server_options, "max_background_threads");
+      while (sqlite_info(db)["locks"])
+        sqlite_interrupt(db);
+        suspend(0.05);
+      endwhile
+      sqlite_close(db);
+      return r;
+    expect:
+      value: [E_QUOTA, [1, 2]]

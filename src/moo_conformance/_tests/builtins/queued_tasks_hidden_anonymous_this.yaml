@@ -1,0 +1,35 @@
+name: queued_tasks_hidden_anonymous_this
+description: >
+  queued_tasks() lists a programmer's own task whose `this` is an anonymous
+  object of someone else. The row shows an invalid anonymous object in its
+  place. (tasks.cc list_for_forked_task, utils.cc anonymizing_var_ref.)
+requires:
+  builtins: [add_property, add_verb, create, delete_property, kill_task, queued_tasks, recycle, set_task_perms, set_verb_code, typeof, valid]
+  features: [anonymous, fork]
+tests:
+  - name: task_with_an_unowned_anonymous_this_is_listed
+    permission: wizard
+    statement: |
+      class = create($nothing);
+      viewer = create($nothing);
+      viewer.programmer = 1;
+      add_property(class, "anon", 0, {player, ""});
+      add_verb(class, {viewer, "xd", "later"}, {"this", "none", "this"});
+      set_verb_code(class, "later", {"fork id (3600)", "  0;", "endfork", "return id;"});
+      add_verb(class, {viewer, "xd", "look"}, {"this", "none", "this"});
+      set_verb_code(class, "look", {"rows = queued_tasks();", "return {length(rows), rows[1][1] == args[1], typeof(rows[1][9]) == ANON, valid(rows[1][9]), queued_tasks(0, 1)};"});
+      class.anon = create(class, 1);
+      id = class.anon:later();
+      hidden = class:look(id);
+      for row in (queued_tasks())
+        if (row[1] == id)
+          shown = row[9] == class.anon;
+        endif
+      endfor
+      kill_task(id);
+      recycle(class.anon);
+      recycle(class);
+      recycle(viewer);
+      return {hidden, shown};
+    expect:
+      value: [[1, 1, 1, 0, 1], 1]

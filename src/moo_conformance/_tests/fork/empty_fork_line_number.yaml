@@ -1,0 +1,28 @@
+name: empty_fork_line_number
+description: >
+  queued_tasks() lists a fork with an empty body at the line after its fork
+  statement. (tasks.cc list_for_forked_task, decompile.cc find_line_number.)
+requires:
+  builtins: [add_verb, create, kill_task, queued_tasks, recycle, set_verb_code]
+  features: [fork]
+tests:
+  - name: empty_fork_is_listed_after_its_fork_statement
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      add_verb(o, {player, "xd", "start"}, {"this", "none", "this"});
+      set_verb_code(o, "start", {"fork a (3600)", "endfork", "for i in [1..1]", "  x = 1;", "  fork b (3600)", "  endfork", "  x = 2;", "endfor", "fork c (3600)", "  x = 3;", "endfork", "return {a, b, c};"});
+      ids = o:start();
+      lines = {0, 0, 0};
+      for row in (queued_tasks())
+        if (i = row[1] in ids)
+          lines[i] = row[8];
+        endif
+      endfor
+      for id in (ids)
+        kill_task(id);
+      endfor
+      recycle(o);
+      return lines;
+    expect:
+      value: [2, 6, 10]

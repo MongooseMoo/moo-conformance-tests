@@ -6,7 +6,7 @@ Plan: "This is kinda sloppy, get the actual Python code cleaned up with strong t
 - [x] Compare the old and new code on the same inputs: every bundled suite, and generated literals, expectations and database dumps. Check: `git archive origin/main` beside the worktree, same script against both. Done when every difference is explained or fixed | Evidence: 783 bundled suites and 3,405 literals identical; 583 of 105,001 generated outcomes differ, all in the two classes under Surprises
 - [x] Write unit tests for the extracted modules. Check: `pytest tests/test_moo_literals.py tests/test_expectations.py tests/test_database_dump.py`. Done when they pass | Evidence: eight new test files pass, among them parser, expectation, dump, probe, file, step and strict-mypy tests
 - [x] Make CI type-check the tools and benchmarks too. Check: `mypy src/moo_conformance tools bench` in the workflows. Done when the workflow tests pass | Evidence: CI runs it through `tests/test_static_types.py` instead of a workflow edit (see Decisions); 2 passed, for linux and win32
-- [ ] Open the pull request. Check: `gh pr checks --watch`. Done when every check is green
+- [x] Open the pull request. Check: `gh pr checks --watch`. Done when every check is green | Evidence: pull request 394, all checks green; on three ToastStunt builds the new and old harness give equal pass and skip counts (16,431/35, 16,401/65, 16,350/116)
 
 ## Goal
 
@@ -16,7 +16,7 @@ Merging is not ordered.
 
 ## State
 
-In progress on `refactor/typed-python`, worktree `C:/Users/Q/code/moo-conformance-typed`.
+Pull request 394 is open and green, from worktree `C:/Users/Q/code/moo-conformance-typed`. When Q says pull request 396 is on main: merge main, resolve `tests/test_managed_server.py` keeping its event-order checks, run the affected tests, push.
 
 ## Decisions and why
 

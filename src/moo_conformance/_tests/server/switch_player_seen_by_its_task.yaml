@@ -1,0 +1,53 @@
+name: switch_player_seen_by_its_task
+description: >
+  The task that calls switch_player() sees the new player at once, in
+  connected_players(), connected_seconds() and connection_name(). Oracle:
+  ToastStunt server.cc player_switched.
+requires:
+  builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag, switch_player, connected_players, connected_seconds, connection_name]
+tests:
+  - name: "switch_seen_{label}"
+    permission: wizard
+    table:
+      columns: [label, calls, want]
+      rows:
+        - [another_player, "switch_player(a, b);", [[0, 1], 0, E_INVARG, E_INVARG]]
+        - [there_and_back, "switch_player(a, b); switch_player(b, a);", [[1, 0], E_INVARG, 0, "127.0.0.1"]]
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          for p in ({"sw_handler", "sw_a", "sw_b", "sw_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          h = #0.sw_handler = create($nothing);
+          #0.sw_a = create($nothing);
+          #0.sw_b = create($nothing);
+          set_player_flag(#0.sw_a, 1);
+          set_player_flag(#0.sw_b, 1);
+          #0.sw_port = {port};
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return args ? #0.sw_a | 0;"});
+          return listen(h, {port}, ["print-messages" -> 1]);
+        expect: {type: int}
+      - new_connection: {capture: client, port: "{port}"}
+      - send: {connection: client, text: connect}
+        expect:
+          output: {exact: ["*** Connected ***"]}
+      - run: |
+          a = #0.sw_a;
+          b = #0.sw_b;
+          {calls}
+          all = connected_players();
+          return {{a in all != 0, b in all != 0}, `connected_seconds(b) ! ANY', `connected_seconds(a) ! ANY', `connection_name(a, 1) ! ANY'};
+        expect:
+          value: "{want}"
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.sw_port); except (ANY) endtry
+          for o in ({#0.sw_a, #0.sw_b, #0.sw_handler})
+            try recycle(o); except (ANY) endtry
+          endfor
+          for p in ({"sw_handler", "sw_a", "sw_b", "sw_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor

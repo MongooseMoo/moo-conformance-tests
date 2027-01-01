@@ -24,6 +24,23 @@ tests:
         - ["foo", ["foo", ":foo"]]
         - [":foo", [":foo", "::foo"]]
 
+  - name: call_function_pass_drops_a_leading_colon
+    permission: wizard
+    statement: |
+      a = create(#-1);
+      b = create(a);
+      for o in ({a, b})
+        add_verb(o, {player, "rxd", ":show"}, {"this", "none", "this"});
+      endfor
+      set_verb_code(a, 1, {"return verb;"});
+      set_verb_code(b, 1, {"return {verb, pass(), call_function(\"pass\")};"});
+      result = b:(":show")();
+      recycle(b);
+      recycle(a);
+      return result;
+    expect:
+      value: ["show", "show", "show"]
+
   - name: boolean_has_no_prototype
     permission: wizard
     requires:

@@ -71,6 +71,7 @@ def checkpoint_log_pending(text: str, cwd: Path) -> str | None:
         return f"{renamed_temp.name} is not yet renamed"
     return None
 
+
 # Where Linux publishes the port range it assigns to bind(0) and connect().
 EPHEMERAL_PORT_RANGE_PATH = "/proc/sys/net/ipv4/ip_local_port_range"
 
@@ -145,9 +146,16 @@ def find_free_port(claims: ExitStack | None = None) -> int:
 _REAL_POPEN = subprocess.Popen
 
 _TCP_STATES = {
-    "01": "ESTABLISHED", "02": "SYN_SENT", "03": "SYN_RECV", "04": "FIN_WAIT1",
-    "05": "FIN_WAIT2", "07": "CLOSE", "08": "CLOSE_WAIT", "09": "LAST_ACK",
-    "0A": "LISTEN", "0B": "CLOSING",
+    "01": "ESTABLISHED",
+    "02": "SYN_SENT",
+    "03": "SYN_RECV",
+    "04": "FIN_WAIT1",
+    "05": "FIN_WAIT2",
+    "07": "CLOSE",
+    "08": "CLOSE_WAIT",
+    "09": "LAST_ACK",
+    "0A": "LISTEN",
+    "0B": "CLOSING",
 }
 
 
@@ -196,8 +204,7 @@ def describe_port_sockets(port: int) -> str:
                     + command.replace(b"\0", b" ").decode(errors="replace").strip()
                 )
     return "\n".join(
-        f"{state} uid {uid} {owners.get(inode, 'owner not readable')}"
-        for inode, state, uid in rows
+        f"{state} uid {uid} {owners.get(inode, 'owner not readable')}" for inode, state, uid in rows
     )
 
 
@@ -265,9 +272,7 @@ def normalize_process_termination(
     if platform_name == "nt":
         return "abort" if returncode == 3 else None
     abort_signal_number = (
-        int(signal.SIGABRT)
-        if abort_signal_number is None
-        else abort_signal_number
+        int(signal.SIGABRT) if abort_signal_number is None else abort_signal_number
     )
     if platform_name == "posix" and returncode == -abort_signal_number:
         return "abort"
@@ -291,9 +296,7 @@ class ManagedServerLifecycleError(RuntimeError):
         if log_path is not None:
             details.append(f"Server log: {log_path}")
         if log_tail:
-            details.append(
-                f"--- server log tail ---\n{log_tail}\n--- end server log tail ---"
-            )
+            details.append(f"--- server log tail ---\n{log_tail}\n--- end server log tail ---")
         super().__init__("\n".join(details))
         self.returncode = returncode
         self.log_path = log_path
@@ -409,7 +412,9 @@ class ManagedServer:
         return dict(self._process_file_snapshot)
 
     def start(
-        self, db_path: Path | None = None, wait_for_port: bool = True,
+        self,
+        db_path: Path | None = None,
+        wait_for_port: bool = True,
         ignore_sighup: bool = False,
         arguments: list[str] | None = None,
     ) -> None:
@@ -481,9 +486,7 @@ class ManagedServer:
                 pending_copy_path.unlink(missing_ok=True)
                 shutil.copy2(selected_db_path, pending_copy_path)
                 if db_copy_path == previous_db_copy_path and db_copy_path.exists():
-                    rollback_copy_path = db_copy_path.with_name(
-                        db_copy_path.name + ".rollback"
-                    )
+                    rollback_copy_path = db_copy_path.with_name(db_copy_path.name + ".rollback")
                     rollback_copy_path.unlink(missing_ok=True)
                     os.replace(db_copy_path, rollback_copy_path)
                 os.replace(pending_copy_path, db_copy_path)
@@ -524,11 +527,16 @@ class ManagedServer:
                     raise ValueError("ignore_sighup requires POSIX")
                 # exec preserves the managed PID and the inherited SIG_IGN.
                 # Avoid preexec_fn, which is unsafe in a threaded harness.
-                argv = [sys.executable, "-c", (
-                    "import os,signal,sys; "
-                    "signal.signal(signal.SIGHUP, signal.SIG_IGN); "
-                    "os.execvp(sys.argv[1], sys.argv[1:])"
-                ), *argv]
+                argv = [
+                    sys.executable,
+                    "-c",
+                    (
+                        "import os,signal,sys; "
+                        "signal.signal(signal.SIGHUP, signal.SIG_IGN); "
+                        "os.execvp(sys.argv[1], sys.argv[1:])"
+                    ),
+                    *argv,
+                ]
 
             # Start server process
             self._on_restart_command = use_restart_command
@@ -689,12 +697,16 @@ class ManagedServer:
             returncode = self._process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             return None
-        return RestartCommandError(str(ManagedServerLifecycleError(
-            self._with_port_sockets("Managed server exited after opening its port"),
-            returncode=returncode,
-            log_path=self._log_path,
-            log_tail=self._read_log_tail(),
-        )))
+        return RestartCommandError(
+            str(
+                ManagedServerLifecycleError(
+                    self._with_port_sockets("Managed server exited after opening its port"),
+                    returncode=returncode,
+                    log_path=self._log_path,
+                    log_tail=self._read_log_tail(),
+                )
+            )
+        )
 
     def wait_for_exit(self, timeout_ms: int) -> int:
         """Wait for natural process exit without terminating or killing it."""
@@ -703,12 +715,13 @@ class ManagedServer:
         try:
             return self._process.wait(timeout=timeout_ms / 1000.0)
         except subprocess.TimeoutExpired as exc:
-            raise TimeoutError(
-                f"Server did not exit naturally within {timeout_ms} ms"
-            ) from exc
+            raise TimeoutError(f"Server did not exit naturally within {timeout_ms} ms") from exc
 
     def restart(
-        self, db_path: Path | None = None, wait_for_port: bool = True, down_ms: int = 0,
+        self,
+        db_path: Path | None = None,
+        wait_for_port: bool = True,
+        down_ms: int = 0,
         checkpoint_timeout_ms: int | None = None,
         checkpoint_boundary: dict[str, FileSnapshotSignature] | None = None,
         ignore_sighup: bool = False,
@@ -742,8 +755,12 @@ class ManagedServer:
         if down_ms > 0:
             time.sleep(down_ms / 1000.0)
         if arguments is not None:
-            self.start(db_path=db_path, wait_for_port=wait_for_port,
-                       ignore_sighup=ignore_sighup, arguments=arguments)
+            self.start(
+                db_path=db_path,
+                wait_for_port=wait_for_port,
+                ignore_sighup=ignore_sighup,
+                arguments=arguments,
+            )
         elif db_path is None:
             if ignore_sighup:
                 self.start(wait_for_port=wait_for_port, ignore_sighup=True)
@@ -756,7 +773,8 @@ class ManagedServer:
                 self.start(db_path=db_path, wait_for_port=wait_for_port)
 
     def _sync_checkpoint_output(
-        self, timeout_ms: int | None = None,
+        self,
+        timeout_ms: int | None = None,
         boundary: dict[str, FileSnapshotSignature] | None = None,
     ) -> None:
         """Adopt common external checkpoint outputs back into the input DB path.
@@ -876,9 +894,7 @@ class ManagedServer:
             # Check if process died
             if self._process is not None and self._process.poll() is not None:
                 raise self._record_lifecycle_failure(
-                    self._with_port_sockets(
-                        "Managed server exited before accepting connections"
-                    ),
+                    self._with_port_sockets("Managed server exited before accepting connections"),
                     returncode=self._process.returncode,
                 )
 
@@ -891,8 +907,7 @@ class ManagedServer:
                 time.sleep(PORT_POLL_INTERVAL)
 
         raise self._record_lifecycle_failure(
-            f"Managed server did not accept connections on port {self._port} "
-            f"within {timeout}s"
+            f"Managed server did not accept connections on port {self._port} within {timeout}s"
         )
 
     def _wait_for_port_release(self, timeout: float = 30.0) -> None:

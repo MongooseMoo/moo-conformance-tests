@@ -148,7 +148,9 @@ class TestConnection:
         return self._receive_until_quiet()
 
     def send(
-        self, text: str, until: OutputPredicate | None = None,
+        self,
+        text: str,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Send raw text and return output lines."""
@@ -158,7 +160,9 @@ class TestConnection:
         return self._receive_until_quiet(until=until, deadline=deadline)
 
     def send_bytes(
-        self, data: bytes, until: OutputPredicate | None = None,
+        self,
+        data: bytes,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Send raw bytes and return output lines."""
@@ -168,7 +172,8 @@ class TestConnection:
         return self._receive_until_quiet(until=until, deadline=deadline)
 
     def read(
-        self, until: OutputPredicate | None = None,
+        self,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Return pending output lines without sending input."""
@@ -184,7 +189,8 @@ class TestConnection:
             self.sock = None
 
     def _receive_until_quiet(
-        self, until: OutputPredicate | None = None,
+        self,
+        until: OutputPredicate | None = None,
         deadline: float = EXPECTED_OUTPUT_DEADLINE,
     ) -> list[str]:
         """Receive output lines.
@@ -644,9 +650,7 @@ class SocketTransport(MooTransport):
         result.notifications = [{"message": message} for message in notifications]
         return result
 
-    def _split_response_notifications(
-        self, response: str | None
-    ) -> tuple[str | None, list[str]]:
+    def _split_response_notifications(self, response: str | None) -> tuple[str | None, list[str]]:
         """Separate framed notify output from the final eval result."""
         if response is None:
             return None, []

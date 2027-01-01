@@ -51,14 +51,16 @@ def main() -> None:
             if in_a == in_b:
                 gold[case] = in_a
             else:
-                disputes.append({
-                    "case": case,
-                    "feature": feature,
-                    "reader_a": in_a,
-                    "reader_b": in_b,
-                    "evidence": (a[case] if in_a else b[case]).get("evidence", {}).get(feature),
-                    "jev": round(jev[case]["p"].get(feature, 0.0), 3),
-                })
+                disputes.append(
+                    {
+                        "case": case,
+                        "feature": feature,
+                        "reader_a": in_a,
+                        "reader_b": in_b,
+                        "evidence": (a[case] if in_a else b[case]).get("evidence", {}).get(feature),
+                        "jev": round(jev[case]["p"].get(feature, 0.0), 3),
+                    }
+                )
         positives = sum(gold.values())
         sweep = []
         for t in THRESHOLDS:
@@ -68,9 +70,17 @@ def main() -> None:
             precision = tp / (tp + fp) if tp + fp else 1.0
             recall = tp / positives if positives else 1.0
             f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-            sweep.append({"t": t, "tp": tp, "fp": fp, "fn": fn,
-                          "precision": round(precision, 3), "recall": round(recall, 3),
-                          "f1": round(f1, 3)})
+            sweep.append(
+                {
+                    "t": t,
+                    "tp": tp,
+                    "fp": fp,
+                    "fn": fn,
+                    "precision": round(precision, 3),
+                    "recall": round(recall, 3),
+                    "f1": round(f1, 3),
+                }
+            )
         if fixed is not None:
             if feature not in fixed:
                 continue
@@ -83,13 +93,17 @@ def main() -> None:
             "best": best,
             "sweep": sweep,
         }
-        print(f"{feature:22} pos={positives:3} n={len(gold):3}  best t={best['t']:.2f} "
-              f"P={best['precision']:.2f} R={best['recall']:.2f} F1={best['f1']:.2f} "
-              f"(tp={best['tp']} fp={best['fp']} fn={best['fn']})")
+        print(
+            f"{feature:22} pos={positives:3} n={len(gold):3}  best t={best['t']:.2f} "
+            f"P={best['precision']:.2f} R={best['recall']:.2f} F1={best['f1']:.2f} "
+            f"(tp={best['tp']} fp={best['fp']} fn={best['fn']})"
+        )
 
     agree = sum(1 for c in cases for f in features if (f in a[c]["needs"]) == (f in b[c]["needs"]))
-    print(f"\nreaders agree on {agree}/{len(cases) * len(features)} case-feature pairs; "
-          f"{len(disputes)} disputes")
+    print(
+        f"\nreaders agree on {agree}/{len(cases) * len(features)} case-feature pairs; "
+        f"{len(disputes)} disputes"
+    )
     (EVAL / "scores.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (EVAL / "disputes.json").write_text(json.dumps(disputes, indent=2) + "\n", encoding="utf-8")
 

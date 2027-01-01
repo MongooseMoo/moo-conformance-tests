@@ -13,8 +13,15 @@ _CONDITION_RE = re.compile(
 _VERSION_RE = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
 
 SUPPORTED_CONFIG_REQUIREMENTS = frozenset(
-    {"server_dir", "log_file", "managed_server", "server_db_dir", "posix_signals",
-     "named_log_file", "unprivileged_posix"}
+    {
+        "server_dir",
+        "log_file",
+        "managed_server",
+        "server_db_dir",
+        "posix_signals",
+        "named_log_file",
+        "unprivileged_posix",
+    }
 )
 CONFIG_OPTION_MAP = {
     "server_dir": "--moo-server-dir",
@@ -89,8 +96,7 @@ def keeps_database_across_restart(test) -> bool:
     """Whether a ``restart_server`` step restarts on the database the server wrote."""
     steps = [*getattr(test, "steps", ()), *getattr(test, "cleanup", ())]
     return any(
-        step.restart_server is not None and not step.restart_server.reset_db
-        for step in steps
+        step.restart_server is not None and not step.restart_server.reset_db for step in steps
     )
 
 

@@ -176,9 +176,10 @@ def _parse_suspended_task_state(content: str) -> tuple[object, dict[int, int]]:
                 variables[name] = value
         except ValueError:
             continue
-        if cursor >= len(section) or re.fullmatch(
-            r"\d+ rt_stack slots in use", section[cursor]
-        ) is None:
+        if (
+            cursor >= len(section)
+            or re.fullmatch(r"\d+ rt_stack slots in use", section[cursor]) is None
+        ):
             continue
         if "state" in variables:
             state_values.append(variables["state"])
@@ -634,8 +635,13 @@ class YamlTestRunner:
             for step in test.steps:
                 self._validate_step_expectation_route(step, test.name)
 
-                if (self._server_exited and step.assert_log is None and step.assert_file is None
-                        and step.restart_server is None and step.rename_file is None):
+                if (
+                    self._server_exited
+                    and step.assert_log is None
+                    and step.assert_file is None
+                    and step.restart_server is None
+                    and step.rename_file is None
+                ):
                     raise AssertionError(
                         f"Test '{test.name}' may use only assert_log or assert_file after "
                         "wait_for_server_exit"
@@ -721,9 +727,7 @@ class YamlTestRunner:
                             f"Unknown connection '{conn_name}'. Available: "
                             f"{list(connections.keys())}"
                         )
-                    output_lines = connections[conn_name].read(
-                        until=self._expected_output(step)
-                    )
+                    output_lines = connections[conn_name].read(until=self._expected_output(step))
 
                     if step.capture:
                         variables[step.capture] = output_lines
@@ -787,7 +791,9 @@ class YamlTestRunner:
 
                 if step.restart_server:
                     self._execute_restart_server(
-                        step.restart_server.wait_ms, test.name, down_ms=step.restart_server.down_ms,
+                        step.restart_server.wait_ms,
+                        test.name,
+                        down_ms=step.restart_server.down_ms,
                         checkpoint_timeout_ms=step.restart_server.checkpoint_timeout_ms,
                         reset_db=step.restart_server.reset_db,
                         ignore_sighup=step.restart_server.ignore_sighup,
@@ -994,14 +1000,16 @@ class YamlTestRunner:
                     f"Test '{test_name}' {action} only supports an output expectation"
                 )
             return
-        raise AssertionError(
-            f"Test '{test_name}' {action} does not produce an expectation result"
-        )
+        raise AssertionError(f"Test '{test_name}' {action} does not produce an expectation result")
 
     def _execute_restart_server(
-        self, wait_ms: int, test_name: str, down_ms: int = 0,
+        self,
+        wait_ms: int,
+        test_name: str,
+        down_ms: int = 0,
         checkpoint_timeout_ms: int | None = None,
-        reset_db: bool = False, ignore_sighup: bool = False,
+        reset_db: bool = False,
+        ignore_sighup: bool = False,
         arguments: list[str] | None = None,
     ) -> None:
         """Restart managed server and reconnect transport to the same user."""
@@ -1017,8 +1025,10 @@ class YamlTestRunner:
             if reset_db or ignore_sighup or arguments is not None:
                 self.managed_server.restart(
                     db_path=(self._active_server_db_path or self.managed_server.db_path)
-                    if reset_db else None,
-                    down_ms=down_ms, ignore_sighup=ignore_sighup,
+                    if reset_db
+                    else None,
+                    down_ms=down_ms,
+                    ignore_sighup=ignore_sighup,
                     arguments=arguments,
                     checkpoint_timeout_ms=checkpoint_timeout_ms,
                     checkpoint_boundary=(
@@ -1029,7 +1039,8 @@ class YamlTestRunner:
                 self.managed_server.restart(down_ms=down_ms)
             else:
                 self.managed_server.restart(
-                    down_ms=down_ms, checkpoint_timeout_ms=checkpoint_timeout_ms,
+                    down_ms=down_ms,
+                    checkpoint_timeout_ms=checkpoint_timeout_ms,
                     checkpoint_boundary=self._file_boundary,
                 )
         except RestartCommandError:
@@ -1112,9 +1123,7 @@ class YamlTestRunner:
         except RuntimeError as exc:
             raise AssertionError(f"Test '{test_name}' write_stdin failed: {exc}") from exc
 
-    def _execute_wait_for_server_exit(
-        self, expectation: WaitForServerExit, test_name: str
-    ) -> None:
+    def _execute_wait_for_server_exit(self, expectation: WaitForServerExit, test_name: str) -> None:
         """Observe natural exit and assert an exact code or portable termination."""
         if self.managed_server is None:
             raise AssertionError(
@@ -1124,9 +1133,7 @@ class YamlTestRunner:
         try:
             actual_exit_code = self.managed_server.wait_for_exit(expectation.timeout_ms)
         except (RuntimeError, TimeoutError) as exc:
-            raise AssertionError(
-                f"Test '{test_name}' wait_for_server_exit failed: {exc}"
-            ) from exc
+            raise AssertionError(f"Test '{test_name}' wait_for_server_exit failed: {exc}") from exc
         self.transport.disconnect()
         self._server_exited = True
         self._log_offset = self.managed_server.process_log_offset
@@ -1282,8 +1289,7 @@ class YamlTestRunner:
                 )
             except OSError as exc:
                 last_failure = AssertionError(
-                    f"Test '{test_name}' assert_file: could not open "
-                    f"{assertion.path!r}: {exc}"
+                    f"Test '{test_name}' assert_file: could not open {assertion.path!r}: {exc}"
                 )
             else:
                 if not assertion.exists:
@@ -1307,9 +1313,7 @@ class YamlTestRunner:
                             f"Test '{test_name}' assert_file: {assertion.path!r} predates "
                             "the current managed launch/test evidence boundary"
                         )
-                    self._verify_file_bytes(
-                        assertion, actual_bytes, test_name
-                    )
+                    self._verify_file_bytes(assertion, actual_bytes, test_name)
                     return
                 except AssertionError as exc:
                     last_failure = exc
@@ -1418,9 +1422,7 @@ class YamlTestRunner:
             final_info = info
         assert final_info is not None
         if not stat.S_ISREG(final_info.st_mode):
-            raise AssertionError(
-                f"Test '{test_name}' {operation}: target is not a regular file"
-            )
+            raise AssertionError(f"Test '{test_name}' {operation}: target is not a regular file")
         return final_info
 
     def _open_validated_relative_file(
@@ -1438,9 +1440,7 @@ class YamlTestRunner:
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(target, flags)
         try:
-            path_info = self._validate_open_path_components(
-                base, parts, test_name, operation
-            )
+            path_info = self._validate_open_path_components(base, parts, test_name, operation)
             descriptor_info = os.fstat(descriptor)
             if not stat.S_ISREG(descriptor_info.st_mode) or (
                 path_info.st_dev,
@@ -1494,9 +1494,7 @@ class YamlTestRunner:
                 f"structure: {exc}"
             ) from exc
         if not isinstance(state, dict) or state.get("type") != "list":
-            raise AssertionError(
-                f"Test '{test_name}' assert_file: suspended state is not a list"
-            )
+            raise AssertionError(f"Test '{test_name}' assert_file: suspended state is not a list")
         items = state.get("items")
         if not isinstance(items, list) or len(items) != 2:
             raise AssertionError(

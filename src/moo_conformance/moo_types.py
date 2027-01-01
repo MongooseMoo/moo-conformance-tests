@@ -9,6 +9,7 @@ class MooError(str, Enum):
     These match the error names used in MOO code (E_TYPE, E_DIV, etc.)
     and can be used directly in YAML expect.error fields.
     """
+
     E_NONE = "E_NONE"
     E_TYPE = "E_TYPE"
     E_DIV = "E_DIV"
@@ -56,13 +57,14 @@ ERROR_CODES = {
 
 class MooType(IntEnum):
     """MOO type codes (matches typeof() return values)."""
+
     TYPE_INT = 0
     TYPE_OBJ = 1
     TYPE_STR = 2
     TYPE_ERR = 3
     TYPE_LIST = 4
     TYPE_CLEAR = 5  # Internal
-    TYPE_NONE = 6   # Internal
+    TYPE_NONE = 6  # Internal
     TYPE_CATCH = 7  # Internal
     TYPE_FINALLY = 8  # Internal
     TYPE_FLOAT = 9

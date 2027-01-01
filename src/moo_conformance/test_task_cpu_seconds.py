@@ -16,18 +16,21 @@ from .test_conformance import _has_builtin
 def managed_wizard(runner, managed_server):
     if managed_server is None:
         pytest.skip(config_skip_reason("managed_server"))
-    runner.prepare_suite_environment(MooTestSuite(
-        name="task_cpu_seconds", requires=Requirements(builtins=["seconds_left"]),
-    ))
+    runner.prepare_suite_environment(
+        MooTestSuite(
+            name="task_cpu_seconds",
+            requires=Requirements(builtins=["seconds_left"]),
+        )
+    )
     runner.transport.switch_user("wizard")
     return runner.transport
 
 
 def _restore_seconds_option_after_test(request, runner, option):
-    original = runner.transport.execute(f'''
+    original = runner.transport.execute(f"""
         try return {{toliteral($server_options.{option})}};
         except (E_PROPNF) return {{}}; endtry
-    ''')
+    """)
     assert original.success, original
     if original.value:
         restore = f"$server_options.{option} = {original.value[0]};"
@@ -50,7 +53,12 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
     if not hasattr(os, "mkfifo"):
         pytest.skip("Requires POSIX named pipes")
     for builtin in (
-        "file_open", "file_close", "ftime", "load_server_options", "seconds_left", "toliteral",
+        "file_open",
+        "file_close",
+        "ftime",
+        "load_server_options",
+        "seconds_left",
+        "toliteral",
     ):
         if not _has_builtin(runner, builtin):
             pytest.skip(f"Requires builtin: {builtin}")
@@ -78,7 +86,7 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
 
     request.addfinalizer(recycle_driver)
     _restore_seconds_option_after_test(request, runner, "fg_seconds")
-    setup = transport.execute(rf'''
+    setup = transport.execute(rf"""
         try
           $server_options.fg_seconds = 2;
         except (E_PROPNF)
@@ -94,7 +102,7 @@ def test_task_seconds_ignore_synchronous_io_wait(request, runner, managed_wizard
             "file_close(handle);",
             "return {{task_id() == id, ftime() - start > 2.0, seconds_left() > 0}};"
         }});
-    ''')
+    """)
     assert setup.success and setup.value == [], setup
 
     def release_fifo():
@@ -126,7 +134,7 @@ def test_task_seconds_reset_on_resume(request, runner, managed_wizard):
             pytest.skip(f"Requires builtin: {builtin}")
 
     _restore_seconds_option_after_test(request, runner, "bg_seconds")
-    result = managed_wizard.execute('''
+    result = managed_wizard.execute("""
         id = task_id();
         before = seconds_left();
         budget = before + 5;
@@ -139,6 +147,6 @@ def test_task_seconds_reset_on_resume(request, runner, managed_wizard):
         suspend(1);
         after = seconds_left();
         return {task_id() == id, after > before, after <= budget};
-    ''')
+    """)
     assert result.success, result
     assert result.value == [1, 1, 1], result

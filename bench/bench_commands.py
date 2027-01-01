@@ -17,6 +17,7 @@ The login script is newline-separated raw lines sent before the mix; a
 literal {port} is substituted with the server's port (mongoose's trusted-proxy
 prelude embeds it).
 """
+
 from __future__ import annotations
 
 import os

@@ -51,8 +51,8 @@ PROBES = {
     ),
     "toast_errors": "return {typeof(E_FILE), typeof(E_EXEC), typeof(E_INTRPT)} == {3, 3, 3};",
     "misplaced_anchor_errors": (
-        "return {`match(\"ab\", \"a$b\") ! E_INVARG => 1', "
-        "`match(\"abc\", \"a^b\") ! E_INVARG => 1'} == {1, 1};"
+        'return {`match("ab", "a$b") ! E_INVARG => 1\', '
+        '`match("abc", "a^b") ! E_INVARG => 1\'} == {1, 1};'
     ),
     # The same statement the harness probes at run time (test_conformance._has_feature).
     "float_literals_read_back": "return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;",
@@ -99,7 +99,7 @@ def probe_outbound_network(transport: SocketTransport) -> tuple[object, bool]:
         if separator == "/" and reported in ("ON", "OFF"):
             # Toast's slash-only version metadata gives its build default.
             # Its url_encode uses the runtime switch without opening a socket.
-            result = transport.execute("; return `url_encode(\"probe\") ! E_PERM => 0';")
+            result = transport.execute('; return `url_encode("probe") ! E_PERM => 0\';')
             if not result.success:
                 detail = result.error_message or result.error or "unsuccessful execution"
                 raise CapabilityProbeFailure(f"Failed to probe option OUTBOUND_NETWORK: {detail}")

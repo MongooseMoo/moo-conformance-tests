@@ -161,9 +161,9 @@ def range_cases():
                         # the operation happened to return an error.
                         code = (
                             'width = server_version("options/ONLY_32_BITS");\n'
-                            'if (!equal(width, {0}) && !equal(width, #-1))\n'
+                            "if (!equal(width, {0}) && !equal(width, #-1))\n"
                             '  raise(E_INVARG, "Unknown ONLY_32_BITS setting");\nendif\n'
-                            'narrow = equal(width, {0});\n'
+                            "narrow = equal(width, {0});\n"
                             + code
                             + f"return {{status == (narrow ? E_RANGE | E_NONE), "
                             f"equal(root{path}, (narrow ? {literal(source)} | {literal(new)})), "

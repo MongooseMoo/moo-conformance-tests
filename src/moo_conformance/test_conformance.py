@@ -76,20 +76,28 @@ def _probing_restart_engine() -> Iterator[None]:
     global _builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache
     global _version_cache, _restart_engine_caches
     primary: list[Any] = [
-        _builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache
+        _builtin_cache,
+        _feature_cache,
+        _dynamic_feature_cache,
+        _option_cache,
+        _version_cache,
     ]
-    (
-        _builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache
-    ) = _restart_engine_caches
+    (_builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache) = (
+        _restart_engine_caches
+    )
     try:
         yield
     finally:
         _restart_engine_caches = [
-            _builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache
+            _builtin_cache,
+            _feature_cache,
+            _dynamic_feature_cache,
+            _option_cache,
+            _version_cache,
         ]
-        (
-            _builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache
-        ) = primary
+        (_builtin_cache, _feature_cache, _dynamic_feature_cache, _option_cache, _version_cache) = (
+            primary
+        )
 
 
 def _reset_capability_caches_for_tests() -> None:
@@ -114,7 +122,7 @@ def _has_builtin(runner, builtin: str) -> bool:
         result = _execute_probe(
             runner,
             f"builtin {name} via function_info()",
-            f"return function_info({_moo_string_literal(name)});"
+            f"return function_info({_moo_string_literal(name)});",
         )
         if result.success:
             # function_info(name) is {name, min args, max args, types}.
@@ -130,9 +138,7 @@ def _has_builtin(runner, builtin: str) -> bool:
 def _server_features(runner) -> set[str]:
     global _feature_cache
     if _feature_cache is None:
-        result = _execute_probe(
-            runner, "server features", 'return server_version("features");'
-        )
+        result = _execute_probe(runner, "server features", 'return server_version("features");')
         if not result.success:
             raise _probe_failure("server features", result)
         if not isinstance(result.value, list) or any(
@@ -171,14 +177,11 @@ def _has_feature(
                     )
                 recorded.append(arch_bits == 64)
             if "option.ONLY_32_BITS" in profile_features:
-                recorded.append(
-                    not _has_option(runner, "ONLY_32_BITS", profile_features)
-                )
+                recorded.append(not _has_option(runner, "ONLY_32_BITS", profile_features))
         if recorded:
             if any(value != recorded[0] for value in recorded[1:]):
                 raise CapabilityProbeError(
-                    "Failed to probe feature 64bit: conflicting architecture "
-                    "profile values"
+                    "Failed to probe feature 64bit: conflicting architecture profile values"
                 )
             return recorded[0]
         return not _has_option(runner, "ONLY_32_BITS", profile_features)
@@ -186,8 +189,7 @@ def _has_feature(
         value = profile_features[profile_key]
         if not isinstance(value, bool):
             raise CapabilityProbeError(
-                f"Failed to probe feature {feature}: profile value must be boolean, "
-                f"got {value!r}"
+                f"Failed to probe feature {feature}: profile value must be boolean, got {value!r}"
             )
         return value
     if feature == "maps":
@@ -201,7 +203,10 @@ def _has_feature(
     if feature == "connectable_listener_port":
         if not _has_option(runner, "OUTBOUND_NETWORK", profile_features):
             return False
-        return _dynamic_feature(feature, runner, """
+        return _dynamic_feature(
+            feature,
+            runner,
+            """
             available = listeners();
             if (length(available) == 0)
               return 0;
@@ -210,13 +215,18 @@ def _has_feature(
             conn = open_network_connection("localhost", port);
             boot_player(conn);
             return 1;
-        """)
+        """,
+        )
     if feature == "ephemeral_listen":
-        return _dynamic_feature(feature, runner, """
+        return _dynamic_feature(
+            feature,
+            runner,
+            """
             port = listen(player, 0, ["print-messages" -> 1]);
             unlisten(0);
             return 1;
-        """)
+        """,
+        )
     if feature in _SERVER_VERSION_FEATURES:
         return feature in _server_features(runner)
     # Features added with the feature vocabulary are decided only by a profile
@@ -226,10 +236,19 @@ def _has_feature(
 
 # Feature names resolved through server_version("features") before the
 # vocabulary existed; the engines' CI manifests and servers report these.
-_SERVER_VERSION_FEATURES = frozenset({
-    "fork", "forking", "tasks", "exec_support", "command_dispatch",
-    "server_options", "toastcore_fixture", "anonymous", "index_extensions",
-})
+_SERVER_VERSION_FEATURES = frozenset(
+    {
+        "fork",
+        "forking",
+        "tasks",
+        "exec_support",
+        "command_dispatch",
+        "server_options",
+        "toastcore_fixture",
+        "anonymous",
+        "index_extensions",
+    }
+)
 
 
 def _dynamic_feature(feature: str, runner, statement: str) -> bool:
@@ -281,9 +300,7 @@ def _has_option(runner, option: str, profile_features: dict[str, object] | None 
                 "return 1 == 1.0;",
             )
             if not result.success:
-                raise _probe_failure(
-                    f"option {option} via numeric equality semantics", result
-                )
+                raise _probe_failure(f"option {option} via numeric equality semantics", result)
             if type(result.value) is not int or result.value not in (0, 1):
                 raise CapabilityProbeError(
                     f"Failed to probe option {option}: expected semantic result 0 or 1, "
@@ -295,9 +312,7 @@ def _has_option(runner, option: str, profile_features: dict[str, object] | None 
     if option not in _option_cache:
         for key in (f"options.{option}", f"options/{option}"):
             result = _execute_probe(
-                runner,
-                f"option {option}",
-                f"return server_version({_moo_string_literal(key)});"
+                runner, f"option {option}", f"return server_version({_moo_string_literal(key)});"
             )
             if not result.success:
                 if result.error == MooError.E_INVARG:

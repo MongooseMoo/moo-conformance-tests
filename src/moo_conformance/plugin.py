@@ -84,8 +84,7 @@ def _is_canonical_admission_item(item) -> bool:
     return bool(
         module is not None
         and getattr(item, "module", None) is module
-        and getattr(item, "obj", None)
-        is getattr(module, "test_capability_admission", None)
+        and getattr(item, "obj", None) is getattr(module, "test_capability_admission", None)
         and getattr(item, "name", None) == "test_capability_admission"
     )
 
@@ -95,8 +94,7 @@ def _is_packaged_conformance_item(item) -> bool:
     return bool(
         module is not None
         and getattr(item, "module", None) is module
-        and getattr(item, "obj", None)
-        is getattr(module, "test_yaml_conformance", None)
+        and getattr(item, "obj", None) is getattr(module, "test_yaml_conformance", None)
     )
 
 
@@ -107,14 +105,11 @@ def _record_canonical_admission_report(item, report) -> None:
     elif report.when == "call":
         state.canonical_call_passed = report.passed
     elif report.when == "teardown" and report.passed:
-        state.canonical_authorized = (
-            state.canonical_setup_passed and state.canonical_call_passed
-        )
+        state.canonical_authorized = state.canonical_setup_passed and state.canonical_call_passed
 
     if report.failed or report.skipped:
         item.session.shouldfail = (
-            "canonical capability admission did not pass; packaged conformance "
-            "was not executed"
+            "canonical capability admission did not pass; packaged conformance was not executed"
         )
 
 
@@ -505,8 +500,9 @@ def moo_config(
         "server_db_dir": moo_server_db_dir,
         "posix_signals": "1" if os.name == "posix" else None,
         "unprivileged_posix": "1" if os.name == "posix" and os.geteuid() != 0 else None,
-        "named_log_file": "1" if managed_server is not None
-        and "{log}" in managed_server.command_template else None,
+        "named_log_file": "1"
+        if managed_server is not None and "{log}" in managed_server.command_template
+        else None,
     }
 
 
@@ -547,7 +543,12 @@ def transport(request, managed_server) -> Iterator[MooTransport]:
 
 @pytest.fixture(scope="session")
 def runner(
-    request, transport, moo_log_file, moo_server_dir, managed_server, moo_server_db_dir,
+    request,
+    transport,
+    moo_log_file,
+    moo_server_dir,
+    managed_server,
+    moo_server_db_dir,
     restart_engine,
 ) -> YamlTestRunner:
     """Create a test runner with the configured transport."""
@@ -687,9 +688,7 @@ def pytest_generate_tests(metafunc: Any) -> None:
                 "--moo-suite-root requires an independently supplied --candidate-root"
             )
         tests_dir = (
-            Path(configured_root).resolve()
-            if configured_root is not None
-            else get_tests_dir()
+            Path(configured_root).resolve() if configured_root is not None else get_tests_dir()
         )
         if not tests_dir.is_dir():
             raise pytest.UsageError(f"Conformance suite root not found: {tests_dir}")
@@ -759,8 +758,7 @@ def pytest_collection_modifyitems(session, config, items):
     packaged = [
         item
         for item in providers + normal + consumers
-        if _is_packaged_conformance_item(item)
-        or item.get_closest_marker("conformance") is not None
+        if _is_packaged_conformance_item(item) or item.get_closest_marker("conformance") is not None
     ]
     if packaged and not admission:
         evidence_path = config.getoption("--admission-evidence-input")
@@ -893,12 +891,8 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
 def pytest_runtest_setup(item):
     """Skip test if assumed capabilities aren't verified."""
     if (
-        (
-            _is_packaged_conformance_item(item)
-            or item.get_closest_marker("conformance") is not None
-        )
-        and not _admission_runtime_state(item.config).authorized
-    ):
+        _is_packaged_conformance_item(item) or item.get_closest_marker("conformance") is not None
+    ) and not _admission_runtime_state(item.config).authorized:
         raise pytest.UsageError(
             "packaged conformance runtime requires successful execution of the exact "
             "canonical admission test in this session or fully validated external evidence"

@@ -115,9 +115,7 @@ def classify_changed_paths(paths: Iterable[str]) -> ChangeBoundary:
         grouped[_path_kind(path)].append(path)
 
     if grouped["unknown"]:
-        raise ChangeBoundaryError(
-            "unclassified semantic paths: " + ", ".join(grouped["unknown"])
-        )
+        raise ChangeBoundaryError("unclassified semantic paths: " + ", ".join(grouped["unknown"]))
     if grouped["controller"] and grouped["data"]:
         raise ChangeBoundaryError(
             "candidate mixes controller and data changes; land controller changes first, "
@@ -156,15 +154,11 @@ def _tracked_tree(root: str | Path) -> dict[str, tuple[str, str]]:
     )
     if top_level_process.returncode != 0:
         error = top_level_process.stderr.decode("utf-8", errors="replace").strip()
-        raise ChangeBoundaryError(
-            f"tracked-tree root is not a Git repository: {checkout}: {error}"
-        )
+        raise ChangeBoundaryError(f"tracked-tree root is not a Git repository: {checkout}: {error}")
     try:
         top_level = Path(top_level_process.stdout.decode("utf-8").strip()).resolve()
     except UnicodeDecodeError as exc:
-        raise ChangeBoundaryError(
-            f"tracked-tree repository root is not UTF-8: {checkout}"
-        ) from exc
+        raise ChangeBoundaryError(f"tracked-tree repository root is not UTF-8: {checkout}") from exc
     if top_level != checkout:
         raise ChangeBoundaryError(
             "tracked-tree root must be the repository top-level: "
@@ -200,9 +194,7 @@ def _tracked_tree(root: str | Path) -> dict[str, tuple[str, str]]:
         if path in entries:
             raise ChangeBoundaryError(f"duplicate git index path in {checkout}: {path}")
         if mode != "100644" and not (mode == "160000" and path == _TOASTCORE_GITLINK):
-            raise ChangeBoundaryError(
-                f"unsupported git index mode in {checkout}: {path}: {mode}"
-            )
+            raise ChangeBoundaryError(f"unsupported git index mode in {checkout}: {path}: {mode}")
         entries[path] = (mode, object_id)
     if not entries:
         raise ChangeBoundaryError(f"tracked tree is empty: {checkout}")

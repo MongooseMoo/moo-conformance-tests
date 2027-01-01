@@ -122,20 +122,26 @@ def load_profile(name_or_path: str) -> Profile:
         )
 
     options = data.get("options")
-    if not isinstance(options, dict) or set(options) != set(PROFILE_OPTIONS) or any(
-        type(v) is not bool for v in options.values()
+    if (
+        not isinstance(options, dict)
+        or set(options) != set(PROFILE_OPTIONS)
+        or any(type(v) is not bool for v in options.values())
     ):
         raise ValueError(
             f"{path}: options must set each of {', '.join(PROFILE_OPTIONS)} to true or false"
         )
 
     builtins = data.get("builtins")
-    if not isinstance(builtins, dict) or not builtins or any(
-        not isinstance(name, str)
-        or not isinstance(arg_range, list)
-        or len(arg_range) != 2
-        or any(type(n) is not int for n in arg_range)
-        for name, arg_range in builtins.items()
+    if (
+        not isinstance(builtins, dict)
+        or not builtins
+        or any(
+            not isinstance(name, str)
+            or not isinstance(arg_range, list)
+            or len(arg_range) != 2
+            or any(type(n) is not int for n in arg_range)
+            for name, arg_range in builtins.items()
+        )
     ):
         raise ValueError(
             f"{path}: builtins must map every builtin the engine registers to its "

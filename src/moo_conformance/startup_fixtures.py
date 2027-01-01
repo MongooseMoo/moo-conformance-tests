@@ -124,9 +124,7 @@ def validate_startup_fixtures(
             raise StartupFixtureError(f"linked startup fixture entry: {entry.name}")
         if entry.name == _MANIFEST_NAME:
             if not entry.is_file():
-                raise StartupFixtureError(
-                    f"unexpected startup fixture entry: {entry.name}"
-                )
+                raise StartupFixtureError(f"unexpected startup fixture entry: {entry.name}")
             continue
         if entry.name == _SUBMODULE_DIR and entry.is_dir():
             database = entry / _SUBMODULE_DATABASE
@@ -166,14 +164,10 @@ def validate_startup_fixtures(
 
     missing = sorted(expected.keys() - actual_files.keys())
     if missing:
-        raise StartupFixtureError(
-            "missing startup fixture files: " + ", ".join(missing)
-        )
+        raise StartupFixtureError("missing startup fixture files: " + ", ".join(missing))
     unlisted = sorted(actual_files.keys() - expected.keys())
     if unlisted:
-        raise StartupFixtureError(
-            "unlisted startup fixture files: " + ", ".join(unlisted)
-        )
+        raise StartupFixtureError("unlisted startup fixture files: " + ", ".join(unlisted))
 
     evidence: list[FixtureEvidence] = []
     for name in ordered_names:

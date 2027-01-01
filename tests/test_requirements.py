@@ -4,6 +4,7 @@ import pytest
 
 from moo_conformance import plugin
 from moo_conformance.capabilities import CapabilityManager
+from moo_conformance.capability_probes import CapabilityProbes
 from moo_conformance.moo_types import MooError
 from moo_conformance.schema import (
     MooTestCase,
@@ -18,9 +19,6 @@ from moo_conformance.test_conformance import (
     CapabilityProbeError,
     _enforce_skip_condition,
     _enforce_suite_requirements,
-    _has_feature,
-    _reset_capability_caches_for_tests,
-    _snapshot_mutable_capabilities,
 )
 from moo_conformance.test_conformance import (
     test_yaml_conformance as run_yaml_case,
@@ -49,15 +47,13 @@ class QueueTransport:
 
 
 def runner_with(*results: ExecutionResult, current_user: str = "programmer"):
+    transport = QueueTransport(*results, current_user=current_user)
     return SimpleNamespace(
-        transport=QueueTransport(*results, current_user=current_user),
+        transport=transport,
+        probes=CapabilityProbes(transport),
+        restart_engine=None,
         prepare_suite_environment=lambda _suite: None,
     )
-
-
-@pytest.fixture(autouse=True)
-def reset_capability_caches():
-    _reset_capability_caches_for_tests()
 
 
 def test_missing_required_builtin_is_a_declared_skip() -> None:
@@ -68,7 +64,7 @@ def test_missing_required_builtin_is_a_declared_skip() -> None:
     runner = runner_with(ExecutionResult(False, error=MooError.E_INVARG))
 
     with pytest.raises(pytest.skip.Exception, match="Requires builtin: optional_builtin"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 def test_builtin_probe_error_fails_instead_of_becoming_absence() -> None:
@@ -81,7 +77,7 @@ def test_builtin_probe_error_fails_instead_of_becoming_absence() -> None:
     )
 
     with pytest.raises(CapabilityProbeError, match="function_info"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 def test_missing_required_feature_is_a_declared_skip() -> None:
@@ -92,7 +88,7 @@ def test_missing_required_feature_is_a_declared_skip() -> None:
     runner = runner_with(ExecutionResult(True, value=["tasks"]))
 
     with pytest.raises(pytest.skip.Exception, match="Requires feature: toastcore_fixture"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 def test_profile_feature_enables_case_without_runtime_advertisement() -> None:
@@ -102,7 +98,7 @@ def test_profile_feature_enables_case_without_runtime_advertisement() -> None:
     )
     runner = runner_with()
 
-    _enforce_suite_requirements(suite, runner, {}, {"feature.maps": True})
+    _enforce_suite_requirements(suite, runner.probes, {}, {"feature.maps": True})
 
     assert runner.transport.executed == []
 
@@ -111,7 +107,7 @@ def test_maps_requirement_uses_semantics_without_server_advertisement() -> None:
     suite = MooTestSuite(name="map", requires=Requirements(features=["maps"]))
     runner = runner_with(ExecutionResult(True, value=1))
 
-    _enforce_suite_requirements(suite, runner, {})
+    _enforce_suite_requirements(suite, runner.probes, {})
 
     assert runner.transport.executed == ['; return eval("return [1 -> 2];")[1];']
     assert runner.transport.executed_as == ["wizard"]
@@ -124,14 +120,14 @@ def test_maps_syntax_rejection_is_a_declared_skip() -> None:
     runner = runner_with(ExecutionResult(True, value=0))
 
     with pytest.raises(pytest.skip.Exception, match="Requires feature: maps"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 @pytest.mark.parametrize("reads_back", [0, 1])
 def test_float_literals_read_back_is_probed_without_a_profile(reads_back: int) -> None:
     runner = runner_with(ExecutionResult(True, value=reads_back))
 
-    assert _has_feature(runner, "float_literals_read_back") is bool(reads_back)
+    assert runner.probes.has_feature("float_literals_read_back") is bool(reads_back)
     assert runner.transport.executed == [
         "; return tofloat(toliteral(1.0 / 3.0)) == 1.0 / 3.0;"
     ]
@@ -140,8 +136,8 @@ def test_float_literals_read_back_is_probed_without_a_profile(reads_back: int) -
 def test_profile_decides_float_literals_read_back_without_probing() -> None:
     runner = runner_with()
 
-    assert _has_feature(
-        runner, "float_literals_read_back", {"feature.float_literals_read_back": False}
+    assert runner.probes.has_feature(
+        "float_literals_read_back", {"feature.float_literals_read_back": False}
     ) is False
     assert runner.transport.executed == []
 
@@ -150,8 +146,8 @@ def test_profile_decides_float_literals_read_back_without_probing() -> None:
 def test_maps_semantic_result_is_cached(supported: int) -> None:
     runner = runner_with(ExecutionResult(True, value=supported))
 
-    assert _has_feature(runner, "maps") is bool(supported)
-    assert _has_feature(runner, "maps") is bool(supported)
+    assert runner.probes.has_feature("maps") is bool(supported)
+    assert runner.probes.has_feature("maps") is bool(supported)
     assert len(runner.transport.executed) == 1
 
 
@@ -171,9 +167,9 @@ def test_maps_probe_failures_are_not_cached_as_unsupported(result: ExecutionResu
     runner = runner_with(result, ExecutionResult(True, value=1))
 
     with pytest.raises(CapabilityProbeError, match="feature maps"):
-        _has_feature(runner, "maps")
+        runner.probes.has_feature("maps")
 
-    assert _has_feature(runner, "maps") is True
+    assert runner.probes.has_feature("maps") is True
     assert len(runner.transport.executed) == 2
 
 
@@ -186,7 +182,7 @@ def test_maps_transport_exception_is_a_probe_failure(monkeypatch) -> None:
     monkeypatch.setattr(runner.transport, "execute", disconnected)
 
     with pytest.raises(CapabilityProbeError, match="peer closed connection"):
-        _has_feature(runner, "maps")
+        runner.probes.has_feature("maps")
 
 
 def test_profile_feature_disables_case_without_runtime_probe() -> None:
@@ -197,7 +193,7 @@ def test_profile_feature_disables_case_without_runtime_probe() -> None:
     runner = runner_with()
 
     with pytest.raises(pytest.skip.Exception, match="Requires feature: maps"):
-        _enforce_suite_requirements(suite, runner, {}, {"feature.maps": False})
+        _enforce_suite_requirements(suite, runner.probes, {}, {"feature.maps": False})
 
     assert runner.transport.executed == []
 
@@ -211,7 +207,7 @@ def test_profile_feature_rejects_non_boolean_values(value) -> None:
     runner = runner_with()
 
     with pytest.raises(CapabilityProbeError, match="profile value must be boolean"):
-        _enforce_suite_requirements(suite, runner, {}, {"feature.maps": value})
+        _enforce_suite_requirements(suite, runner.probes, {}, {"feature.maps": value})
 
     assert runner.transport.executed == []
 
@@ -226,7 +222,7 @@ def test_feature_probe_error_fails_instead_of_becoming_empty_feature_set() -> No
     )
 
     with pytest.raises(CapabilityProbeError, match="server features"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 @pytest.mark.parametrize(
@@ -262,7 +258,7 @@ def test_64bit_feature_uses_only_32_bits_option(
     runner = runner_with(*probe_results)
 
     try:
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
         skipped = False
     except pytest.skip.Exception:
         skipped = True
@@ -290,7 +286,7 @@ def test_64bit_feature_uses_recorded_runtime_architecture_without_a_probe(
     try:
         _enforce_skip_condition(
             test,
-            runner,
+            runner.probes,
             {"runtime.arch_bits": arch_bits},
         )
         skipped = False
@@ -310,7 +306,7 @@ def test_64bit_feature_rejects_invalid_recorded_runtime_architecture(
     with pytest.raises(CapabilityProbeError, match="runtime.arch_bits"):
         _enforce_skip_condition(
             test,
-            runner_with(),
+            runner_with().probes,
             {"runtime.arch_bits": arch_bits},
         )
 
@@ -332,7 +328,7 @@ def test_64bit_feature_rejects_conflicting_recorded_architecture_options(
     features: dict[str, object],
 ) -> None:
     with pytest.raises(CapabilityProbeError, match="conflicting architecture"):
-        _has_feature(runner_with(), "64bit", features)
+        runner_with().probes.has_feature("64bit", features)
 
 
 @pytest.mark.parametrize(
@@ -359,7 +355,7 @@ def test_64bit_feature_rejects_conflicting_recorded_architecture_options(
 def test_64bit_feature_accepts_consistent_recorded_architecture_facts(
     features: dict[str, object], expected_64bit: bool
 ) -> None:
-    assert _has_feature(runner_with(), "64bit", features) is expected_64bit
+    assert runner_with().probes.has_feature("64bit", features) is expected_64bit
 
 
 def test_minimum_version_is_enforced() -> None:
@@ -370,7 +366,7 @@ def test_minimum_version_is_enforced() -> None:
     runner = runner_with(ExecutionResult(True, value="1.7.9 ToastStunt"))
 
     with pytest.raises(pytest.skip.Exception, match=r"Requires server version >= 1\.8\.1"):
-        _enforce_suite_requirements(suite, runner, {})
+        _enforce_suite_requirements(suite, runner.probes, {})
 
 
 @pytest.mark.parametrize(
@@ -387,7 +383,7 @@ def test_version_probe_errors_fail(result: ExecutionResult) -> None:
     )
 
     with pytest.raises(CapabilityProbeError, match="server version"):
-        _enforce_suite_requirements(suite, runner_with(result), {})
+        _enforce_suite_requirements(suite, runner_with(result).probes, {})
 
 
 def test_missing_required_config_is_a_declared_skip() -> None:
@@ -397,7 +393,7 @@ def test_missing_required_config_is_a_declared_skip() -> None:
     )
 
     with pytest.raises(pytest.skip.Exception, match="Requires config 'server_dir'"):
-        _enforce_suite_requirements(suite, runner_with(), {"server_dir": None})
+        _enforce_suite_requirements(suite, runner_with().probes, {"server_dir": None})
 
 
 def test_canonical_execution_enforces_implicit_managed_restart_requirement() -> None:
@@ -446,7 +442,7 @@ def test_supported_skip_conditions_are_enforced(condition, probe, reason) -> Non
     }
 
     with pytest.raises(pytest.skip.Exception, match=reason):
-        _enforce_skip_condition(test, runner, profile)
+        _enforce_skip_condition(test, runner.probes, profile)
 
 
 @pytest.mark.parametrize(
@@ -478,7 +474,7 @@ def test_any_skip_condition_uses_the_matching_exact_reason(
     with pytest.raises(pytest.skip.Exception, match=reason):
         _enforce_skip_condition(
             test,
-            runner,
+            runner.probes,
             {"option.OUTBOUND_NETWORK": outbound},
         )
 
@@ -492,7 +488,7 @@ def test_option_probe_error_fails_instead_of_becoming_absence() -> None:
     )
 
     with pytest.raises(CapabilityProbeError, match="option OUTBOUND_NETWORK"):
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
 
 
 def test_missing_option_paths_fail_closed() -> None:
@@ -503,7 +499,7 @@ def test_missing_option_paths_fail_closed() -> None:
     )
 
     with pytest.raises(CapabilityProbeError, match="neither supported"):
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
 
     assert len(runner.transport.executed) == 2
 
@@ -522,7 +518,7 @@ def test_promote_numbers_uses_numeric_equality_semantics(
     runner = runner_with(ExecutionResult(True, value=semantic_result))
 
     try:
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
         actual_skipped = False
     except pytest.skip.Exception:
         actual_skipped = True
@@ -542,7 +538,7 @@ def test_promote_numbers_semantic_probe_fails_closed(result: ExecutionResult) ->
     test = MooTestCase(name="conditional", skip_if="not option.PROMOTE_NUMBERS")
 
     with pytest.raises(CapabilityProbeError, match="PROMOTE_NUMBERS"):
-        _enforce_skip_condition(test, runner_with(result), {})
+        _enforce_skip_condition(test, runner_with(result).probes, {})
 
 
 def test_canonical_execution_prepares_suite_before_capability_probes() -> None:
@@ -556,6 +552,8 @@ def test_canonical_execution_prepares_suite_before_capability_probes() -> None:
     transport = PreparedTransport(ExecutionResult(True, value=1))
     runner = SimpleNamespace(
         transport=transport,
+        probes=CapabilityProbes(transport),
+        restart_engine=None,
         prepare_suite_environment=lambda _suite: events.append("prepare"),
         run_suite_setup=lambda _suite: events.append("setup"),
         run_test=lambda _test: events.append("test"),
@@ -600,7 +598,7 @@ def test_option_probe_rejects_malformed_success_values(value) -> None:
     runner = runner_with(ExecutionResult(True, value=value))
 
     with pytest.raises(CapabilityProbeError, match="expected ON, OFF, or #-1"):
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
 
 
 @pytest.mark.parametrize(
@@ -624,14 +622,14 @@ def test_dynamic_admission_uses_wizard_after_programmer_case(
     test = MooTestCase(name="conditional", skip_if=f"not feature.{feature}")
     runner = runner_with(*results, current_user="programmer")
 
-    _enforce_skip_condition(test, runner, {})
+    _enforce_skip_condition(test, runner.probes, {})
 
     assert runner.transport.executed_as == ["wizard"] * len(results)
     assert runner.transport.current_user == "wizard"
     assert runner.transport.executed[-1].lstrip().startswith(";")
 
 
-def test_mutable_capabilities_are_snapshotted_before_order_contamination() -> None:
+def test_answered_probes_are_not_repeated_after_the_server_changes() -> None:
     runner = runner_with(
         ExecutionResult(False, error=MooError.E_INVARG),
         ExecutionResult(True, value="ON"),
@@ -640,7 +638,9 @@ def test_mutable_capabilities_are_snapshotted_before_order_contamination() -> No
         ExecutionResult(True, value=0),
     )
 
-    _snapshot_mutable_capabilities(runner, {})
+    for feature in ("connectable_listener_port", "ephemeral_listen"):
+        runner.probes.has_feature(feature, {})
+    runner.probes.has_option("PROMOTE_NUMBERS", {})
     probe_count = len(runner.transport.executed)
     assert "unlisten(0);" in runner.transport.executed[3]
     runner.transport.results.extend(
@@ -652,18 +652,18 @@ def test_mutable_capabilities_are_snapshotted_before_order_contamination() -> No
 
     _enforce_skip_condition(
         MooTestCase(name="connectable", skip_if="not feature.connectable_listener_port"),
-        runner,
+        runner.probes,
         {},
     )
     _enforce_skip_condition(
         MooTestCase(name="ephemeral", skip_if="not feature.ephemeral_listen"),
-        runner,
+        runner.probes,
         {},
     )
     with pytest.raises(pytest.skip.Exception, match="Requires option: PROMOTE_NUMBERS"):
         _enforce_skip_condition(
             MooTestCase(name="promotion", skip_if="not option.PROMOTE_NUMBERS"),
-            runner,
+            runner.probes,
             {},
         )
 
@@ -678,7 +678,7 @@ def test_dynamic_probe_error_fails_instead_of_becoming_absence() -> None:
     )
 
     with pytest.raises(CapabilityProbeError, match="feature ephemeral_listen"):
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
 
     assert runner.transport.executed_as == ["wizard"]
 
@@ -689,7 +689,7 @@ def test_dynamic_probe_rejects_malformed_success_values(value) -> None:
     runner = runner_with(ExecutionResult(True, value=value))
 
     with pytest.raises(CapabilityProbeError, match="expected 0 or 1"):
-        _enforce_skip_condition(test, runner, {})
+        _enforce_skip_condition(test, runner.probes, {})
 
     assert runner.transport.executed_as == ["wizard"]
 

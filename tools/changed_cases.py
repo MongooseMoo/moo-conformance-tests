@@ -22,8 +22,11 @@ def snapshot(tests_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
     saved = jev_features.TESTS_DIR
     jev_features.TESTS_DIR = tests_dir
     try:
-        tests = {case: state["test_yaml"] for case, state in jev_features.authored_tests()
-                 if not yaml.safe_load(state["test_yaml"]).get("table")}
+        tests = {
+            case: state["test_yaml"]
+            for case, state in jev_features.authored_tests()
+            if not yaml.safe_load(state["test_yaml"]).get("table")
+        }
         tables = {item: state["test_yaml"] for item, state in jev_features.table_items()}
     finally:
         jev_features.TESTS_DIR = saved

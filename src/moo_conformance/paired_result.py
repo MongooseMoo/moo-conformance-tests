@@ -77,9 +77,7 @@ def validate_paired_result(
     admission_bad = admission_bad_identities(admission)
     admission_blocked = admission_blocked_identities(admission)
     counts = admission_counts(admission)
-    admission_succeeded = (
-        admission_exit_code == 0 and not admission_bad and not admission_blocked
-    )
+    admission_succeeded = admission_exit_code == 0 and not admission_bad and not admission_blocked
     admission_junit = parse_admission_junit(
         admission_report_path,
         expected_context=admission_context,
@@ -152,9 +150,7 @@ def validate_paired_result(
         for status in ("passed", "skipped", "failed", "error")
     }
     observed_bad = {
-        case_id
-        for case_id, outcome in outcomes.items()
-        if outcome.status in {"failed", "error"}
+        case_id for case_id, outcome in outcomes.items() if outcome.status in {"failed", "error"}
     }
     bad_outcomes = packaged_counts["failed"] + packaged_counts["error"]
 
@@ -208,11 +204,8 @@ def _parse_required_bad_identities(raw: str) -> list[str]:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ExecutionLedgerError(
-            f"required_bad_identities must be valid JSON: {exc}"
-        ) from exc
-    _validate_identity_list(data)
-    return data
+        raise ExecutionLedgerError(f"required_bad_identities must be valid JSON: {exc}") from exc
+    return _validate_identity_list(data)
 
 
 def _validate_identity_list(value: object) -> list[str]:
@@ -264,9 +257,7 @@ def parse_admission_junit(
         ) from exc
     testcases = list(root.iter("testcase"))
     if len(testcases) != 1:
-        raise ExecutionLedgerError(
-            "admission JUnit must contain exactly one canonical testcase"
-        )
+        raise ExecutionLedgerError("admission JUnit must contain exactly one canonical testcase")
     testcase = testcases[0]
     if (
         testcase.attrib.get("name") != "test_capability_admission"
@@ -328,9 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        required_bad_identities = _parse_required_bad_identities(
-            args.required_bad_identities
-        )
+        required_bad_identities = _parse_required_bad_identities(args.required_bad_identities)
         result = validate_paired_result(
             admission_path=args.admission,
             admission_report_path=args.admission_report,

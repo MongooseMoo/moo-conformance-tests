@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -122,7 +122,7 @@ def render_markdown_report(
     total = sum(len(item.required_shapes) for item in coverage)
     covered = sum(len(item.covered_shapes) for item in coverage)
     missing_items = [item for item in coverage if item.missing_shapes]
-    timestamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     lines = [
         "# Toast Builtin Call-Shape Coverage",

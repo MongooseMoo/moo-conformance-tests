@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from moo_conformance.runner import AssertionError as RunnerAssertionError
+from moo_conformance.expectations import ConformanceAssertionError
 from moo_conformance.runner import YamlTestRunner
-from moo_conformance.schema import validate_test_suite
+from moo_conformance.schema import RestartServer, validate_test_suite
 from moo_conformance.server import ManagedServer, ManagedServerLifecycleError
 
 
@@ -58,7 +58,7 @@ def test_signal_dead_process_has_first_failure_evidence(tmp_path):
 
 def test_signal_requires_managed_server():
     runner = YamlTestRunner(Mock())
-    with pytest.raises(RunnerAssertionError, match="managed server"):
+    with pytest.raises(ConformanceAssertionError, match="managed server"):
         runner.run_test(suite([{"signal_server": "SIGTERM"}]).tests[0])
 
 
@@ -102,7 +102,7 @@ def test_rename_confined_to_managed_directory(tmp_path):
     runner = YamlTestRunner(Mock(), server_dir=str(tmp_path))
     runner.run_test(suite([{"rename_file": {"path": "old.log", "to": "rotated.log"}}]).tests[0])
     assert (tmp_path / "rotated.log").read_text() == "before rotation"
-    with pytest.raises(RunnerAssertionError, match="outside|escapes"):
+    with pytest.raises(ConformanceAssertionError, match="outside|escapes"):
         runner.run_test(suite([
             {"rename_file": {"path": "rotated.log", "to": "../escaped.log"}}
         ]).tests[0])
@@ -113,7 +113,7 @@ def test_rename_does_not_overwrite_existing_file(tmp_path):
     (tmp_path / "old").write_text("old")
     (tmp_path / "new").write_text("new")
     runner = YamlTestRunner(Mock(), server_dir=str(tmp_path))
-    with pytest.raises(RunnerAssertionError, match="exists"):
+    with pytest.raises(ConformanceAssertionError, match="exists"):
         runner.run_test(suite([{"rename_file": {"path": "old", "to": "new"}}]).tests[0])
     assert (tmp_path / "new").read_text() == "new"
 
@@ -147,7 +147,7 @@ def test_restart_after_observed_exit_reconnects_and_clears_exit_state(tmp_path):
     server.process_file_snapshot = {}
     runner = YamlTestRunner(Mock(), managed_server=server)
     runner._server_exited = True
-    runner._execute_restart_server(0, "case", reset_db=True)
+    runner._execute_restart_server(RestartServer(reset_db=True), "case")
     assert not runner._server_exited
     assert server.restart.call_args.kwargs["db_path"] == server.db_path
     runner.transport.connect.assert_called_once()

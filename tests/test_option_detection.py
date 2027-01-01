@@ -1,6 +1,4 @@
-from types import SimpleNamespace
-
-from moo_conformance.test_conformance import _has_option
+from moo_conformance.capability_probes import CapabilityProbes
 
 
 class FailingTransport:
@@ -9,10 +7,6 @@ class FailingTransport:
 
 
 def test_has_option_uses_validated_profile_feature_before_server_probe():
-    runner = SimpleNamespace(transport=FailingTransport())
+    probes = CapabilityProbes(FailingTransport())
 
-    assert _has_option(
-        runner,
-        "PROMOTE_NUMBERS",
-        {"option.PROMOTE_NUMBERS": True},
-    )
+    assert probes.has_option("PROMOTE_NUMBERS", {"option.PROMOTE_NUMBERS": True})

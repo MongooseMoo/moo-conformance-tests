@@ -1,6 +1,12 @@
 """MOO type constants and error codes for conformance tests."""
 
 from enum import Enum, IntEnum
+from typing import TypeAlias, Union
+
+# A MOO value as the harness holds it. Object numbers and error codes are strings
+# (see moo_literals); None is a command that returned nothing.
+MooKey: TypeAlias = Union[str, int, float]
+MooValue: TypeAlias = Union[MooKey, None, list["MooValue"], dict[MooKey, "MooValue"]]
 
 
 class MooError(str, Enum):
@@ -9,6 +15,7 @@ class MooError(str, Enum):
     These match the error names used in MOO code (E_TYPE, E_DIV, etc.)
     and can be used directly in YAML expect.error fields.
     """
+
     E_NONE = "E_NONE"
     E_TYPE = "E_TYPE"
     E_DIV = "E_DIV"
@@ -56,13 +63,14 @@ ERROR_CODES = {
 
 class MooType(IntEnum):
     """MOO type codes (matches typeof() return values)."""
+
     TYPE_INT = 0
     TYPE_OBJ = 1
     TYPE_STR = 2
     TYPE_ERR = 3
     TYPE_LIST = 4
     TYPE_CLEAR = 5  # Internal
-    TYPE_NONE = 6   # Internal
+    TYPE_NONE = 6  # Internal
     TYPE_CATCH = 7  # Internal
     TYPE_FINALLY = 8  # Internal
     TYPE_FLOAT = 9
@@ -88,24 +96,9 @@ TYPE_NAMES = {
 }
 
 
-# Special object constants
-NOTHING = -1
-AMBIGUOUS_MATCH = -2
-FAILED_MATCH = -3
-
-
-def is_error_value(value) -> bool:
-    """Check if a value represents a MOO error."""
-    if isinstance(value, str) and value.startswith("E_"):
-        return value in ERROR_CODES
-    return False
-
-
-def parse_error(value: str) -> MooError | None:
-    """Parse an error string to MooError enum."""
-    if isinstance(value, str) and value.startswith("E_"):
-        try:
-            return MooError(value)
-        except ValueError:
-            return None
-    return None
+def parse_error(name: str) -> MooError | None:
+    """The error code called ``name``, or None when MOO has no such error."""
+    try:
+        return MooError(name)
+    except ValueError:
+        return None

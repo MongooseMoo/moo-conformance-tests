@@ -12,6 +12,7 @@ from __future__ import annotations
 import statistics
 import sys
 import time
+from dataclasses import dataclass
 
 from moo_conformance.transport import SocketTransport
 
@@ -75,19 +76,30 @@ RAISE_LIMITS = (
 REPEATS = 5
 
 
-def bench_server(name: str, port: int) -> dict[str, dict]:
+@dataclass(frozen=True)
+class Timing:
+    """One workload's result on one server."""
+
+    correct: bool
+    min_ms: float
+    median_ms: float
+
+
+def bench_server(name: str, port: int) -> dict[str, Timing | None]:
+    """Time every workload; None marks one the server failed to run."""
     t = SocketTransport(host="localhost", port=port)
     t.connect("wizard")
     assert t.sock is not None
     t.sock.settimeout(180)  # heavy loops can run many seconds
     t.execute(RAISE_LIMITS)  # idempotent; ensures ceiling is raised
 
-    results: dict[str, dict] = {}
+    results: dict[str, Timing | None] = {}
     for wname, code, expected in WORKLOADS:
         # warm-up (parse/compile, JIT-ish warm caches) — not timed
         warm = t.execute(code)
         if not warm.success:
-            results[wname] = {"error": warm.error_message or "exec failed"}
+            print(f"{name} {wname}: {warm.error_message or 'exec failed'}", file=sys.stderr)
+            results[wname] = None
             continue
         times = []
         r = warm
@@ -95,12 +107,11 @@ def bench_server(name: str, port: int) -> dict[str, dict]:
             start = time.perf_counter()
             r = t.execute(code)
             times.append(time.perf_counter() - start)
-        results[wname] = {
-            "value": r.value,
-            "ok_value": (expected is None or r.value == expected),
-            "min_ms": min(times) * 1000,
-            "median_ms": statistics.median(times) * 1000,
-        }
+        results[wname] = Timing(
+            correct=expected is None or r.value == expected,
+            min_ms=min(times) * 1000,
+            median_ms=statistics.median(times) * 1000,
+        )
     t.disconnect()
     return results
 
@@ -122,22 +133,17 @@ def main() -> None:
     print(header)
     print("-" * len(header))
     for wname, _code, _exp in WORKLOADS:
-        cells = []
-        mins = {}
-        for nm in names:
-            r = all_results[nm].get(wname, {})
-            if "error" in r:
-                cells.append(f"{'ERR':>20}")
-                mins[nm] = None
-            else:
-                flag = "" if r["ok_value"] else "!"
-                cells.append(f"{r['min_ms']:>10.2f}[{r['median_ms']:.1f}]{flag:>3}")
-                mins[nm] = r["min_ms"]
+        timings = [all_results[nm][wname] for nm in names]
+        cells = [
+            f"{'ERR':>20}"
+            if timing is None
+            else f"{timing.min_ms:>10.2f}[{timing.median_ms:.1f}]{'' if timing.correct else '!':>3}"
+            for timing in timings
+        ]
         ratio = ""
-        if len(names) == 2 and all(mins[nm] for nm in names):
-            a, b = mins[names[0]], mins[names[1]]
-            if a and b:
-                ratio = f"  {names[1]}/{names[0]}={b / a:.1f}x"
+        if len(timings) == 2 and timings[0] is not None and timings[1] is not None:
+            slowdown = timings[1].min_ms / timings[0].min_ms
+            ratio = f"  {names[1]}/{names[0]}={slowdown:.1f}x"
         print(f"{wname:<24}" + "".join(cells) + ratio)
 
 

@@ -300,10 +300,7 @@ def test_admission_probes_live_capabilities_with_a_selection_profile(
             [f"--oracle-profile-manifest={manifest}", f"--target-profile-manifest={manifest}"]
         )
 
-    try:
-        result = pytester.runpytest_inprocess(*args)
-    finally:
-        test_conformance._reset_capability_caches_for_tests()
+    result = pytester.runpytest_inprocess(*args)
     data = json.loads(receipt.read_text(encoding="utf-8"))
     probes = {probe["identity"]: probe for probe in data["probes"]}
     outbound = probes["admission::option.OUTBOUND_NETWORK"]

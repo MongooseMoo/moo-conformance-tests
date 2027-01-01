@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 from typing import Iterator
 
@@ -55,7 +56,7 @@ def iter_confined_files(
         for name in list(directory_names):
             entry = current_path / name
             require_confined_path(anchor, entry, label=entry_label, kind="directory")
-            if _is_link_or_junction(entry):
+            if is_link_or_junction(entry):
                 directory_names.remove(name)
         for name in file_names:
             entry = current_path / name
@@ -95,7 +96,13 @@ def _resolve_existing(path: str | Path, label: str) -> Path:
         raise CandidatePathError(f"{label} cannot be resolved: {path}: {exc}") from exc
 
 
-def _is_link_or_junction(path: Path) -> bool:
+def is_link_or_reparse_point(info: os.stat_result) -> bool:
+    """Whether ``os.lstat`` described a symbolic link or a Windows reparse point."""
+    attributes: int = getattr(info, "st_file_attributes", 0)
+    return stat.S_ISLNK(info.st_mode) or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def is_link_or_junction(path: Path) -> bool:
     if path.is_symlink():
         return True
     is_junction = getattr(path, "is_junction", None)

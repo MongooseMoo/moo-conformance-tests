@@ -1,7 +1,7 @@
 import pytest
 
+from moo_conformance.expectations import ConformanceAssertionError, verify_output
 from moo_conformance.moo_types import MooError
-from moo_conformance.runner import AssertionError as RunnerAssertionError
 from moo_conformance.runner import YamlTestRunner
 from moo_conformance.schema import (
     Expectation,
@@ -105,7 +105,7 @@ def test_run_step_enforces_every_result_expectation(
         steps=[MooTestStep(run="1", expect=expectation)],
     )
 
-    with pytest.raises(RunnerAssertionError, match=message):
+    with pytest.raises(ConformanceAssertionError, match=message):
         runner.run_test(test)
 
 
@@ -128,7 +128,7 @@ def test_satisfies_rejects_false_predicate_for_both_execution_paths(as_step: boo
         else MooTestCase(name="test satisfies", code="{1, 2}", expect=expectation)
     )
 
-    with pytest.raises(RunnerAssertionError, match="satisf"):
+    with pytest.raises(ConformanceAssertionError, match="satisf"):
         runner.run_test(test)
 
 
@@ -168,7 +168,7 @@ def test_satisfies_reports_predicate_execution_errors() -> None:
         expect=Expectation(satisfies="broken(__actual__)"),
     )
 
-    with pytest.raises(RunnerAssertionError, match="predicate exploded"):
+    with pytest.raises(ConformanceAssertionError, match="predicate exploded"):
         runner.run_test(test)
 
 
@@ -187,6 +187,7 @@ def test_satisfies_predicate_is_not_rewritten_by_a_table_value_column() -> None:
         }
     )
 
+    assert suite.tests[0].code == "3"
     assert suite.tests[0].expect.satisfies == "__actual__ == 3"
 
 
@@ -199,7 +200,7 @@ def test_satisfies_rejects_anonymous_values_that_cannot_be_round_tripped() -> No
         expect=Expectation(satisfies="typeof(__actual__) == ANON"),
     )
 
-    with pytest.raises(RunnerAssertionError, match="cannot be round-tripped"):
+    with pytest.raises(ConformanceAssertionError, match="cannot be round-tripped"):
         runner.run_test(test)
 
     assert transport.executed == ["return create($nothing, 1);"]
@@ -214,7 +215,7 @@ def test_match_does_not_suppress_notification_verification() -> None:
         expect=Expectation(match="ok", notifications=["missing"]),
     )
 
-    with pytest.raises(RunnerAssertionError, match="expected notification"):
+    with pytest.raises(ConformanceAssertionError, match="expected notification"):
         runner.run_test(test)
 
 
@@ -240,7 +241,7 @@ def test_error_and_match_do_not_suppress_notification_verification() -> None:
         ),
     )
 
-    with pytest.raises(RunnerAssertionError, match="expected notification"):
+    with pytest.raises(ConformanceAssertionError, match="expected notification"):
         runner.run_test(test)
 
 
@@ -255,15 +256,13 @@ def test_match_cannot_hide_an_error_when_a_success_assertion_is_present() -> Non
         expect=Expectation(match="matched", type="str"),
     )
 
-    with pytest.raises(RunnerAssertionError, match="expected success"):
+    with pytest.raises(ConformanceAssertionError, match="expected success"):
         runner.run_test(test)
 
 
 def test_output_enforces_every_configured_assertion_mode() -> None:
-    runner = YamlTestRunner(FakeTransport([]))  # type: ignore[arg-type]
-
-    with pytest.raises(RunnerAssertionError, match="expected output to contain"):
-        runner._verify_output(
+    with pytest.raises(ConformanceAssertionError, match="expected output to contain"):
+        verify_output(
             OutputExpect(exact="actual", contains="missing"),
             ["actual"],
             "combined output assertions",
@@ -271,12 +270,11 @@ def test_output_enforces_every_configured_assertion_mode() -> None:
 
 
 def test_exact_empty_output_is_line_precise() -> None:
-    runner = YamlTestRunner(FakeTransport([]))  # type: ignore[arg-type]
     expectation = OutputExpect(exact=[])
 
-    runner._verify_output(expectation, [], "empty output")
-    with pytest.raises(RunnerAssertionError, match="expected output lines"):
-        runner._verify_output(expectation, [""], "empty output")
+    verify_output(expectation, [], "empty output")
+    with pytest.raises(ConformanceAssertionError, match="expected output lines"):
+        verify_output(expectation, [""], "empty output")
 
 
 def test_polled_run_step_reruns_until_its_expectation_holds() -> None:
@@ -307,7 +305,7 @@ def test_polled_run_step_reports_the_last_failure_at_its_deadline() -> None:
     transport = FakeTransport([ExecutionResult(success=True, value=0)] * 1000)
     runner = YamlTestRunner(transport)  # type: ignore[arg-type]
 
-    with pytest.raises(RunnerAssertionError, match="expected value 1, but got 0"):
+    with pytest.raises(ConformanceAssertionError, match="expected value 1, but got 0"):
         runner.run_test(
             MooTestCase(
                 name="polled",
@@ -325,7 +323,7 @@ def test_unpolled_run_step_executes_once() -> None:
     transport = FakeTransport([ExecutionResult(success=True, value=0)] * 5)
     runner = YamlTestRunner(transport)  # type: ignore[arg-type]
 
-    with pytest.raises(RunnerAssertionError):
+    with pytest.raises(ConformanceAssertionError):
         runner.run_test(
             MooTestCase(
                 name="unpolled",
@@ -406,7 +404,7 @@ def test_raw_reads_wait_for_their_output_expectation() -> None:
 def test_direct_steps_cannot_bypass_expectation_route_validation(step: MooTestStep) -> None:
     runner = YamlTestRunner(FakeTransport([]))  # type: ignore[arg-type]
 
-    with pytest.raises(RunnerAssertionError):
+    with pytest.raises(ConformanceAssertionError):
         runner.run_test(MooTestCase(name="direct route", steps=[step]))
 
 

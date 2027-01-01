@@ -69,7 +69,8 @@ def test_yaml_checkpoint_deadline_reaches_restart_with_test_boundary(tmp_path):
     runner._file_boundary = boundary
     runner._execute_steps(suite.tests[0])
     server.restart.assert_called_once_with(
-        down_ms=0, checkpoint_timeout_ms=5000, checkpoint_boundary=boundary)
+        db_path=None, down_ms=0, checkpoint_timeout_ms=5000, checkpoint_boundary=boundary,
+        ignore_sighup=False, arguments=None)
 
 
 @pytest.mark.parametrize('deadline', [-1, True, '5000', 1.5, None])

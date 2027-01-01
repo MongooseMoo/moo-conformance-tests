@@ -11,11 +11,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import yaml
 
 from .conditions import parse_skip_conditions
+
+if TYPE_CHECKING:
+    from .schema import MooTestCase, MooTestSuite
 
 _PACKAGE = Path(__file__).parent
 PROFILES_DIR = _PACKAGE / "profiles"
@@ -157,12 +160,12 @@ def load_profile(name_or_path: str) -> Profile:
     )
 
 
-def required_features(suite: Any, test: Any) -> list[str]:
+def required_features(suite: MooTestSuite, test: MooTestCase) -> list[str]:
     names = [*suite.requires.features, *test.requires.features]
     return list(dict.fromkeys(names))
 
 
-def unmet_requirements(profile: Profile, suite: Any, test: Any) -> list[str]:
+def unmet_requirements(profile: Profile, suite: MooTestSuite, test: MooTestCase) -> list[str]:
     """Each declared need of this test that the profile does not meet."""
     unmet = [
         f"feature.{name}"

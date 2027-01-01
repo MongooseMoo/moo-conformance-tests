@@ -205,8 +205,7 @@ def _parse_required_bad_identities(raw: str) -> list[str]:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ExecutionLedgerError(f"required_bad_identities must be valid JSON: {exc}") from exc
-    _validate_identity_list(data)
-    return data
+    return _validate_identity_list(data)
 
 
 def _validate_identity_list(value: object) -> list[str]:

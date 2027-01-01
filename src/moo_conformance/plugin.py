@@ -18,13 +18,16 @@ Usage from command line:
     pytest --pyargs moo_conformance --moo-port=7777
 """
 
-import importlib.resources
+from __future__ import annotations
+
 import json
 import os
 import sys
-from dataclasses import dataclass
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import pytest
 import yaml
@@ -36,6 +39,7 @@ from .admission import (
     load_admission_evidence,
 )
 from .capabilities import CapabilityManager
+from .capability_probes import RestartEngine
 from .conditions import (
     declared_literal_skip_reason,
     declared_runtime_skip_reasons,
@@ -71,34 +75,58 @@ class _AdmissionRuntimeState:
         return self.external_authorized or self.canonical_authorized
 
 
-def _admission_runtime_state(config) -> _AdmissionRuntimeState:
-    state = getattr(config, "_moo_admission_runtime_state", None)
-    if state is None:
-        state = _AdmissionRuntimeState()
-        config._moo_admission_runtime_state = state
-    return state
+@dataclass
+class _ProfileRun:
+    """A --profile selection: which tests it left out, and how the others ended."""
+
+    profile: Profile
+    # Unmet requirement -> IDs of the tests that declare it.
+    excluded: dict[str, list[str]] = field(default_factory=dict)
+    # Test ID -> (its required features, its outcome).
+    outcomes: dict[str, tuple[list[str], str]] = field(default_factory=dict)
 
 
-def _is_canonical_admission_item(item) -> bool:
+_ADMISSION_STATE = pytest.StashKey[_AdmissionRuntimeState]()
+_PROFILE_RUN = pytest.StashKey[_ProfileRun]()
+
+
+@contextmanager
+def _as_usage_error(error: type[Exception], prefix: str = "") -> Iterator[None]:
+    """Report a rejected option or data path as a pytest usage error."""
+    try:
+        yield
+    except error as exc:
+        raise pytest.UsageError(f"{prefix}{exc}") from exc
+
+
+def _admission_runtime_state(config: pytest.Config) -> _AdmissionRuntimeState:
+    return config.stash.setdefault(_ADMISSION_STATE, _AdmissionRuntimeState())
+
+
+def _is_harness_test(item: pytest.Item, name: str) -> bool:
+    """Whether an item runs the named function of this package's test_conformance."""
     module = sys.modules.get("moo_conformance.test_conformance")
-    return bool(
+    return (
         module is not None
         and getattr(item, "module", None) is module
-        and getattr(item, "obj", None) is getattr(module, "test_capability_admission", None)
-        and getattr(item, "name", None) == "test_capability_admission"
+        and getattr(item, "obj", None) is getattr(module, name, None)
     )
 
 
-def _is_packaged_conformance_item(item) -> bool:
-    module = sys.modules.get("moo_conformance.test_conformance")
-    return bool(
-        module is not None
-        and getattr(item, "module", None) is module
-        and getattr(item, "obj", None) is getattr(module, "test_yaml_conformance", None)
-    )
+def _is_canonical_admission_item(item: pytest.Item) -> bool:
+    name = "test_capability_admission"
+    return _is_harness_test(item, name) and item.name == name
 
 
-def _record_canonical_admission_report(item, report) -> None:
+def _is_packaged_conformance_item(item: pytest.Item) -> bool:
+    return _is_harness_test(item, "test_yaml_conformance")
+
+
+def _requires_admission(item: pytest.Item) -> bool:
+    return _is_packaged_conformance_item(item) or item.get_closest_marker("conformance") is not None
+
+
+def _record_canonical_admission_report(item: pytest.Item, report: pytest.TestReport) -> None:
     state = _admission_runtime_state(item.config)
     if report.when == "setup":
         state.canonical_setup_passed = report.passed
@@ -113,12 +141,13 @@ def _record_canonical_admission_report(item, report) -> None:
         )
 
 
-def _record_managed_lifecycle_failure(item, call, report) -> None:
+def _record_managed_lifecycle_failure(
+    item: pytest.Item, call: pytest.CallInfo[None], report: pytest.TestReport
+) -> None:
     """Stop packaged execution after one root managed-server lifecycle failure."""
     if not report.failed or not _is_packaged_conformance_item(item):
         return
-    excinfo = getattr(call, "excinfo", None)
-    failure = getattr(excinfo, "value", None)
+    failure = call.excinfo.value if call.excinfo is not None else None
     if not isinstance(failure, ManagedServerLifecycleError):
         return
     item.session.shouldfail = (
@@ -128,37 +157,16 @@ def _record_managed_lifecycle_failure(item, call, report) -> None:
 
 
 def get_tests_dir() -> Path:
-    """Get the path to the bundled tests directory.
-
-    Uses importlib.resources to find the _tests directory within the package.
-    """
-    # Python 3.9+ style
-    try:
-        files = importlib.resources.files("moo_conformance")
-        tests_path = files / "_tests"
-        # For traversable resources, we need to get the actual path
-        if hasattr(tests_path, "_path"):
-            return Path(tests_path._path)
-        # Fallback for different resource implementations
-        return Path(str(tests_path))
-    except (TypeError, AttributeError):
-        # Fallback to __file__ based approach
-        return Path(__file__).parent / "_tests"
+    """Get the path to the bundled tests directory."""
+    return Path(__file__).parent / "_tests"
 
 
 def get_db_path() -> Path:
     """Get the path to the bundled Test.db file."""
-    try:
-        files = importlib.resources.files("moo_conformance")
-        db_path = files / "_db" / "Test.db"
-        if hasattr(db_path, "_path"):
-            return Path(db_path._path)
-        return Path(str(db_path))
-    except (TypeError, AttributeError):
-        return Path(__file__).parent / "_db" / "Test.db"
+    return Path(__file__).parent / "_db" / "Test.db"
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: pytest.Parser) -> None:
     """Add conformance test command line options."""
     parser.addoption("--moo-host", default="localhost", help="MOO server host (default: localhost)")
     parser.addoption("--moo-port", default=None, type=int, help="MOO server port (default: 7777)")
@@ -275,8 +283,8 @@ def pytest_addoption(parser):
     )
 
 
-def _load_login_script(request) -> list[str] | None:
-    env_name = request.config.getoption("--moo-login-script-env")
+def _load_login_script(config: pytest.Config) -> list[str] | None:
+    env_name = config.getoption("--moo-login-script-env")
     if env_name is None:
         return None
 
@@ -296,7 +304,7 @@ def _load_login_script(request) -> list[str] | None:
 
 
 @pytest.fixture(scope="session")
-def managed_server(request) -> Iterator[ManagedServer | None]:
+def managed_server(request: pytest.FixtureRequest) -> Iterator[ManagedServer | None]:
     """Start a managed MOO server if --server-command is provided."""
     command = request.config.getoption("--server-command")
     if command is None:
@@ -321,15 +329,13 @@ def managed_server(request) -> Iterator[ManagedServer | None]:
 
     candidate_root = request.config.getoption("--candidate-root")
     if candidate_root is not None:
-        try:
+        with _as_usage_error(CandidatePathError):
             db_path = require_confined_path(
                 candidate_root,
                 db_path,
                 label="candidate primary database",
                 kind="file",
             )
-        except CandidatePathError as exc:
-            raise pytest.UsageError(str(exc)) from exc
 
     server = ManagedServer(
         command,
@@ -352,47 +358,40 @@ def managed_server(request) -> Iterator[ManagedServer | None]:
         server.stop()
 
 
-@dataclass
-class RestartEngine:
-    """Capability-probe target for the --restart-server-command engine."""
-
-    transport: MooTransport
-    profile_features: dict[str, object]
-    named_log_file: str | None
+def _socket_transport(config: pytest.Config, host: str, port: int) -> MooTransport:
+    return SocketTransport(
+        host,
+        port,
+        login_script=_load_login_script(config),
+        ensure_standard_properties=not config.getoption("--moo-skip-standard-properties"),
+    )
 
 
 @pytest.fixture(scope="session")
-def restart_engine(request, managed_server) -> Iterator[RestartEngine | None]:
+def restart_engine(
+    request: pytest.FixtureRequest, managed_server: ManagedServer | None
+) -> Iterator[RestartEngine | None]:
     """Run the restart command's engine on its own fresh database for probes.
 
     A test that restarts on a kept database continues on this engine, so its
     requirements are checked against it before the test starts.
     """
     command = request.config.getoption("--restart-server-command")
-    if command is None:
+    if command is None or managed_server is None:
         yield None
         return
 
     server = ManagedServer(command, managed_server.default_db_path, host=managed_server.host)
-    transport = None
+    transport: MooTransport | None = None
     try:
         server.start()
         features: object = None
         oracle_manifest = request.config.getoption("--oracle-profile-manifest")
         if oracle_manifest is not None and server.manifest_path.exists():
-            try:
+            with _as_usage_error(ProfileGateError, "--restart-server-command: "):
                 validate_manifest_paths(oracle_manifest, server.manifest_path)
-            except ProfileGateError as exc:
-                raise pytest.UsageError(f"--restart-server-command: {exc}") from exc
             features = load_manifest(server.manifest_path).get("features")
-        transport = SocketTransport(
-            managed_server.host,
-            server.port,
-            login_script=_load_login_script(request),
-            ensure_standard_properties=not request.config.getoption(
-                "--moo-skip-standard-properties"
-            ),
-        )
+        transport = _socket_transport(request.config, managed_server.host, server.port)
         transport.connect("wizard")
         yield RestartEngine(
             transport=transport,
@@ -406,7 +405,9 @@ def restart_engine(request, managed_server) -> Iterator[RestartEngine | None]:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def profile_metadata_gate(request, managed_server) -> dict[str, object]:
+def profile_metadata_gate(
+    request: pytest.FixtureRequest, managed_server: ManagedServer | None
+) -> dict[str, object]:
     """Reject invalid profile comparisons before any tests execute."""
     oracle_manifest = request.config.getoption("--oracle-profile-manifest")
     if oracle_manifest is None:
@@ -421,49 +422,49 @@ def profile_metadata_gate(request, managed_server) -> dict[str, object]:
             )
         target_manifest = managed_server.manifest_path
 
-    try:
+    with _as_usage_error(ProfileGateError):
         validate_manifest_paths(oracle_manifest, target_manifest)
-    except ProfileGateError as exc:
-        raise pytest.UsageError(str(exc)) from exc
 
     features = load_manifest(target_manifest).get("features")
     return features if isinstance(features, dict) else {}
 
 
 @pytest.fixture(scope="session")
-def case_profile_features(request, profile_metadata_gate) -> dict[str, object]:
+def case_profile_features(
+    request: pytest.FixtureRequest, profile_metadata_gate: dict[str, object]
+) -> dict[str, object]:
     """Supply declared capabilities to YAML case requirements."""
-    profile = _selected_profile(request.config)
-    return profile.manifest_features() if profile is not None else profile_metadata_gate
+    run = request.config.stash.get(_PROFILE_RUN, None)
+    return run.profile.manifest_features() if run is not None else profile_metadata_gate
 
 
 @pytest.fixture(scope="session")
-def moo_server_db_dir(request) -> str | None:
+def moo_server_db_dir(request: pytest.FixtureRequest) -> str | None:
     """Get the directory containing canned DB fixtures, if configured."""
-    configured = request.config.getoption("--server-db-dir")
+    configured: str | None = request.config.getoption("--server-db-dir")
     candidate_root = request.config.getoption("--candidate-root")
-    if configured is not None and candidate_root is not None:
-        try:
-            return str(
-                validate_confined_tree(
-                    candidate_root,
-                    configured,
-                    root_label="candidate database fixture root",
-                    entry_label="candidate database fixture entry",
-                )
+    if configured is None or candidate_root is None:
+        return configured
+    with _as_usage_error(CandidatePathError):
+        return str(
+            validate_confined_tree(
+                candidate_root,
+                configured,
+                root_label="candidate database fixture root",
+                entry_label="candidate database fixture entry",
             )
-        except CandidatePathError as exc:
-            raise pytest.UsageError(str(exc)) from exc
-    return configured
+        )
 
 
 @pytest.fixture(scope="session")
-def moo_server_dir(request, managed_server) -> str | None:
+def moo_server_dir(
+    request: pytest.FixtureRequest, managed_server: ManagedServer | None
+) -> str | None:
     """Get the MOO server's working directory.
 
     Priority: explicit --moo-server-dir > auto-detect from managed server.
     """
-    explicit = request.config.getoption("--moo-server-dir")
+    explicit: str | None = request.config.getoption("--moo-server-dir")
     if explicit is not None:
         return explicit
     if managed_server is not None and managed_server._temp_dir is not None:
@@ -472,12 +473,14 @@ def moo_server_dir(request, managed_server) -> str | None:
 
 
 @pytest.fixture(scope="session")
-def moo_log_file(request, managed_server) -> str | None:
+def moo_log_file(
+    request: pytest.FixtureRequest, managed_server: ManagedServer | None
+) -> str | None:
     """Get the MOO server's log file path.
 
     Priority: explicit --moo-log-file > auto-detect from managed server.
     """
-    explicit = request.config.getoption("--moo-log-file")
+    explicit: str | None = request.config.getoption("--moo-log-file")
     if explicit is not None:
         return explicit
     if managed_server is not None and managed_server.log_path is not None:
@@ -485,9 +488,16 @@ def moo_log_file(request, managed_server) -> str | None:
     return None
 
 
+def _is_unprivileged_posix() -> bool:
+    return sys.platform != "win32" and os.name == "posix" and os.geteuid() != 0
+
+
 @pytest.fixture(scope="session")
 def moo_config(
-    moo_server_dir, moo_log_file, moo_server_db_dir, managed_server
+    moo_server_dir: str | None,
+    moo_log_file: str | None,
+    moo_server_db_dir: str | None,
+    managed_server: ManagedServer | None,
 ) -> dict[str, str | None]:
     """Aggregate config values available for requires.config checks.
 
@@ -499,7 +509,7 @@ def moo_config(
         "managed_server": "1" if managed_server is not None else None,
         "server_db_dir": moo_server_db_dir,
         "posix_signals": "1" if os.name == "posix" else None,
-        "unprivileged_posix": "1" if os.name == "posix" and os.geteuid() != 0 else None,
+        "unprivileged_posix": "1" if _is_unprivileged_posix() else None,
         "named_log_file": "1"
         if managed_server is not None and "{log}" in managed_server.command_template
         else None,
@@ -507,7 +517,9 @@ def moo_config(
 
 
 @pytest.fixture(scope="session")
-def transport(request, managed_server) -> Iterator[MooTransport]:
+def transport(
+    request: pytest.FixtureRequest, managed_server: ManagedServer | None
+) -> Iterator[MooTransport]:
     """Create socket transport based on command line options.
 
     If a managed server is running, uses its port. Otherwise uses
@@ -518,38 +530,29 @@ def transport(request, managed_server) -> Iterator[MooTransport]:
             transport.connect()
             result = transport.execute("1 + 1")
     """
-    host = request.config.getoption("--moo-host")
+    config = request.config
     if managed_server is not None:
         port = managed_server.port
     else:
-        port = request.config.getoption("--moo-port")
-        if port is None:
-            port = 7777
-    login_script = _load_login_script(request)
-    ensure_standard_properties = not request.config.getoption("--moo-skip-standard-properties")
-    t = SocketTransport(
-        host,
-        port,
-        login_script=login_script,
-        ensure_standard_properties=ensure_standard_properties,
-    )
-    t.connect("wizard")  # Connect ONCE at session start
+        explicit_port = config.getoption("--moo-port")
+        port = 7777 if explicit_port is None else explicit_port
+    transport = _socket_transport(config, config.getoption("--moo-host"), port)
+    transport.connect("wizard")  # Connect ONCE at session start
 
-    yield t
+    yield transport
 
-    # Cleanup
-    t.disconnect()
+    transport.disconnect()
 
 
 @pytest.fixture(scope="session")
 def runner(
-    request,
-    transport,
-    moo_log_file,
-    moo_server_dir,
-    managed_server,
-    moo_server_db_dir,
-    restart_engine,
+    request: pytest.FixtureRequest,
+    transport: MooTransport,
+    moo_log_file: str | None,
+    moo_server_dir: str | None,
+    managed_server: ManagedServer | None,
+    moo_server_db_dir: str | None,
+    restart_engine: RestartEngine | None,
 ) -> YamlTestRunner:
     """Create a test runner with the configured transport."""
     runner = YamlTestRunner(
@@ -582,15 +585,13 @@ def discover_yaml_tests(
         test_dir = get_tests_dir()
 
     if candidate_root is not None:
-        try:
+        with _as_usage_error(CandidatePathError):
             test_dir = validate_confined_tree(
                 candidate_root,
                 test_dir,
                 root_label="candidate suite root",
                 entry_label="candidate suite entry",
             )
-        except CandidatePathError as exc:
-            raise pytest.UsageError(str(exc)) from exc
 
     test_cases: list[tuple[Path, MooTestSuite, MooTestCase]] = []
 
@@ -606,14 +607,12 @@ def discover_yaml_tests(
             raise pytest.UsageError(f"Suite path escapes packaged tests: {selected_path}") from exc
 
         if candidate_root is not None:
-            try:
+            with _as_usage_error(CandidatePathError):
                 candidate = require_confined_path(
                     candidate_root,
                     candidate,
                     label="candidate selected suite path",
                 )
-            except CandidatePathError as exc:
-                raise pytest.UsageError(str(exc)) from exc
 
         if candidate.is_file() and candidate.suffix == ".yaml":
             yaml_files.add(candidate)
@@ -621,7 +620,7 @@ def discover_yaml_tests(
             if candidate_root is None:
                 yaml_files.update(candidate.rglob("*.yaml"))
             else:
-                try:
+                with _as_usage_error(CandidatePathError):
                     yaml_files.update(
                         path
                         for path in iter_confined_files(
@@ -632,8 +631,6 @@ def discover_yaml_tests(
                         )
                         if path.suffix == ".yaml"
                     )
-                except CandidatePathError as exc:
-                    raise pytest.UsageError(str(exc)) from exc
         else:
             raise pytest.UsageError(f"Conformance suite path not found: {selected_path}")
 
@@ -673,7 +670,7 @@ def conformance_case_id(
     return f"{relative_path.as_posix()}::{test.name}"
 
 
-def pytest_generate_tests(metafunc: Any) -> None:
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """Generate test cases from YAML files.
 
     This is called by pytest during test collection to create
@@ -712,54 +709,36 @@ def pytest_generate_tests(metafunc: Any) -> None:
 
 
 @pytest.fixture
-def yaml_test_case():
+def yaml_test_case() -> None:
     """Placeholder fixture for parametrized YAML test cases.
 
     The actual value is provided by pytest_generate_tests.
     """
-    pass
 
 
 @pytest.hookimpl(trylast=True)
-def pytest_collection_modifyitems(session, config, items):
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Run admission first, then capability providers before their consumers."""
-    profile = _selected_profile(config)
-    if profile is not None:
-        _deselect_unmet(config, profile, items)
+    run = config.stash.get(_PROFILE_RUN, None)
+    if run is not None:
+        _deselect_unmet(config, run, items)
 
-    admission = []
-    providers = []
-    consumers = []
-    normal = []
-
+    admission: list[pytest.Item] = []
+    providers: list[pytest.Item] = []
+    consumers: list[pytest.Item] = []
+    normal: list[pytest.Item] = []
     for item in items:
         if _is_canonical_admission_item(item):
             admission.append(item)
-            continue
-        # Get test case from parametrized fixture
-        if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
-            suite, test = item.callspec.params["yaml_test_case"]
+        elif (provides := _provides(item)) is not None:
+            providers.append(item)
+            capability_manager.register_provider(provides, item.nodeid)
+        elif _assumes(item):
+            consumers.append(item)
+        else:
+            normal.append(item)
 
-            # Check for provides (test-level or suite-level)
-            provides = test.provides or suite.provides
-            if provides:
-                providers.append(item)
-                capability_manager.register_provider(provides, item.nodeid)
-                continue
-
-            # Check for assumes (test-level or suite-level)
-            assumes = test.assumes or suite.assumes
-            if assumes:
-                consumers.append(item)
-                continue
-
-        normal.append(item)
-
-    packaged = [
-        item
-        for item in providers + normal + consumers
-        if _is_packaged_conformance_item(item) or item.get_closest_marker("conformance") is not None
-    ]
+    packaged = any(map(_requires_admission, items))
     if packaged and not admission:
         evidence_path = config.getoption("--admission-evidence-input")
         context = config.getoption("--admission-evidence-context")
@@ -790,72 +769,80 @@ def pytest_collection_modifyitems(session, config, items):
     items[:] = admission + providers + normal + consumers
 
 
-def _selected_profile(config) -> Profile | None:
-    return getattr(config, "_moo_profile", None)
-
-
 @pytest.hookimpl(tryfirst=True)
-def pytest_runtest_teardown(item, nextitem):
+def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
     """Undo a suite's setup after its last test, before another suite starts."""
     runner = getattr(item, "funcargs", {}).get("runner")
     suite = getattr(runner, "started_suite", None)
-    if suite is None:
+    if runner is None or suite is None:
         return
     next_case = _yaml_case(nextitem) if nextitem is not None else None
     if next_case is None or next_case[0].name != suite.name:
         runner.run_suite_teardown(suite)
 
 
-def _yaml_case(item) -> tuple[MooTestSuite, MooTestCase] | None:
-    if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
-        return item.callspec.params["yaml_test_case"]
-    return None
+def _yaml_case(item: pytest.Item) -> tuple[MooTestSuite, MooTestCase] | None:
+    """The suite and test a parametrized item runs, or None for any other item."""
+    callspec = getattr(item, "callspec", None)
+    case: tuple[MooTestSuite, MooTestCase] | None = (
+        callspec.params.get("yaml_test_case") if callspec is not None else None
+    )
+    return case
 
 
-def _deselect_unmet(config, profile: Profile, items) -> None:
+def _provides(item: pytest.Item) -> str | None:
+    """The capability an item verifies, declared by its test or its suite."""
+    case = _yaml_case(item)
+    return (case[1].provides or case[0].provides or None) if case is not None else None
+
+
+def _assumes(item: pytest.Item) -> list[str]:
+    """The capabilities an item depends on, declared by its test or its suite."""
+    case = _yaml_case(item)
+    return (case[1].assumes or case[0].assumes) if case is not None else []
+
+
+def _deselect_unmet(config: pytest.Config, run: _ProfileRun, items: list[pytest.Item]) -> None:
     """Keep exactly the YAML tests whose declared needs the profile meets."""
-    kept, deselected = [], []
-    excluded: dict[str, list[str]] = {}
+    kept: list[pytest.Item] = []
+    deselected: list[pytest.Item] = []
     for item in items:
         case = _yaml_case(item)
-        unmet = unmet_requirements(profile, *case) if case is not None else []
-        if unmet:
-            deselected.append(item)
-            for reason in unmet:
-                excluded.setdefault(reason, []).append(item.nodeid)
-        else:
-            kept.append(item)
+        unmet = unmet_requirements(run.profile, *case) if case is not None else []
+        (deselected if unmet else kept).append(item)
+        for reason in unmet:
+            run.excluded.setdefault(reason, []).append(item.nodeid)
     if deselected:
         config.hook.pytest_deselected(items=deselected)
     items[:] = kept
-    config._moo_profile_excluded = excluded
-    config._moo_profile_outcomes = {}
 
 
-def _record_profile_outcome(item, report) -> None:
-    outcomes = getattr(item.config, "_moo_profile_outcomes", None)
+def _record_profile_outcome(item: pytest.Item, report: pytest.TestReport) -> None:
+    run = item.config.stash.get(_PROFILE_RUN, None)
     case = _yaml_case(item)
-    if outcomes is None or case is None:
+    if run is None or case is None:
         return
     if (
         report.when == "call"
         or (report.when == "setup" and not report.passed)
         or (report.when == "teardown" and report.failed)
     ):
-        outcomes[item.nodeid] = (required_features(*case), report.outcome)
+        run.outcomes[item.nodeid] = (required_features(*case), report.outcome)
 
 
-def pytest_terminal_summary(terminalreporter, exitstatus, config):
-    profile = _selected_profile(config)
-    outcomes = getattr(config, "_moo_profile_outcomes", None)
-    if profile is None or outcomes is None:
+def pytest_terminal_summary(
+    terminalreporter: pytest.TerminalReporter, config: pytest.Config
+) -> None:
+    run = config.stash.get(_PROFILE_RUN, None)
+    if run is None:
         return
+    profile = run.profile
     by_feature: dict[str, dict[str, int]] = {}
-    for features, outcome in outcomes.values():
+    for features, outcome in run.outcomes.values():
         for name in features or ["(no feature)"]:
             counts = by_feature.setdefault(name, {"passed": 0, "failed": 0, "skipped": 0})
             counts[outcome] += 1
-    excluded = {k: len(v) for k, v in getattr(config, "_moo_profile_excluded", {}).items()}
+    excluded = {reason: len(nodes) for reason, nodes in run.excluded.items()}
 
     write = terminalreporter.write_line
     terminalreporter.section(f"profile {profile.name}: results by required feature")
@@ -877,8 +864,8 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
                     "features": profile.features,
                     "options": profile.options,
                     "results_by_feature": by_feature,
-                    "excluded": getattr(config, "_moo_profile_excluded", {}),
-                    "outcomes": {k: v[1] for k, v in outcomes.items()},
+                    "excluded": run.excluded,
+                    "outcomes": {k: v[1] for k, v in run.outcomes.items()},
                 },
                 indent=2,
                 sort_keys=True,
@@ -888,25 +875,17 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
 
 
 @pytest.hookimpl(tryfirst=True)
-def pytest_runtest_setup(item):
+def pytest_runtest_setup(item: pytest.Item) -> None:
     """Skip test if assumed capabilities aren't verified."""
-    if (
-        _is_packaged_conformance_item(item) or item.get_closest_marker("conformance") is not None
-    ) and not _admission_runtime_state(item.config).authorized:
+    if _requires_admission(item) and not _admission_runtime_state(item.config).authorized:
         raise pytest.UsageError(
             "packaged conformance runtime requires successful execution of the exact "
             "canonical admission test in this session or fully validated external evidence"
         )
 
-    if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
-        suite, test = item.callspec.params["yaml_test_case"]
-
-        # Get assumes from test or suite
-        assumes = test.assumes or suite.assumes
-        if assumes:
-            can_run, reason = capability_manager.can_run(assumes)
-            if not can_run:
-                pytest.skip(reason)
+    _, reason = capability_manager.can_run(_assumes(item))
+    if reason is not None:
+        pytest.skip(reason)
 
 
 def _skip_declared_yaml_case(suite: MooTestSuite, test: MooTestCase) -> None:
@@ -917,10 +896,12 @@ def _skip_declared_yaml_case(suite: MooTestSuite, test: MooTestCase) -> None:
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
-def pytest_runtest_makereport(item, call):
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, Any, None]:
     """Track provider test results to update capability states."""
     outcome = yield
-    report = outcome.get_result()
+    report: pytest.TestReport = outcome.get_result()
 
     if _is_canonical_admission_item(item):
         _record_canonical_admission_report(item, report)
@@ -932,42 +913,31 @@ def pytest_runtest_makereport(item, call):
 
     _record_profile_outcome(item, report)
 
-    if call.when == "call":
-        if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
-            suite, test = item.callspec.params["yaml_test_case"]
-
-            provides = test.provides or suite.provides
-            if provides:
-                if report.passed:
-                    capability_manager.mark_passed(provides, item.nodeid)
-                elif report.failed:
-                    capability_manager.mark_failed(provides, item.nodeid)
+    provides = _provides(item)
+    if call.when == "call" and provides is not None:
+        if report.passed:
+            capability_manager.mark_passed(provides, item.nodeid)
+        elif report.failed:
+            capability_manager.mark_failed(provides, item.nodeid)
 
 
-def _reject_unexpected_runtime_skip(item, report) -> None:
+def _reject_unexpected_runtime_skip(item: pytest.Item, report: pytest.TestReport) -> None:
     if not report.skipped:
         return
-
-    test = None
-    if hasattr(item, "callspec") and "yaml_test_case" in item.callspec.params:
-        suite, test = item.callspec.params["yaml_test_case"]
-
-    if test is not None:
-        actual_reason = _reported_runtime_skip_reason(report.longrepr)
-        declared_reasons = declared_runtime_skip_reasons(suite, test)
-        assumes = getattr(test, "assumes", ()) or getattr(suite, "assumes", ())
-        if assumes:
-            can_run, assumption_reason = capability_manager.can_run(assumes)
-            if not can_run and assumption_reason is not None:
-                declared_reasons.add(assumption_reason)
-        if actual_reason in declared_reasons:
+    case = _yaml_case(item)
+    if case is not None:
+        allowed = declared_runtime_skip_reasons(*case)
+        _, assumption_reason = capability_manager.can_run(_assumes(item))
+        if assumption_reason is not None:
+            allowed.add(assumption_reason)
+        if _reported_runtime_skip_reason(report.longrepr) in allowed:
             return
 
     report.outcome = "failed"
     report.longrepr = f"Unexpected skip rejected by --fail-on-unexpected-skip: {report.longrepr}"
 
 
-def _reported_runtime_skip_reason(longrepr) -> str | None:
+def _reported_runtime_skip_reason(longrepr: object) -> str | None:
     """Extract pytest's exact runtime skip reason without substring matching."""
     if isinstance(longrepr, tuple) and len(longrepr) >= 3:
         reason = str(longrepr[2])
@@ -978,7 +948,7 @@ def _reported_runtime_skip_reason(longrepr) -> str | None:
 
 
 class _UnexpectedCollectionSkipPlugin:
-    def pytest_collectreport(self, report) -> None:
+    def pytest_collectreport(self, report: pytest.CollectReport) -> None:
         if not report.skipped:
             return
         report.outcome = "failed"
@@ -987,9 +957,8 @@ class _UnexpectedCollectionSkipPlugin:
         )
 
 
-# Register markers
-def pytest_configure(config):
-    """Register custom markers."""
+def pytest_configure(config: pytest.Config) -> None:
+    """Reject invalid option combinations and register the custom markers."""
     if (
         config.getoption("--restart-server-command") is not None
         and config.getoption("--server-command") is None
@@ -999,10 +968,8 @@ def pytest_configure(config):
     if profile_name is not None:
         if config.getoption("--oracle-profile-manifest") is not None:
             raise pytest.UsageError("--profile replaces --oracle-profile-manifest; pass one")
-        try:
-            config._moo_profile = load_profile(profile_name)
-        except ValueError as exc:
-            raise pytest.UsageError(str(exc)) from exc
+        with _as_usage_error(ValueError):
+            config.stash[_PROFILE_RUN] = _ProfileRun(load_profile(profile_name))
     elif config.getoption("--profile-report") is not None:
         raise pytest.UsageError("--profile-report requires --profile")
     candidate_root = config.getoption("--candidate-root")
@@ -1012,7 +979,7 @@ def pytest_configure(config):
             "--moo-suite-root requires an independently supplied --candidate-root"
         )
     if candidate_root is not None:
-        try:
+        with _as_usage_error(CandidatePathError):
             anchor = resolve_candidate_anchor(candidate_root)
             validate_confined_tree(
                 anchor,
@@ -1034,8 +1001,6 @@ def pytest_configure(config):
                     root_label="candidate database fixture root",
                     entry_label="candidate database fixture entry",
                 )
-        except CandidatePathError as exc:
-            raise pytest.UsageError(str(exc)) from exc
     config.addinivalue_line("markers", "conformance: mark test as a MOO conformance test")
     config.addinivalue_line("markers", "admission: mark the canonical capability-admission phase")
     config.addinivalue_line(

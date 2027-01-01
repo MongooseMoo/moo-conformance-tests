@@ -1,0 +1,35 @@
+# Source: ToastStunt src/json.cc bf_parse_json returns make_error_pack(E_INVARG)
+# for text its parser refuses, with no message of its own.
+# From MongooseMoo/barn#2689.
+name: parse_json_malformed
+description: The whole error parse_json() raises for malformed text.
+requires:
+  builtins: [parse_json]
+
+tests:
+  - name: parse_json_malformed_{case}
+    table:
+      columns: [case, text]
+      rows:
+        - [bare_word, '"abc"']
+        - [no_comma, '"[1 2]"']
+        - [no_colon, '"{\"a\" 1}"']
+        - [comma_before_brace, '"{\"a\": 1,}"']
+        - [comma_before_bracket, '"[1,]"']
+        - [cut_off_true, '"tru"']
+        - [point_without_digits, '"[1.]"']
+        - [open_object, '"{"']
+        - [open_list, '"[1, 2"']
+        - [open_string, '"\"abc"']
+        - [empty_text, '""']
+        - [number_out_of_range, '"[1e999]"']
+        - [wrong_closing_bracket, '"[1}"']
+        - [number_as_key, '"{1: 2}"']
+    statement: |
+      try
+        return {"parsed", parse_json({text})};
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Invalid argument", 0]

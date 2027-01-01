@@ -1,0 +1,28 @@
+# Source: ToastStunt src/pcre_moo.cc. init_global_match_context allows ten million
+# backtracking steps, and bf_pcre_match raises PCRE2's own message when a pass
+# goes past them, before it looks at how many passes it has made.
+# From MongooseMoo/barn#2614 and #2616 (nightly fuzzing).
+name: pcre_match_limit
+description: pcre_match() reports the backtracking limit before the pass limit.
+requires:
+  builtins: [pcre_match]
+
+tests:
+  - name: pcre_match_limit_{case}
+    timeout_ms: 30000
+    table:
+      columns: [case, subject, pattern, all, result]
+      rows:
+        - [no_match, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"', '"(a|a)+$"', 1, [E_INVARG, "pcre2_match returned error: match limit exceeded (-47)", 0]]
+        - [empty_branch_after_the_limit, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"', '"(a|a)+$|"', 1, [E_INVARG, "pcre2_match returned error: match limit exceeded (-47)", 0]]
+        - [empty_branch_after_the_limit_in_one_pass, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"', '"(a|a)+$|"', 0, [E_INVARG, "pcre2_match returned error: match limit exceeded (-47)", 0]]
+        - [optional_group_after_the_limit, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"', '"((a|a)+$)?"', 1, [E_INVARG, "pcre2_match returned error: match limit exceeded (-47)", 0]]
+        - [empty_branch_reached_within_the_limit, '"jja"', '"(a| |.)+#a||a"', 1, [E_MAXREC, "Too many iterations of matching loop: 1000", 0]]
+    statement: |
+      try
+        return pcre_match({subject}, {pattern}, 0, {all});
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: "{result}"

@@ -1,0 +1,36 @@
+name: listeners_newest_first
+description: >
+  listeners() starts with the newest listener. Oracle: ToastStunt server.cc
+  new_slistener, which puts each listener in front of the list, and
+  bf_listeners.
+requires:
+  features: [maps]
+  builtins: [listen, unlisten, listeners, create, recycle]
+tests:
+  - name: order_of_three_listeners
+    permission: wizard
+    steps:
+      - allocate_port: {capture: p1}
+      - allocate_port: {capture: p2}
+      - allocate_port: {capture: p3}
+      - run: |
+          o = create($nothing);
+          opened = {};
+          ports = {{p2}, {p3}, {p1}};
+          try
+            for p in (ports)
+              opened = {listen(o, p), @opened};
+            endfor
+            found = {};
+            for l in (listeners(o))
+              found = {@found, l["port"]};
+            endfor
+            return {found == opened, listeners()[1]["port"] == {p1}, listeners({p3})[1]["object"] == o};
+          finally
+            for p in (opened)
+              unlisten(p);
+            endfor
+            recycle(o);
+          endtry
+        expect:
+          value: [1, 1, 1]

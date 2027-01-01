@@ -1,0 +1,25 @@
+name: listen_path_types_before_permission
+description: >
+  listen() checks that its certificate and key options are strings before it
+  checks permission. Oracle: ToastStunt server.cc bf_listen.
+requires:
+  features: [maps]
+  builtins: [listen]
+tests:
+  - name: "{label}"
+    permission: programmer
+    table:
+      columns: [label, options, code, text]
+      rows:
+        - [certificate, '["certificate" -> 1]', E_INVARG, "Certificate path should be a string"]
+        - [key, '["KEY" -> 1]', E_INVARG, "Private key path should be a string"]
+        - [both, '["certificate" -> 1, "key" -> 1]', E_INVARG, "Private key path should be a string"]
+        - [neither, '["certificate" -> "x"]', E_PERM, "Permission denied"]
+    statement: |
+      try
+        return listen(#0, 9999, {options});
+      except e (ANY)
+        return {e[1] == {code}, e[2], e[3]};
+      endtry
+    expect:
+      value: [1, "{text}", 0]

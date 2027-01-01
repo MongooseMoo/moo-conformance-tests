@@ -1,0 +1,35 @@
+name: outbound_error_texts
+description: >
+  Texts of failures that need no connection: curl() returns libcurl's text for
+  a URL it cannot use, and open_network_connection() raises getaddrinfo's text
+  for a negative port. Oracle: ToastStunt curl.cc and network.cc.
+requires:
+  features: [maps]
+  builtins: [curl, open_network_connection]
+tests:
+  - name: "curl_{label}"
+    skip_if: "not option.OUTBOUND_NETWORK"
+    permission: wizard
+    table:
+      columns: [label, url, text]
+      rows:
+        - [empty, "", "URL using bad/illegal format or missing URL"]
+        - [no_host, "http://", "URL using bad/illegal format or missing URL"]
+        - [ftp, "ftp://127.0.0.1/", "Unsupported protocol"]
+        - [file, "file:///etc/hostname", "Unsupported protocol"]
+        - [gopher, "gopher://127.0.0.1:1/x", "Unsupported protocol"]
+    statement: 'return curl("{url}");'
+    expect:
+      value: {error: E_INVARG, message: "{text}"}
+
+  - name: negative_port_is_an_unknown_service
+    skip_if: "not option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      try
+        return open_network_connection("127.0.0.1", -1);
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "getaddrinfo error", "Servname not supported for ai_socktype"]

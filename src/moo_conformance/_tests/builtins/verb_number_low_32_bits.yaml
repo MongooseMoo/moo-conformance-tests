@@ -1,0 +1,39 @@
+name: verb_number_low_32_bits
+description: Verb indexes and preposition numbers count by their low 32 bits
+requires:
+  builtins: [add_verb, create, delete_verb, recycle, set_verb_code, set_verb_info, verb_args, verb_code, verb_info, verbs]
+tests:
+  - name: verb_index
+    permission: wizard
+    statement: |
+      o = create(#-1);
+      add_verb(o, {player, "rwxd", "a"}, {"this", "none", "this"});
+      add_verb(o, {player, "rwxd", "b"}, {"this", "none", "this"});
+      big = 4294967296;
+      results = {verb_info(o, big + 1)[3], verb_args(o, big + 2), set_verb_code(o, big + 2, {"return 1;"}), verb_code(o, big * 3 + 2)};
+      results = {@results, `verb_info(o, big) ! ANY', `verb_info(o, big + 3) ! ANY'};
+      delete_verb(o, big + 1);
+      results = {@results, verbs(o)};
+      recycle(o);
+      return results;
+    expect:
+      value: ["a", ["this", "none", "this"], [], ["return 1;"], E_VERBNF, E_VERBNF, ["b"]]
+
+  - name: preposition_number
+    permission: wizard
+    statement: |
+      o = create(#-1);
+      results = {};
+      for prep in ({"4294967297", "#4294967296", "4294967294", "4294967295", "99999999999999999999"})
+        try
+          add_verb(o, {player, "r", "v"}, {"none", prep, "none"});
+          results = {@results, verb_args(o, 1)[2]};
+          delete_verb(o, 1);
+        except e (ANY)
+          results = {@results, e[1]};
+        endtry
+      endfor
+      recycle(o);
+      return results;
+    expect:
+      value: ["at/to", "with/using", E_INVARG, E_INVARG, E_INVARG]

@@ -1,0 +1,31 @@
+name: huh_needs_execute_permission
+description: A huh verb without the x flag does not answer an unknown command
+requires:
+  builtins: [add_verb, delete_verb, notify, set_verb_code, set_verb_info]
+  features: [command_dispatch]
+tests:
+  - name: huh_without_x_is_passed_over
+    permission: wizard
+    steps:
+      - run: |
+          room = player.location;
+          add_verb(room, {player, "d", "huh"}, {"this", "none", "this"});
+          set_verb_code(room, "huh", {"notify(player, \"HUH RAN\");"});
+          return 1;
+        expect:
+          value: 1
+      - command: "zip"
+        expect:
+          output: {exact: ["I couldn't understand that."]}
+      - run: |
+          set_verb_info(player.location, "huh", {player, "xd", "huh"});
+          return 1;
+        expect:
+          value: 1
+      - command: "zip"
+        expect:
+          output: {exact: ["HUH RAN"]}
+    cleanup:
+      - run: |
+          delete_verb(player.location, "huh");
+          return 1;

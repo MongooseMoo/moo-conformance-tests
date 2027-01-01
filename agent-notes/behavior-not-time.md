@@ -16,8 +16,8 @@ Plan: "Please fix any tests which wait / use time rather than testing behavior? 
 - [x] Run the case that root skips: `moo-conformance _tests/server/database_disk_size_failed_dump.yaml` as user nobody. Done when it passes. Evidence: 4 passed, after it exposed a quoting error in the new step, now fixed.
 - [x] Duplicate lint: `moo-lint-duplicates --baseline ci/duplicate-baseline.json`. Done when it passes. Evidence: baseline matched exactly.
 - [x] Commit: `git commit`. Done when `git status` shows no change of this task left. Evidence: this note is in the commit.
-- [ ] Rebase: `git rebase origin/main`. Done when it finishes, and tests that came with main are searched for waits.
-- [ ] Final run on the rebased tree: `uv run --frozen moo-conformance <changed files> --profile toaststunt`. Done when all pass.
+- [x] Rebase: `git rebase origin/main`. Done when it finishes, and tests that came with main are searched for waits. Evidence: rebased; two `wait: 300` steps in checkpoint_pending_finalization.yaml are fixed too.
+- [x] Final run on the rebased tree: `uv run --frozen moo-conformance <changed files> --profile toaststunt`. Done when all pass. Evidence: all 53 changed files passed, and the case root skips passed as nobody.
 
 ## State
 
@@ -52,6 +52,10 @@ Kept, because time is the behavior:
 - In an unquoted YAML value, ` #0` starts a comment and silently shortens the code.
 - Running as root skips tests that need `unprivileged_posix`.
 
+- Seven cases fail on the local ToastStunt build with and without this branch, in files it does
+  not change: two in divergence_utility_builtins, one in distance_endpoint_dimensions, two in
+  sqlite_execute_int_bind and two in generated_builtins/frandom.
+
 ## Next step
 
-The first open item in the plan.
+Push and PR, when Q orders them.

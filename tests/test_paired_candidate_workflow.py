@@ -467,6 +467,20 @@ def test_toast_jobs_share_the_admitted_data_oracle_revision() -> None:
     assert "aecc51e9449c6e7c95272f0f044b5ba38948459e" not in str(workflow)
 
 
+def bash_executable() -> str:
+    """Bash that receives the test's environment.
+
+    Windows searches System32 before PATH, so a bare "bash" starts WSL's, which
+    does not inherit environment variables. Git for Windows ships its own.
+    """
+    if os.name != "nt":
+        return "bash"
+    exec_path = subprocess.run(
+        ["git", "--exec-path"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    return str(Path(exec_path).parents[2] / "bin" / "bash.exe")
+
+
 @pytest.mark.parametrize("mode", ["data", "controller", "neutral"])
 @pytest.mark.parametrize(
     "candidate_new,trusted_new", [(False, False), (True, False), (False, True), (True, True)]
@@ -487,7 +501,7 @@ def test_oracle_selection_runs_against_the_data_used_by_each_mode(
             (suites / "frandom_precision.yaml").write_text("name: frandom_precision\n")
     output = tmp_path / "output"
     result = subprocess.run(
-        ["bash", "-c", selection["run"]],
+        [bash_executable(), "-c", selection["run"]],
         env={
             **os.environ,
             "GITHUB_WORKSPACE": str(tmp_path),
@@ -510,7 +524,7 @@ def test_oracle_selection_rejects_an_unadmitted_mode(tmp_path: Path) -> None:
     ]
     output = tmp_path / "output"
     result = subprocess.run(
-        ["bash", "-c", selection["run"]],
+        [bash_executable(), "-c", selection["run"]],
         env={
             **os.environ,
             "GITHUB_WORKSPACE": str(tmp_path),
@@ -522,7 +536,7 @@ def test_oracle_selection_rejects_an_unadmitted_mode(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode != 0
-    assert "unadmitted change mode" in result.stderr
+    assert "unadmitted change mode: unknown" in result.stderr
     assert not output.exists()
 
 

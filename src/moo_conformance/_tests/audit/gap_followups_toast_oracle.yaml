@@ -110,14 +110,13 @@ tests:
     description: Toast dispatches both a CR-terminated login line and a blank line when the following LF arrives in a separate read.
     steps:
       - run: |
-          for prop in ({"audit_crlf_line", "audit_crlf_empty_count", "audit_crlf_login_saved"})
+          for prop in ({"audit_crlf_lines", "audit_crlf_login_saved"})
             try
               add_property(#0, prop, {}, {#0, "rw"});
             except (E_INVARG)
             endtry
           endfor
-          #0.audit_crlf_line = "";
-          #0.audit_crlf_empty_count = 0;
+          #0.audit_crlf_lines = {};
           old_login_exists = 1;
           try
             old_login_info = verb_info(#0, "do_login_command");
@@ -137,11 +136,7 @@ tests:
           set_verb_info(#0, "do_login_command", {player, "rxd", "do_login_command"});
           set_verb_args(#0, "do_login_command", {"this", "none", "this"});
           set_verb_code(#0, "do_login_command", {
-            "if (argstr == \"\")",
-            "  #0.audit_crlf_empty_count = #0.audit_crlf_empty_count + 1;",
-            "else",
-            "  #0.audit_crlf_line = argstr;",
-            "endif",
+            "#0.audit_crlf_lines = {@#0.audit_crlf_lines, argstr};",
             "return 0;"
           });
           return 1;
@@ -157,13 +152,15 @@ tests:
       - send_bytes:
           connection: conn1
           hex: "0a"
-      - wait: 500
-      - run: "return {#0.audit_crlf_line, #0.audit_crlf_empty_count};"
+      # A line that must come after any blank line the separate LF makes.
+      - send:
+          connection: conn1
+          text: "after-crlf"
+      - run: "return #0.audit_crlf_lines;"
         as: wizard
         expect:
-          value:
-            - packet-boundary
-            - 1
+          value: ["", packet-boundary, after-crlf]
+        poll_ms: 10000
       - close_connection: conn1
     cleanup:
       - run: |
@@ -178,7 +175,7 @@ tests:
             endif
           except (ANY)
           endtry
-          for prop in ({"audit_crlf_line", "audit_crlf_empty_count", "audit_crlf_login_saved"})
+          for prop in ({"audit_crlf_lines", "audit_crlf_login_saved"})
             try
               delete_property(#0, prop);
             except (ANY)
@@ -376,7 +373,12 @@ tests:
       - send_bytes:
           connection: conn1
           hex: "ff"
-      - wait: 100
+      # This command reaches the server after the byte above, so the server has read
+      # the byte on its own before the rest is sent.
+      - run: "return 1;"
+        as: wizard
+        expect:
+          value: 1
       - send_bytes:
           connection: conn1
           hex: "fb01"
@@ -571,7 +573,7 @@ tests:
         as: wizard
 
   - name: audit_binary_mode_dispatches_raw_chunk_without_newline
-    requires: {builtins: [connected_players, connection_options/2, length, listappend]}
+    requires: {builtins: [connected_players, connection_options/2, listappend]}
     description: Binary connection mode dispatches ASCII bytes without CR or LF, independently of TCP read boundaries.
     steps:
       - run: |
@@ -617,13 +619,12 @@ tests:
           value: 1
       - new_connection:
           capture: conn1
+      - run: "return (#0.audit_binary_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
-          for attempt in [1..100]
-            if (#0.audit_binary_player in connected_players())
-              break;
-            endif
-            suspend(0.01);
-          endfor
           set_connection_option(#0.audit_binary_player, "binary", 1);
           return {(#0.audit_binary_player in connected_players()) != 0, connection_options(#0.audit_binary_player, "binary")};
         as: wizard
@@ -632,17 +633,11 @@ tests:
       - send_bytes:
           connection: conn1
           hex: "617564697462696e"
-      - run: |
-          for attempt in [1..100]
-            if (length(#0.audit_binary_seen) >= 8)
-              return #0.audit_binary_seen;
-            endif
-            suspend(0.01);
-          endfor
-          return #0.audit_binary_seen;
+      - run: "return #0.audit_binary_seen;"
         as: wizard
         expect:
           value: auditbin
+        poll_ms: 10000
       - close_connection: conn1
     cleanup:
       - run: |
@@ -679,7 +674,7 @@ tests:
         as: wizard
 
   - name: audit_output_order_disconnect
-    requires: {builtins: [notify, notify/4]}
+    requires: {builtins: [connected_players, notify, notify/4]}
     description: Toast delivers already-buffered command output before the built-in disconnect message during boot_player().
     steps:
       - run: |
@@ -724,7 +719,11 @@ tests:
       - send:
           connection: conn1
           text: "login-output-order"
-      - wait: 500
+      - run: "return (#0.audit_order_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: conn1
           text: "auditbye"
@@ -733,7 +732,6 @@ tests:
             exact:
               - audit-before-boot
               - "*** Disconnected ***"
-      - wait: 500
       - close_connection: conn1
     cleanup:
       - run: |

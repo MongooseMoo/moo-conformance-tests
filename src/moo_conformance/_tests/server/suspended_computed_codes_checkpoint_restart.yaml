@@ -8,7 +8,7 @@ description: >
   (`except (c, E_PERM)`), where `c` is a variable. The evaluated codes are part
   of the suspended task's saved state.
 requires:
-  builtins: [dump_database, queued_tasks, kill_task, suspend, add_property, delete_property, recycle, create, length, properties, valid]
+  builtins: [dump_database, queued_tasks, kill_task, suspend, resume, add_property, delete_property, recycle, create, length, properties, valid]
   config: [managed_server]
 tests:
   - name: suspended_computed_code_handlers_catch_after_checkpoint_restart
@@ -33,14 +33,14 @@ tests:
             tasks = {};
             fork t (0)
               c = E_DIV;
-              r = `{suspend(4), 1 / 0} ! c, E_RANGE => 5';
+              r = `{suspend(), 1 / 0} ! c, E_RANGE => 5';
               #0.suspended_codes_log = {@#0.suspended_codes_log, {"catch", r}};
             endfork
             tasks = {@tasks, t};
             fork t (0)
               c = E_DIV;
               try
-                suspend(4);
+                suspend();
                 1 / 0;
                 #0.suspended_codes_log = {@#0.suspended_codes_log, {"try", "uncaught"}};
               except e (c, E_PERM)
@@ -54,6 +54,8 @@ tests:
       - run: |
           tasks = {obj}:start();
           add_property(#0, "suspended_codes_tasks", tasks, {player, "rw"});
+          suspend(0);
+          suspend(0);
           return length(tasks);
         expect:
           value: 2
@@ -87,6 +89,13 @@ tests:
           return {found, #0.suspended_codes_log};
         expect:
           value: [2, []]
+      - run: |
+          for t in (#0.suspended_codes_tasks)
+            resume(t);
+          endfor
+          return 0;
+        expect:
+          value: 0
       - run: |
           log = #0.suspended_codes_log;
           return {length(log), {"catch", 5} in log > 0, {"try", E_DIV} in log > 0};

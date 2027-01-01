@@ -435,7 +435,7 @@ tests:
         as: wizard
 
   - name: limit_abort_calls_handle_task_timeout_with_seconds
-    requires: {builtins: [delete_verb, index, set_verb_args, set_verb_info, suspend, typeof, verb_args, verb_code, verb_info]}
+    requires: {builtins: [delete_verb, index, set_verb_args, set_verb_info, typeof, verb_args, verb_code, verb_info]}
     description: The abort is an out-of-seconds abort; #0:handle_task_timeout gets "seconds" and a "Task ran out of seconds" traceback.
     steps:
       - run: |
@@ -478,11 +478,13 @@ tests:
               #0.concat_abort_mark = "caught";
             endtry
           endfork
-          suspend(1);
-          return #0.concat_abort_mark;
+          return 1;
+        as: wizard
+      - run: "return #0.concat_abort_mark;"
         as: wizard
         expect:
           value: ["seconds", 1, 1]
+        poll_ms: 10000
     cleanup:
       - run: |
           $server_options.max_list_value_bytes = 1000000;

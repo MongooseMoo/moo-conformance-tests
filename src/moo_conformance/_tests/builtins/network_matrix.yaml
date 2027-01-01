@@ -87,7 +87,6 @@ tests:
         capture: conn
         expect:
           type: obj
-      - wait: 200
       - run: |
           info = connection_info({conn});
           required = {"destination_address", "destination_ip", "destination_port", "outbound", "protocol", "source_address", "source_ip", "source_port"};

@@ -43,9 +43,9 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
-      - wait: 1000
       - run: |
+          suspend(0);
+          suspend(0);
           still_queued = 0;
           for queued in (queued_tasks())
             if (queued[1] == {indefinite_id})

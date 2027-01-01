@@ -42,7 +42,6 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
       - run: |
           still_queued = 0;
           for queued in (queued_tasks())

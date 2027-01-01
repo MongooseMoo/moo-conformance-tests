@@ -24,7 +24,7 @@ tests:
           fork (0)
             #0.tlr_ticks = ticks_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
         expect:
           value: 1
@@ -43,7 +43,7 @@ tests:
             add_property(#0, "tlr_ticks", 0, {player, "rw"});
           endif
           #0.tlr_ticks = 0;
-          fork (1)
+          fork (0.1)
             #0.tlr_ticks = ticks_left();
           endfork
           if ("bg_ticks" in properties($server_options))
@@ -52,10 +52,11 @@ tests:
             add_property($server_options, "bg_ticks", 200000, {player, "r"});
           endif
           load_server_options();
-          suspend(2);
-          return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
+          return 0;
+      - run: "return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;"
         expect:
           value: 1
+        poll_ms: 10000
     cleanup:
       - run: |
           `delete_property($server_options, "bg_ticks") ! ANY';
@@ -80,7 +81,7 @@ tests:
           fork (0)
             #0.tlr_seconds = seconds_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_seconds > 3 && #0.tlr_seconds <= 10;
         expect:
           value: 1
@@ -92,6 +93,7 @@ tests:
           return 0;
 
   - name: resumed_task_takes_bg_ticks_set_while_suspended
+    requires: {builtins: [resume]}
     permission: wizard
     steps:
       - run: |
@@ -99,8 +101,8 @@ tests:
             add_property(#0, "tlr_ticks", 0, {player, "rw"});
           endif
           #0.tlr_ticks = 0;
-          fork (0)
-            suspend(1);
+          fork held (0)
+            suspend();
             #0.tlr_ticks = ticks_left();
           endfork
           suspend(0);
@@ -110,7 +112,8 @@ tests:
             add_property($server_options, "bg_ticks", 200000, {player, "r"});
           endif
           load_server_options();
-          suspend(2);
+          resume(held);
+          suspend(0);
           return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
         expect:
           value: 1
@@ -139,7 +142,7 @@ tests:
           fork (0)
             #0.tlr_ticks = ticks_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_ticks > 30000 && #0.tlr_ticks <= 200000;
         expect:
           value: 1

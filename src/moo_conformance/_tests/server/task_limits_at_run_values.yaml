@@ -26,7 +26,7 @@ tests:
           fork (0)
             #0.tlr_ticks = ticks_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_ticks > 5 && #0.tlr_ticks <= 100;
         expect:
           value: 1
@@ -55,7 +55,7 @@ tests:
           fork (0)
             #0.tlr_seconds = seconds_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_seconds >= 0 && #0.tlr_seconds <= 1;
         expect:
           value: 1
@@ -84,7 +84,7 @@ tests:
           fork (0)
             #0.tlr_seconds = seconds_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_seconds >= 0 && #0.tlr_seconds <= 3;
         expect:
           value: 1
@@ -113,7 +113,7 @@ tests:
           fork (0)
             #0.tlr_ticks = ticks_left();
           endfork
-          suspend(1);
+          suspend(0);
           return #0.tlr_ticks > 29000 && #0.tlr_ticks <= 30000;
         expect:
           value: 1

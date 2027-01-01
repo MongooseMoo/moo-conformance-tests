@@ -91,7 +91,7 @@ tests:
     permission: wizard
     statement: |
       set_task_local({"foo", "bar", 2, 3, 4});
-      suspend(1);
+      suspend(0);
       return task_local();
     expect:
       value: ["foo", "bar", 2, 3, 4]
@@ -101,9 +101,9 @@ tests:
     statement: |
       set_task_local({1, 2});
       id = task_id();
-      fork (1)
+      fork (0)
         set_task_local({"foo", "bar", 3, 4, 5});
-        suspend(1);
+        suspend(0);
         resume(id, task_local());
       endfork
       return {task_local(), suspend()};
@@ -114,7 +114,7 @@ tests:
     permission: wizard
     statement: |
       set_task_local({"foo", "bar", 2, 3, 4});
-      suspend(1);
+      suspend(0);
       1 / 0;
       return task_local();
     expect:
@@ -125,9 +125,9 @@ tests:
     statement: |
       set_task_local({1, 2});
       id = task_id();
-      fork (1)
+      fork (0)
         set_task_local({"foo", "bar", 3, 4, 5});
-        suspend(1);
+        suspend(0);
         resume(id, task_local());
       endfork
       suspend();
@@ -289,13 +289,13 @@ tests:
             this:foo(value);
             fork child_task (0)
               for i in [1..10]
-                suspend(1);
+                suspend(0);
               endfor
             endfork
             this.task_local_child_task = child_task;
             total = 1.0;
             for i in [1..5]
-              suspend(1);
+              suspend(0);
               total = total * this:bar();
             endfor
             kill_task(child_task);

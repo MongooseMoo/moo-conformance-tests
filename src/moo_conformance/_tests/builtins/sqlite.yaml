@@ -313,7 +313,7 @@ tests:
       error: E_INVARG
 
   - name: sqlite_interrupt_aborts_long_running_query
-    requires: {builtins: [suspend]}
+    requires: {builtins: [kill_task, suspend]}
     permission: wizard
     assumes: [sqlite]
     steps:
@@ -321,12 +321,16 @@ tests:
         capture: h
         expect:
           range: [1, 2147483647]
+      # An interrupt before the query starts does nothing, so it is repeated until the query ends.
       - run: |
-          fork (1)
-            suspend(1);
-            sqlite_interrupt({h});
+          fork interrupter (0)
+            while (1)
+              sqlite_interrupt({h});
+              suspend(0.05);
+            endwhile
           endfork
           result = sqlite_query({h}, "WITH RECURSIVE cnt(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM cnt WHERE x < 1000) SELECT count(*) FROM cnt AS a, cnt AS b, cnt AS c, cnt AS d;");
+          kill_task(interrupter);
           return result;
         expect:
           contains: interrupt

@@ -9,6 +9,7 @@ requires:
 
 tests:
   - name: command_verb_shares_the_task_of_do_command
+    requires: {builtins: [connected_players]}
     permission: wizard
     description: >
       Both have the same task_id(), also after the verb suspends, and the verb
@@ -50,7 +51,10 @@ tests:
       - send:
           connection: client
           text: connect anything
-      - wait: 300
+      - run: "return (#0.cvt_player in connected_players()) != 0;"
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: client
           text: work one

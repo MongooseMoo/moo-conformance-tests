@@ -18,10 +18,10 @@ tests:
         - [command, do_command, 1, "cb_probe one two", '{"cb_probe", "one", "two"}', false_return, "return 0;", 1]
         - [command, do_command, 1, "cb_probe one two", '{"cb_probe", "one", "two"}', true_return, "return 1;", 0]
         - [command, do_command, 1, "cb_probe one two", '{"cb_probe", "one", "two"}', error, "raise(E_INVARG);", 0]
-        - [command, do_command, 1, "cb_probe one two", '{"cb_probe", "one", "two"}', resumed_false, "suspend(0); return 0;", 0]
+        - [command, do_command, 1, "cb_probe one two", '{"cb_probe", "one", "two"}', resumed_false, "suspend(0); this.hook_done = 1; return 0;", 0]
         - [oob_prelogin, do_out_of_band_command, 0, "#$#cb_probe one two", '{"#$#cb_probe", "one", "two"}', false_return, "return 0;", 0]
         - [oob_logged_in, do_out_of_band_command, 1, "#$#cb_probe one two", '{"#$#cb_probe", "one", "two"}', error, "raise(E_INVARG);", 0]
-        - [oob_logged_in, do_out_of_band_command, 1, "#$#cb_probe one two", '{"#$#cb_probe", "one", "two"}', resumed_false, "suspend(0); return 0;", 0]
+        - [oob_logged_in, do_out_of_band_command, 1, "#$#cb_probe one two", '{"#$#cb_probe", "one", "two"}', resumed_false, "suspend(0); this.hook_done = 1; return 0;", 0]
     steps:
       - restart_server: {reset_db: true}
       - allocate_port: {capture: port}
@@ -34,13 +34,15 @@ tests:
             add_property(p, name, {}, {player, "rw"});
           endfor
           h.native = 0;
+          add_property(p, "hook_done", "{outcome}" != "resumed_false", {player, "rw"});
+          add_property(p, "logins", 0, {player, "rw"});
           add_property(p, "hook_owner", owner, {player, "r"});
           add_property(p, "login_user", u, {player, "r"});
           add_property(p, "frame", {}, {player, "rw"});
           add_verb(p, {player, "rxd", "observe"}, {"this", "none", "this"});
           set_verb_code(p, "observe", {"return callers()[1];"});
           add_verb(p, {owner, "rxd", "do_login_command"}, {"this", "none", "this"});
-          set_verb_code(p, "do_login_command", {"return {login} ? this.login_user | 0;"});
+          set_verb_code(p, "do_login_command", {"this.logins = this.logins + 1;", "return {login} ? this.login_user | 0;"});
           if ("{hook}" != "do_login_command")
             add_verb(p, {owner, "rxd", "{hook}"}, {"this", "none", "this"});
           endif
@@ -60,7 +62,10 @@ tests:
         as: wizard
         capture: before
       - new_connection: {capture: client, port: "{port}"}
-      - wait: 100
+      - run: "return {handler}.logins + length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           added = {};
           for p in (connected_players(1))
@@ -72,13 +77,14 @@ tests:
         as: wizard
         capture: connection
       - send: {connection: client, text: "{text}"}
+      - run: "return length({handler}.events) >= 1 && {handler}.hook_done;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events)) break; endif
-            suspend(0.01);
-          endfor
-          suspend(0.05);
+          suspend(0);
+          suspend(0);
           expected_player = {login} ? h.login_user | {connection};
           return {
             h.events == {{"{hook}", h, #-1, expected_player, {words}, "{text}", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}},
@@ -120,7 +126,10 @@ tests:
         as: wizard
         capture: before
       - new_connection: {capture: client, port: "{port}"}
-      - wait: 100
+      - run: "return length({handler}.events) >= 1;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           added = {};
           for p in (connected_players(1))
@@ -132,20 +141,23 @@ tests:
         as: wizard
         capture: connection
       - send: {connection: client, text: ""}
-      - wait: 100
+      # A line that must come after everything the blank line caused.
+      - send: {connection: client, text: "after blank"}
       - run: |
           h = {handler}; p = {connection};
           expected = {{"do_blank_command", h, #-1, p, {}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
           if ({allow})
             expected = {@expected, {"do_login_command", h, #-1, p, {}, "", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
           endif
+          expected = {@expected, {"do_login_command", h, #-1, p, {"after", "blank"}, "after blank", #-1, "", "", #-1, "", h.hook_owner, #-1, {}}};
           return h.events == expected;
         as: wizard
         expect: {value: 1}
+        poll_ms: 10000
       - restart_server: {reset_db: true}
 
   - name: huh_{on_player}_selected_present_{present}_native_dispatch
-    requires: {builtins: [chparent, move, suspend]}
+    requires: {builtins: [chparent, connected_players, move]}
     table:
       columns: [on_player, present]
       rows: [[0, 1], [1, 1], [0, 0], [1, 0]]
@@ -160,6 +172,9 @@ tests:
           set_player_flag(u, 1); move(u, room);
           d = create($nothing); d.name = "cb_direct"; move(d, room);
           i = create($nothing); i.name = "cb_indirect"; move(i, room);
+          add_property(h, "after", 0, {player, "rw"});
+          add_verb(u, {player, "rxd", "cb_after"}, {"none", "none", "none"});
+          set_verb_code(u, "cb_after", {"#0.cb_rec.after = 1;"});
           add_property(#0, "cb_rec", h, {player, "r"});
           add_property(h, "objects", {u, room, d, i, owner, proto}, {player, "r"});
           add_property(h, "events", {}, {player, "rw"});
@@ -181,17 +196,21 @@ tests:
         as: wizard
         capture: handler
       - new_connection: {capture: client, port: "{port}"}
-      - wait: 100
+      - run: "return ({handler}.objects[1] in connected_players()) != 0;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - send: {connection: client, text: "cb_missing cb_direct with cb_indirect"}
+      # This command runs after the unmatched one is done.
+      - send: {connection: client, text: "cb_after"}
+      - run: "return {handler}.after;"
+        as: wizard
+        expect: {value: 1}
+        poll_ms: 10000
       - run: |
           h = {handler};
-          for attempt in [1..100]
-            if (length(h.events) || !{present}) break; endif
-            suspend(0.01);
-          endfor
           {u, room, d, i, owner, proto} = h.objects;
           if (!{present})
-            suspend(0.05);
             return {h.events == {}, h.frame == {}};
           endif
           receiver = {on_player} ? u | room;

@@ -89,9 +89,9 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
-      - wait: 1000
       - run: |
+          suspend(0);
+          suspend(0);
           queued = 0;
           for task in (queued_tasks())
             if (task[1] == {held_id})
@@ -176,8 +176,6 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
-      - wait: 1000
       - run: |
           resume(({edit_ids})[2], "restarted");
           return 1;
@@ -229,8 +227,6 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
-      - wait: 1000
       - run: |
           resume({recycle_id}, "after");
           return 1;
@@ -276,14 +272,13 @@ tests:
           value: 0
       - restart_server:
           checkpoint_timeout_ms: 10000
-          wait_ms: 300
-      - wait: 1000
       - run: "return kill_task({kill_id});"
         as: wizard
         expect:
           value: 0
-      - wait: 500
       - run: |
+          suspend(0);
+          suspend(0);
           queued = 0;
           for task in (queued_tasks())
             if (task[1] == {kill_id})

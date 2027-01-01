@@ -50,7 +50,17 @@ tests:
     steps:
       - new_connection:
           capture: quiet
-      - wait: 500
+      - run: |
+          for c in (connected_players(1))
+            if (c < #0)
+              return 1;
+            endif
+          endfor
+          return 0;
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           target = #-1;
           for c in (connected_players(1))

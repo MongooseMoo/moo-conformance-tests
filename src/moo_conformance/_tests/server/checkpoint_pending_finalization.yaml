@@ -6,7 +6,7 @@
 name: checkpoint_pending_finalization
 description: A checkpoint of a running server keeps the values waiting for :recycle.
 requires:
-  builtins: [dump_database, create, recycle, add_property, delete_property, add_verb, set_verb_code, new_waif]
+  builtins: [dump_database, create, recycle, add_property, delete_property, add_verb, set_verb_code, suspend, new_waif]
   config: [managed_server]
   features: [waifs, anonymous]
 
@@ -65,8 +65,10 @@ tests:
         poll_ms: 10000
         expect:
           value: "{restarted}"
-      - wait: 300
-      - run: "return #0.cpf_log;"
+      - run: |
+          suspend(0);
+          suspend(0);
+          return #0.cpf_log;
         expect:
           value: "{restarted}"
     cleanup:
@@ -100,8 +102,10 @@ tests:
       - run: "return dump_database();"
       - restart_server:
           checkpoint_timeout_ms: 10000
-      - wait: 300
-      - run: "return #0.cpf_log;"
+      - run: |
+          suspend(0);
+          suspend(0);
+          return #0.cpf_log;
         expect:
           value: [1]
     cleanup:

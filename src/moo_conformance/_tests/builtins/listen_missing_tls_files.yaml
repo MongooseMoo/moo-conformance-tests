@@ -1,0 +1,20 @@
+name: listen_missing_tls_files
+description: A listener can start before its certificate files exist.
+requires:
+  builtins: [listen, unlisten]
+  features: [maps]
+tests:
+  - name: listen_missing_tls_files
+    permission: wizard
+    statement: |
+      port = listen(#0, 0, ["tls" -> 1, "certificate" -> "no.pem", "key" -> "no.pem"]);
+      unlisten(port);
+      return 1;
+    expect: {value: 1}
+  - name: listen_missing_tls_files_no_key
+    permission: wizard
+    statement: |
+      port = listen(#0, 0, ["tls" -> 1, "certificate" -> "c.pem"]);
+      unlisten(port);
+      return 1;
+    expect: {value: 1}

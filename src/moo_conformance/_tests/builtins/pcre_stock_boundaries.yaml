@@ -1,0 +1,41 @@
+name: pcre_stock_boundaries
+description: Check literal brace text, escape syntax and named group boundaries.
+requires:
+  builtins: [pcre_match]
+tests:
+  - name: omitted_minimum_consumes_literal_text
+    code: 'pcre_match("a{,2}","a{,2}",0,0)[1]["0"]["match"]'
+    expect:
+      value: "a{,2}"
+  - name: spaced_count_consumes_literal_text
+    code: 'pcre_match("a{1, 2}","a{1, 2}",0,0)[1]["0"]["match"]'
+    expect:
+      value: "a{1, 2}"
+  - name: literal_braces_in_fixed_lookbehind
+    code: 'pcre_match("aabb","(?<=a{,2})b",0,0)'
+    expect:
+      value: []
+  - name: spaced_octal_escape
+    code: 'pcre_match("aabb","\\o{ 141 }",0,0)'
+    expect:
+      error: E_INVARG
+  - name: spaced_hex_inside_class
+    code: 'pcre_match("a","[\\x{61 }]",0,0)'
+    expect:
+      error: E_INVARG
+  - name: spaced_named_reference
+    code: 'pcre_match("aabb","(?<a>a)\\g{ a }",0,0)'
+    expect:
+      error: E_INVARG
+  - name: ascii_digit_modifier
+    code: 'pcre_match("aabb","(?aD)a",0,0)'
+    expect:
+      error: E_INVARG
+  - name: capture_name_32_units
+    code: 'length(pcre_match("a","(?<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>a)",0,0))'
+    expect:
+      value: 1
+  - name: capture_name_33_units
+    code: 'pcre_match("a","(?<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>a)",0,0)'
+    expect:
+      error: E_INVARG

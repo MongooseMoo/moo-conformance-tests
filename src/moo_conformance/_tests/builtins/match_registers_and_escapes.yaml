@@ -1,0 +1,63 @@
+name: match_registers_and_escapes
+description: Check captures retained on fallback, forwarded escapes and folded ranges.
+requires:
+  builtins: [match, rmatch, substitute]
+tests:
+  - name: greedy_class_and_register
+    code: 'match("aabaab","%([ab]+%)%1")'
+    expect:
+      value: []
+  - name: empty_run_and_register
+    code: 'match("aaaa","%(a*%)%1")[1..2]'
+    expect:
+      value: [5, 4]
+  - name: ordinary_overlap_can_shorten
+    code: 'match("aaaa","%(a+%)a")[1..2]'
+    expect:
+      value: [1, 4]
+  - name: failed_branch_supplies_later_reference
+    code: 'match("aba","%(%(a%)c%|ab%)%2")[1..2]'
+    expect:
+      value: [1, 3]
+  - name: failed_branch_keeps_completed_register
+    code: 'match("ab","%(%(a%)c%|ab%)")[3][2]'
+    expect:
+      value: [1, 1]
+  - name: initial_buffer_assertion_in_reverse
+    code: 'rmatch("ab","%\\`a")'
+    expect:
+      value: []
+  - name: grouped_buffer_assertion_in_reverse
+    code: 'rmatch("ab","%(%\\`a%)")[1..2]'
+    expect:
+      value: [1, 1]
+  - name: invalid_forwarded_register
+    code: 'match("ab","%\\0")'
+    expect:
+      error: E_INVARG
+  - name: invalid_forwarded_register_in_reverse
+    code: 'rmatch("ab","%\\0")'
+    expect:
+      error: E_INVARG
+  - name: percent_inside_quoted_open_bracket
+    code: 'match("[a%w]","%\\[a%w]")[1..2]'
+    expect:
+      value: [1, 5]
+  - name: quoted_open_bracket_keeps_percent
+    code: 'match("[aw]","%\\[a%w]")'
+    expect:
+      value: []
+  - name: folded_subject_outside_ascii_interval
+    code: '{match("ab","[@-`]"), rmatch("ab","[@-`]"), match("A","[@-`]",1)[1..2]}'
+    expect:
+      value: [[], [], [1, 1]]
+  - name: wide_whole_match
+    code: 'substitute("%0",{4294967297,4294967297,match("ab","ab")[3],"ab"})'
+    skip_if: "not feature.64bit"
+    expect:
+      value: "a"
+  - name: wide_empty_marker
+    code: 'substitute("%0",{4294967296,4294967295,match("ab","ab")[3],"ab"})'
+    skip_if: "not feature.64bit"
+    expect:
+      value: ""

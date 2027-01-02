@@ -1,0 +1,35 @@
+name: objects::recycle_child_order
+description: >
+  recycle() gives the object's children its parents one child at a time, in
+  children() order, as chparents() would. Each child is removed from the child
+  list of every parent it has and appended to that of every parent it gets, so
+  a child that already had one of those parents moves to the end of its list.
+requires:
+  builtins: [chparents, children, create, parents, recycle]
+tests:
+  - name: recycle_moves_children_to_the_end_in_order
+    requires: {features: [multiple_inheritance]}
+    description: >
+      shared is already a child of left, before suffix, and ends after first.
+    permission: wizard
+    statement: |
+      left = create($nothing);
+      right = create($nothing);
+      prefix = create(left);
+      target = create({left, right});
+      first = create(target);
+      shared = create($nothing);
+      chparents(shared, {left, target, right});
+      last = create(target);
+      suffix = create(left);
+      try
+        before = children(left) == {prefix, target, shared, suffix};
+        recycle(target);
+        return {before, children(left) == {prefix, suffix, first, shared, last}, children(right) == {first, shared, last}, parents(first) == {left, right}, parents(shared) == {left, right}, parents(last) == {left, right}};
+      finally
+        for o in ({last, shared, first, suffix, prefix, right, left})
+          recycle(o);
+        endfor
+      endtry
+    expect:
+      value: [1, 1, 1, 1, 1, 1]

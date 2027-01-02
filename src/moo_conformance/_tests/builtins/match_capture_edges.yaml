@@ -1,0 +1,17 @@
+name: match_capture_edges
+description: Check rightmost match positions and capture registers after backtracking.
+requires:
+  builtins: [match, rmatch]
+tests:
+  - name: optional_start_anchor
+    code: 'rmatch("ab", "^?")[1..2]'
+    expect:
+      value: [1, 0]
+  - name: greedy_group_before_reference
+    code: 'match("aabaab", "%(a+%)%1")'
+    expect:
+      value: []
+  - name: capture_after_alternative
+    code: 'match("aabaab", "%(%(a%|b%)%2%|b%)*")[3][2]'
+    expect:
+      value: [6, 6]

@@ -1,0 +1,29 @@
+name: pcre_oracle_syntax
+description: Check how the stock ToastStunt PCRE2 10.42 grammar handles newer syntax.
+requires:
+  builtins: [pcre_match]
+tests:
+  - name: literal_omitted_minimum
+    code: 'pcre_match("aabb","a{,2}",0,0)'
+    expect:
+      value: []
+  - name: literal_spaced_count
+    code: 'pcre_match("aabb","a{1, 2}",0,0)'
+    expect:
+      value: []
+  - name: spaced_character_escape
+    code: 'pcre_match("aabb","\\x{ 61 }",0,0)'
+    expect:
+      error: E_INVARG
+  - name: spaced_reference
+    code: 'pcre_match("aabb","(a)\\g{ 1 }",0,0)'
+    expect:
+      error: E_INVARG
+  - name: unknown_inline_option
+    code: 'pcre_match("aabb","(?r)a",0,0)'
+    expect:
+      error: E_INVARG
+  - name: long_group_name
+    code: 'pcre_match("aabb","(?<customer_shipping_address_zip_code>a)",0,0)'
+    expect:
+      error: E_INVARG

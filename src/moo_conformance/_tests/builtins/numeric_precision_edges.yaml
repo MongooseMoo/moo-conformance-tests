@@ -1,0 +1,21 @@
+name: numeric_precision_edges
+description: Check the sign of angles near the negative axis and the relative accuracy of powers.
+requires:
+  builtins: [atan2, abs]
+tests:
+  - name: negative_angle_below_axis
+    code: 'atan2(-1e-300, -1e300) < -3.14'
+    expect:
+      value: 1
+  - name: subnormal_fractional_power
+    code: 'abs((1e-320 ^ 0.25) / 9.99997216784051e-81 - 1.0) < 1e-12'
+    expect:
+      value: 1
+  - name: power_above_one
+    code: 'abs((1.0000000000000002 ^ 4.503599627370496e15) - 2.71828182845905) < 1e-12'
+    expect:
+      value: 1
+  - name: power_below_one
+    code: 'abs((0.9999999999999999 ^ 9.007199254740992e15) - 0.367879441171442) < 1e-12'
+    expect:
+      value: 1

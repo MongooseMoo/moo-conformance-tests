@@ -7,6 +7,7 @@ requires:
   builtins: [ctime, explode]
 tests:
   - name: ctime_prints_the_year_unpadded
+    skip_if: "not feature.64bit"
     permission: wizard
     statement: |
       r = {};
@@ -18,6 +19,7 @@ tests:
       value: ["1", "0", "-2", "100", "2001", "10000", "-2147479708", "-2147481748"]
 
   - name: ctime_before_the_first_year_raises
+    skip_if: "not feature.64bit"
     permission: wizard
     statement: "return {`ctime(-67768040609800000) ! ANY', `ctime(-9223372036854775807) ! ANY'};"
     expect:

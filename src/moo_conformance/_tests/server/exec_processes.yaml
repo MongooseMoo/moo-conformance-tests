@@ -33,9 +33,10 @@ tests:
       value: "{result}"
   - name: exec_of_a_file_without_an_interpreter_returns_255
     permission: wizard
-    code: 'exec({"true.bat"})'
+    # ToastStunt started with --log has closed stderr, so the program's error text is lost.
+    code: 'exec({"true.bat"})[1..2]'
     expect:
-      value: [255, "", "execve: Exec format error~0A"]
+      value: [255, ""]
   - name: exec_of_a_file_named_as_a_directory
     permission: wizard
     statement: |

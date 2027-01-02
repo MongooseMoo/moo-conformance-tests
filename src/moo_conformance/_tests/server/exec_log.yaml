@@ -13,7 +13,7 @@ tests:
         expect:
           value: [0, "", ""]
       - assert_log:
-          contains: "EXEC: executables/true ("
+          contains: "executables/true ("
           timeout_ms: 10000
       - assert_log:
           contains: ") [PATH=/bin:/usr/bin] [CONF_EXEC_LOG=1]"

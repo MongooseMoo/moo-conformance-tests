@@ -5,7 +5,7 @@ description: >
   read at each call, a negative value sets no limit, and set_thread_mode(0)
   escapes it. (background.cc can_create_thread, background_thread.)
 requires:
-  builtins: [add_property, all_members, connection_name_lookup, curl, delete_property, kill_task, load_server_options, set_thread_mode, sort, sqlite_close, sqlite_execute, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend]
+  builtins: [add_property, all_members, connection_name_lookup, delete_property, kill_task, load_server_options, set_thread_mode, sort, sqlite_close, sqlite_execute, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend]
   features: [fork]
   config: [managed_server]
 tests:
@@ -15,7 +15,7 @@ tests:
       db = sqlite_open(":memory:");
       add_property($server_options, "max_background_threads", 0, {player, "r"});
       try
-        r = {`sort({2, 1}) ! ANY', `all_members(1, {1}) ! ANY', `sqlite_query(db, "SELECT 1;") ! ANY', `sqlite_execute(db, "SELECT ?;", {1}) ! ANY', `curl("http://127.0.0.1:1/") ! ANY', `connection_name_lookup(player) ! ANY'};
+        r = {`sort({2, 1}) ! ANY', `all_members(1, {1}) ! ANY', `sqlite_query(db, "SELECT 1;") ! ANY', `sqlite_execute(db, "SELECT ?;", {1}) ! ANY', `connection_name_lookup(player) ! ANY'};
         $server_options.max_background_threads = -1;
         r = {@r, `sort({2, 1}) ! ANY'};
         $server_options.max_background_threads = 1;
@@ -29,7 +29,19 @@ tests:
       endtry
       return r;
     expect:
-      value: [E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, [1, 2], [1, 2], [1, 2]]
+      value: [E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, E_QUOTA, [1, 2], [1, 2], [1, 2]]
+
+  - name: curl_does_not_pass_a_limit_of_zero
+    requires: {builtins: [curl]}
+    skip_if: "not option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      add_property($server_options, "max_background_threads", 0, {player, "r"});
+      r = `curl("http://127.0.0.1:1/") ! ANY';
+      delete_property($server_options, "max_background_threads");
+      return r;
+    expect:
+      value: E_QUOTA
 
   - name: an_unfinished_call_counts_against_the_limit
     permission: wizard

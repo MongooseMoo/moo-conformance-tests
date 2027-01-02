@@ -388,7 +388,7 @@ tests:
 - name: wizard_creates_without_fertile_flag_system
   requires: {features: [anonymous], builtins: [create, valid]}
   permission: wizard
-  statement: 'return valid(create($sysobj, 0));
+  statement: 'return valid(create(#0, 0));
 
     '
   expect:
@@ -424,7 +424,7 @@ tests:
 - name: wizard_creates_anonymous_without_anonymous_flag_system
   requires: {features: [anonymous], builtins: [create, valid]}
   permission: wizard
-  code: valid(create($sysobj, 1))
+  code: valid(create(#0, 1))
   expect:
     value: 1
 - name: wizard_creates_anonymous_without_anonymous_flag_anonymous

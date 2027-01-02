@@ -4,6 +4,7 @@ requires:
   builtins: [add_verb, create, delete_verb, recycle, set_verb_code, set_verb_info, verb_args, verb_code, verb_info, verbs]
 tests:
   - name: verb_index
+    skip_if: "not feature.64bit"
     permission: wizard
     statement: |
       o = create(#-1);

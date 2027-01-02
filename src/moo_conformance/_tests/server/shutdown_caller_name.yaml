@@ -1,0 +1,30 @@
+name: shutdown_caller_name
+description: >
+  shutdown() tells each connection who called it, as the name and number of
+  the calling programmer. Oracle: ToastStunt server.cc bf_shutdown and
+  object_name.
+requires:
+  builtins: [shutdown]
+  config: [managed_server]
+tests:
+  - name: shutdown_message_names_the_programmer_with_its_number
+    steps:
+      - restart_server: {reset_db: true}
+      - run: |
+          player.name = "Zed";
+          return 1;
+        as: wizard
+        expect: {value: 1}
+      - new_connection: {capture: observer}
+      - send: {connection: observer, text: "connect Programmer"}
+      - run: |
+          fork (0)
+            shutdown("bye");
+          endfork
+          return 1;
+        as: wizard
+      - read_connection: {connection: observer}
+        expect:
+          output: {contains: "*** Shutting down: shutdown() called by Zed (#"}
+      - wait_for_server_exit: {timeout_ms: 10000, exit_code: 0}
+      - restart_server: {reset_db: true}

@@ -1,0 +1,55 @@
+name: external_waits_listed_last
+description: >
+  queued_tasks() lists tasks waiting on a background thread, newest thread
+  first, and then tasks in exec(), after every other task, one suspended
+  without end included. threads() lists the newest thread first.
+  (tasks.cc bf_queued_tasks; background.cc background_enumerator.)
+requires:
+  builtins: [exec, kill_task, length, queued_tasks, sqlite_close, sqlite_info, sqlite_interrupt, sqlite_open, sqlite_query, suspend, threads]
+  features: [fork]
+  config: [managed_server]
+tests:
+  - name: tasks_on_threads_and_in_exec_are_listed_last
+    permission: wizard
+    statement: |
+      query = "WITH RECURSIVE c(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c;";
+      dbs = {sqlite_open(":memory:"), sqlite_open(":memory:")};
+      fork running (0)
+        exec({"sleep", "1"});
+      endfork
+      suspend(0.1);
+      fork older (0)
+        sqlite_query(dbs[1], query);
+      endfork
+      suspend(0.1);
+      fork newer (0)
+        sqlite_query(dbs[2], query);
+      endfork
+      suspend(0.1);
+      fork forever (0)
+        suspend();
+      endfork
+      suspend(0.1);
+      fork later (3600)
+      endfork
+      ids = {later, forever, newer, older, running};
+      order = {};
+      for row in (queued_tasks())
+        if (i = row[1] in ids)
+          order = {@order, i};
+        endif
+      endfor
+      handles = threads();
+      for id in (ids)
+        `kill_task(id) ! ANY';
+      endfor
+      for db in (dbs)
+        while (sqlite_info(db)["locks"])
+          sqlite_interrupt(db);
+          suspend(0.05);
+        endwhile
+        sqlite_close(db);
+      endfor
+      return {order, length(handles), handles[1] > handles[2]};
+    expect:
+      value: [[1, 2, 3, 4, 5], 2, 1]

@@ -1,0 +1,118 @@
+name: float_functions_nonfinite
+description: >
+  Numeric builtins given a NaN or an infinite float, and the sign a NaN result
+  prints. NaN results that start from no NaN have the sign x86-64 gives them. The
+  sign of a result from two NaNs depends on the compiler, so none is tested.
+
+requires:
+  builtins: [parse_json]
+
+tests:
+  - name: nan_argument_raises_e_float
+    statement: |
+      r = {};
+      for text in ({"nan|float", "-nan|float"})
+        x = parse_json("\"" + text + "\"", "embedded-types");
+        for name in ({"sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "log", "log10", "sqrt", "cbrt", "ceil", "floor", "trunc"})
+          error = `call_function(name, x) ! ANY';
+          if (error != E_FLOAT)
+            r = {@r, {name, tostr(error)}};
+          endif
+        endfor
+        for pair in ({{x, 1.0}, {1.0, x}})
+          error = `atan(@pair) ! ANY';
+          if (error != E_FLOAT)
+            r = {@r, {"atan", tostr(error)}};
+          endif
+        endfor
+      endfor
+      return r;
+    expect:
+      value: []
+
+  - name: infinite_argument
+    statement: |
+      i = parse_json("\"inf|float\"", "embedded-types");
+      r = {};
+      for name in ({"sin", "cos", "tan", "exp", "trunc", "ceil", "floor", "log", "sqrt", "asin", "atanh"})
+        r = {@r, {name, `call_function(name, i) ! ANY', `call_function(name, -i) ! ANY'}};
+      endfor
+      return r;
+    expect:
+      value:
+        - [sin, E_FLOAT, E_FLOAT]
+        - [cos, E_FLOAT, E_FLOAT]
+        - [tan, E_FLOAT, E_FLOAT]
+        - [exp, E_FLOAT, 0.0]
+        - [trunc, E_FLOAT, E_FLOAT]
+        - [ceil, E_FLOAT, E_FLOAT]
+        - [floor, E_FLOAT, E_FLOAT]
+        - [log, E_FLOAT, E_INVARG]
+        - [sqrt, E_FLOAT, E_INVARG]
+        - [asin, E_INVARG, E_INVARG]
+        - [atanh, E_INVARG, E_INVARG]
+
+  - name: integer_and_object_conversion_raise_e_float
+    statement: |
+      r = {};
+      for text in ({"inf|float", "-inf|float", "nan|float", "-nan|float"})
+        x = parse_json("\"" + text + "\"", "embedded-types");
+        r = {@r, `toint(x) ! ANY', `toobj(x) ! ANY'};
+      endfor
+      return r;
+    expect:
+      value: [E_FLOAT, E_FLOAT, E_FLOAT, E_FLOAT, E_FLOAT, E_FLOAT, E_FLOAT, E_FLOAT]
+
+  - name: floatstr_spelling
+    requires: {builtins: [floatstr]}
+    statement: |
+      r = {};
+      for text in ({"inf|float", "-inf|float", "nan|float", "-nan|float"})
+        x = parse_json("\"" + text + "\"", "embedded-types");
+        r = {@r, floatstr(x, 2), floatstr(x, 2, 1)};
+      endfor
+      return r;
+    expect:
+      value: ["inf", "inf", "-inf", "-inf", "nan", "nan", "-nan", "-nan"]
+
+  # atan2() raises E_INVARG when an earlier function left EDOM in errno, which
+  # sin() clears.
+  - name: atan2_keeps_the_sign_of_a_nan
+    requires: {builtins: [atan2, sin]}
+    statement: |
+      sin(0.0);
+      n = parse_json("\"nan|float\"", "embedded-types");
+      m = parse_json("\"-nan|float\"", "embedded-types");
+      return {tostr(atan2(n, 2.0)), tostr(atan2(m, 2.0)), tostr(atan2(2.0, n)), tostr(atan2(2.0, m))};
+    expect:
+      value: ["nan.0", "-nan.0", "nan.0", "-nan.0"]
+
+  - name: frandom_bounds
+    requires: {builtins: [frandom]}
+    statement: |
+      i = parse_json("\"inf|float\"", "embedded-types");
+      n = parse_json("\"nan|float\"", "embedded-types");
+      return {tostr(frandom(i)), tostr(frandom(-i)), tostr(frandom(n)), tostr(frandom(2.0, i)), tostr(frandom(i, 2.0)), tostr(frandom(i, i)), tostr(frandom(2.0, n)), tostr(frandom(2.0, i, 2)), tostr(frandom(i, 2.0, 2))};
+    expect:
+      value: ["inf.0", "-inf.0", "nan.0", "inf.0", "-nan.0", "-nan.0", "nan.0", "inf.0", "-nan.0"]
+
+  - name: modulo_result_sign
+    statement: |
+      i = parse_json("\"inf|float\"", "embedded-types");
+      n = parse_json("\"nan|float\"", "embedded-types");
+      m = parse_json("\"-nan|float\"", "embedded-types");
+      r = {};
+      for pair in ({{i, 2.0}, {2.0, i}, {n, 2.0}, {m, 2.0}, {2.0, n}, {2.0, m}, {1e308, 1.7e308}})
+        r = {@r, tostr(pair[1] % pair[2])};
+      endfor
+      return r;
+    expect:
+      value: ["-nan.0", "-nan.0", "nan.0", "-nan.0", "nan.0", "-nan.0", "-nan.0"]
+
+  - name: relative_heading_nan_is_the_lowest_c_int
+    requires: {builtins: [relative_heading]}
+    statement: |
+      n = parse_json("\"nan|float\"", "embedded-types");
+      return {relative_heading({0.0, 0.0, 0.0}, {n, 0.0, 0.0}), relative_heading({0.0, 0.0, 0.0}, {1.0, 1.0, n})};
+    expect:
+      value: [[-2147483648, -2147483648], [44, -2147483648]]

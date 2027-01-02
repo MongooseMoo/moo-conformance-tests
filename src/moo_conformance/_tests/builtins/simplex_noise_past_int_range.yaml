@@ -1,0 +1,23 @@
+name: simplex_noise_past_int_range
+description: >
+  simplex_noise() keeps its cell numbers in 32-bit C ints, so a coordinate past
+  their range is measured against a cell far away from it.
+
+requires:
+  builtins: [simplex_noise]
+
+tests:
+  - name: one_coordinate
+    code: "{simplex_noise({2147483647.5}), simplex_noise({2147483648.0}), simplex_noise({-2147483648.5}), simplex_noise({1e10}), simplex_noise({1e30})}"
+    expect:
+      value: [-0.11865234375, 1.11897728166149e+87, -1.6163005187226e+87, 1.29586400340709e+91, 2.25e+270]
+
+  - name: infinite_result_is_returned
+    code: "tostr(simplex_noise({1e60}))"
+    expect:
+      value: "inf.0"
+
+  - name: more_coordinates_give_zero
+    code: "{simplex_noise({1e10, 0.5}), simplex_noise({1e10, 0.5, 2.0}), simplex_noise({1e10, 0.5, 2.0, 3.0})}"
+    expect:
+      value: [0.0, 0.0, 0.0]

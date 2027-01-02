@@ -1,0 +1,64 @@
+# Source: ToastStunt src/sqlite.cc bf_sqlite_open: sqlite3_open of "files/"
+# followed by the name, which is a plain file name and not a URI.
+name: sqlite_open_names
+description: Names sqlite_open() takes literally, files that are not databases, and ATTACH of a file in files/.
+requires:
+  builtins: [file_close, file_open, file_remove, file_size, file_writeline, sqlite_close, sqlite_execute, sqlite_open, sqlite_query]
+tests:
+  - name: "sqlite_open_takes_the_name_literally_{case}"
+    permission: wizard
+    table:
+      columns: [case, file]
+      rows:
+        - ["question_mark", "__conf_dir?x=1"]
+        - ["pragma_parameter", "__conf_inject.db?_pragma=user_version=42"]
+        - ["uri", "file:__conf_y.db?mode=memory"]
+        - ["percent_escape", "__conf_%41%3f?#.db"]
+        - ["blanks", "  "]
+    statement: |
+      name = "{file}";
+      h = sqlite_open(name);
+      try
+        rows = sqlite_query(h, "CREATE TABLE t(x); INSERT INTO t VALUES (7); SELECT x FROM t; PRAGMA user_version");
+      finally
+        sqlite_close(h);
+      endtry
+      size = file_size(name);
+      file_remove(name);
+      return {rows, size > 0};
+    expect:
+      value: [[[7], [0]], true]
+  - name: sqlite_open_accepts_a_file_that_is_not_a_database
+    permission: wizard
+    statement: |
+      name = "__conf_note.txt";
+      f = file_open(name, "w-tn");
+      for i in [1..20]
+        file_writeline(f, "This line is not part of a database.");
+      endfor
+      file_close(f);
+      h = sqlite_open(name);
+      try
+        return {sqlite_query(h, "SELECT * FROM sqlite_master"), sqlite_execute(h, "CREATE TABLE t(x)", {})};
+      finally
+        sqlite_close(h);
+        file_remove(name);
+      endtry
+    expect:
+      value: ["file is not a database", "file is not a database"]
+  - name: attach_by_the_path_from_the_server_directory
+    permission: wizard
+    statement: |
+      name = "__conf_attach_rel.db";
+      a = sqlite_open(name);
+      b = sqlite_open(":memory:");
+      try
+        sqlite_query(a, "CREATE TABLE t(x); INSERT INTO t VALUES (41)");
+        return {sqlite_execute(b, "ATTACH ? AS other", {"files/" + name}), sqlite_query(b, "SELECT x + 1 FROM other.t")};
+      finally
+        sqlite_close(a);
+        sqlite_close(b);
+        file_remove(name);
+      endtry
+    expect:
+      value: [[], [[42]]]

@@ -1,0 +1,56 @@
+name: pcre_replace_subject_around_match
+description: >
+  In a pcre_replace() template, $` is the subject before the match and $' the
+  subject after it. Both always refer to the original subject, also in later
+  replacements of a global call.
+
+requires:
+  builtins:
+    - pcre_replace
+
+tests:
+  - name: pcre_replace_subject_around_single_match
+    code: 'pcre_replace("abc", "s/b/[$`|$'']/")'
+    expect:
+      value: "a[a|c]c"
+
+  - name: pcre_replace_subject_around_global_matches
+    code: 'pcre_replace("abcbd", "s/b/<$`|$''>/g")'
+    expect:
+      value: "a<a|cbd>c<abc|d>d"
+
+  - name: pcre_replace_subject_around_empty_matches
+    code: 'pcre_replace("abc", "s//<$`|$''>/g")'
+    expect:
+      value: "<|abc>a<a|bc>b<ab|c>c<abc|>"
+
+  - name: pcre_replace_subject_around_repeated_references
+    code: 'pcre_replace("abc", "s/b/$''$`$&$''/")'
+    expect:
+      value: "acabcc"
+
+  - name: pcre_replace_subject_around_lookbehind_matches
+    code: 'pcre_replace("abcabc", "s/(?<=a)b/[$`|$'']/g")'
+    expect:
+      value: "a[a|cabc]ca[abca|c]c"
+
+  - name: pcre_replace_subject_around_trivial_flag_is_literal
+    code: 'pcre_replace("abc", "s/b/$`/T")'
+    expect:
+      value: "a$`c"
+
+  - name: pcre_replace_subject_around_quoted_is_literal
+    code: 'pcre_replace("abc", "s/b/\\$`/")'
+    expect:
+      value: "a$`c"
+
+  - name: pcre_replace_last_group_above_34_rejected
+    description: "$+ is an error when the pattern has more groups than pcrs can hold"
+    statement: |
+      t = "";
+      for i in [1..35]
+        t = t + "(x)?";
+      endfor
+      return pcre_replace("abbc", "s/b" + t + "/[$+]/");
+    expect:
+      error: E_INVARG

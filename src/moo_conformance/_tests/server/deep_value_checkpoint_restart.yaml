@@ -1,0 +1,35 @@
+name: deep_value_checkpoint_restart
+description: A list nested thousands of levels deep is saved by a checkpoint and loaded again.
+requires:
+  builtins: [create, recycle, add_property, dump_database, typeof]
+  config: [managed_server]
+tests:
+  - name: deep_list_survives_checkpoint_restart
+    permission: wizard
+    steps:
+      - run: |
+          obj = create(#1);
+          value = "core";
+          for i in [1..3000]
+            value = {value};
+          endfor
+          add_property(obj, "deep", value, {player, ""});
+          return obj;
+        capture: deep_obj
+      - run: "return dump_database();"
+        expect:
+          value: 0
+      - restart_server:
+          checkpoint_timeout_ms: 10000
+      - run: |
+          value = {deep_obj}.deep;
+          depth = 0;
+          while (typeof(value) == LIST)
+            value = value[1];
+            depth = depth + 1;
+          endwhile
+          return {depth, value};
+        expect:
+          value: [3000, "core"]
+    cleanup:
+      - run: return recycle({deep_obj});

@@ -1,0 +1,34 @@
+name: startup_old_keyword_names
+description: >
+  A version 4 database may use E_FILE, E_EXEC and E_INTRPT as ordinary names,
+  which later versions made keywords. Loading it renames such variables with
+  underscores and keeps such property names.
+server_db: old_keyword_names.db
+requires:
+  config: [managed_server, server_dir, server_db_dir, log_file]
+  builtins: [boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
+tests:
+  - name: load_warns_of_the_first_old_use
+    steps:
+      - assert_log:
+          contains: "PARSER: Warning in #6:probe:"
+      - assert_log:
+          contains: "Line 1:  Renaming old use of new keyword: E_FILE"
+
+  - name: the_verb_runs_with_its_own_variables
+    permission: wizard
+    statement: "return #6:probe();"
+    expect:
+      value: [["E_FILE", 1], 2, 3, "E_FILE", "unset"]
+
+  - name: verb_code_shows_the_new_names
+    requires: {builtins: [verb_code]}
+    permission: wizard
+    statement: "return verb_code(#6, \"probe\");"
+    expect:
+      value:
+        - 'E_FILE_ = {"E_FILE", 1};'
+        - "e_exec__ = 2;"
+        - "E_EXEC_ = 3;"
+        - 'this.("E_INTRPT") = E_FILE_[1];'
+        - "return {E_FILE_, e_exec__, E_EXEC_, this.(\"E_INTRPT\"), `E_INTRPT_ ! E_VARNF => \"unset\"'};"

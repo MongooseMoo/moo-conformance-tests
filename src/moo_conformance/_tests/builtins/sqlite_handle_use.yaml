@@ -1,0 +1,68 @@
+# Source: ToastStunt src/sqlite.cc valid_handle, bf_sqlite_close,
+# bf_sqlite_interrupt, bf_sqlite_last_insert_row_id.
+name: sqlite_handle_use
+description: Handles that are not open or are in use, and the calls that never suspend.
+requires:
+  builtins: [add_property, delete_property, sqlite_close, sqlite_handles, sqlite_info, sqlite_interrupt, sqlite_last_insert_row_id, sqlite_open, sqlite_query, suspend, ticks_left]
+tests:
+  - name: "{call}_names_the_invalid_handle"
+    permission: wizard
+    table:
+      columns: [call]
+      rows: [["sqlite_close"], ["sqlite_interrupt"]]
+    statement: |
+      result = {};
+      for h in ({999999, -1, 4294967296 + 999999})
+        try
+          call_function("{call}", h);
+        except e (ANY)
+          result = {@result, e[1..3]};
+        endtry
+      endfor
+      return result;
+    requires: {builtins: [call_function]}
+    expect:
+      value:
+        - [E_INVARG, "Invalid database handle", 999999]
+        - [E_INVARG, "Invalid database handle", -1]
+        - [E_INVARG, "Invalid database handle", 999999]
+  - name: sqlite_close_refuses_while_a_threaded_statement_runs
+    permission: wizard
+    statement: |
+      h = sqlite_open(":memory:");
+      add_property(#0, "sqlite_close_trace", {}, {player, "rw"});
+      fork (0)
+        r = sqlite_query(h, "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c");
+        #0.sqlite_close_trace = {r};
+      endfork
+      suspend(0);
+      while (sqlite_info(h)["locks"] == 0)
+        suspend(0);
+      endwhile
+      try
+        sqlite_close(h);
+        refused = 0;
+      except e (ANY)
+        refused = e[1..3];
+      endtry
+      while (#0.sqlite_close_trace == {})
+        sqlite_interrupt(h);
+        suspend(0);
+      endwhile
+      r = {refused, #0.sqlite_close_trace, sqlite_info(h)["locks"], sqlite_close(h), h in sqlite_handles()};
+      delete_property(#0, "sqlite_close_trace");
+      return r;
+    expect:
+      value: [[E_PERM, "Handle can't be closed until all worker threads are finished", 0], ["interrupted"], 0, 0, 0]
+  - name: calls_that_do_not_suspend
+    permission: wizard
+    statement: |
+      h = sqlite_open(":memory:");
+      before = ticks_left();
+      row = sqlite_last_insert_row_id(h);
+      middle = ticks_left();
+      sqlite_close(h);
+      after = ticks_left();
+      return {row, before > middle, middle > after};
+    expect:
+      value: [0, true, true]

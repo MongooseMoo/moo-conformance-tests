@@ -1,0 +1,37 @@
+name: argon2_argument_edges
+description: >
+  argon2_verify() takes the hash first and the password second, and argon2()
+  returns the library's validation error before anything is hashed (argon2.cc).
+
+requires:
+  features: [maps]
+  builtins: [argon2, argon2_verify]
+
+tests:
+  - name: argon2_verify_password_first_does_not_match
+    permission: wizard
+    code: 'argon2_verify("password", "$argon2id$v=19$m=1024,t=2,p=1$c2FsdHNhbHQ$gg7MDf+O0u4Yh4jYvTjXJps6cRjBIQvJ4r7MQOv1A58")'
+    expect:
+      value: 0
+
+  - name: argon2_{case}_error_map
+    permission: wizard
+    table:
+      rows:
+        - case: 300_lanes_in_1024_kib
+          args: '1, 1024, 300'
+          message: 'Memory cost is too small'
+        - case: zero_iterations_in_70000_kib
+          args: '0, 70000, 1'
+          message: 'Time cost is too small'
+        - case: zero_lanes_in_70000_kib
+          args: '1, 70000, 0'
+          message: 'Too few lanes'
+        - case: lanes_past_24_bits
+          args: '1, 64, 536870912'
+          message: 'Too many lanes'
+    statement: |
+      r = argon2("password", "saltsalt", {args});
+      return r["error"] == E_INVIND && r["message"] == "{message}";
+    expect:
+      value: 1

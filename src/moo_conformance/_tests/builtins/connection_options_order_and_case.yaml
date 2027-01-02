@@ -1,0 +1,32 @@
+name: connection_options_order_and_case
+description: >
+  connection_options(conn) lists the options in the order of the server's three
+  option tables, and option names are compared without regard to case. Oracle:
+  ToastStunt server.cc bf_connection_options and server.h.
+requires:
+  features: [maps]
+  builtins: [connection_options, set_connection_option]
+tests:
+  - name: list_order
+    permission: wizard
+    statement: |
+      names = {};
+      for pair in (connection_options(player))
+        names = {@names, pair[1]};
+      endfor
+      return names;
+    expect:
+      value: [binary, flush-command, hold-input, disable-oob, intrinsic-commands, client-echo, keep-alive]
+
+  - name: names_in_any_case
+    permission: wizard
+    statement: |
+      old = connection_options(player, "Flush-Command");
+      try
+        r = {set_connection_option(player, "FLUSH-command", ".cc"), connection_options(player, "flush-COMMAND")};
+      finally
+        set_connection_option(player, "flush-command", old);
+      endtry
+      return r;
+    expect:
+      value: [0, ".cc"]

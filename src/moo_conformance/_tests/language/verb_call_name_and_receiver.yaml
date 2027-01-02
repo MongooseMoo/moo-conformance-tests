@@ -1,0 +1,57 @@
+name: verb_call_name_and_receiver
+description: The verb variable of a verb whose name starts with a colon, and verb calls on a boolean
+requires:
+  builtins: [add_property, add_verb, create, delete_property, recycle, set_verb_code]
+tests:
+  - name: verb_drops_a_leading_colon
+    permission: wizard
+    statement: |
+      a = create(#-1);
+      b = create(a);
+      for o in ({a, b})
+        add_verb(o, {player, "xd", ":foo ::foo"}, {"this", "none", "this"});
+      endfor
+      set_verb_code(a, 1, {"return {verb, callers()[1][2]};"});
+      set_verb_code(b, 1, {"return {verb, pass()};"});
+      n = ":foo";
+      results = {b:(n)(), b:(":foo")(), b:("::foo")()};
+      recycle(b);
+      recycle(a);
+      return results;
+    expect:
+      value:
+        - ["foo", ["foo", ":foo"]]
+        - ["foo", ["foo", ":foo"]]
+        - [":foo", [":foo", "::foo"]]
+
+  - name: call_function_pass_drops_a_leading_colon
+    permission: wizard
+    statement: |
+      a = create(#-1);
+      b = create(a);
+      for o in ({a, b})
+        add_verb(o, {player, "rxd", ":show"}, {"this", "none", "this"});
+      endfor
+      set_verb_code(a, 1, {"return verb;"});
+      set_verb_code(b, 1, {"return {verb, pass(), call_function(\"pass\")};"});
+      result = b:(":show")();
+      recycle(b);
+      recycle(a);
+      return result;
+    expect:
+      value: ["show", "show", "show"]
+
+  - name: boolean_has_no_prototype
+    permission: wizard
+    requires:
+      features: [booleans]
+    statement: |
+      o = create(#-1);
+      add_verb(o, {player, "xd", "probe"}, {"this", "none", "this"});
+      add_property(#0, "bool_proto", o, {player, "r"});
+      result = `true:probe() ! ANY';
+      delete_property(#0, "bool_proto");
+      recycle(o);
+      return result;
+    expect:
+      value: E_TYPE

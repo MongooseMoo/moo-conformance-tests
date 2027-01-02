@@ -1,0 +1,41 @@
+name: comment_diagnostics
+description: Where a block comment ends, and the errors and line numbers of code around one
+requires:
+  builtins: [eval, eval/2, eval/3, eval/4]
+tests:
+  - name: odd_run_of_stars_closes_a_comment
+    code: '{eval("/* x */ return 1;"), eval("/****/ return 1;"), eval("/* x ***/ return 1;")}'
+    expect:
+      value: [[1, 1], [1, 1], [1, 1]]
+
+  - name: star_pair_before_the_slash_does_not_close_a_comment
+    code: '{eval("/***/ return 1;"), eval("/* **/ return 1;"), eval("/* x ****/ return 1;")}'
+    expect:
+      value:
+        - [0, ["Line 1:  End of program while in a comment"]]
+        - [0, ["Line 1:  End of program while in a comment"]]
+        - [0, ["Line 1:  End of program while in a comment"]]
+
+  - name: unfinished_comment_inside_a_statement_adds_a_syntax_error
+    code: '{eval("return 5 /* open"), eval("return 5 ", "/* a", "b"), eval("nofunc(1) /* open")}'
+    expect:
+      value:
+        - [0, ["Line 1:  End of program while in a comment", "Line 1:  syntax error"]]
+        - [0, ["Line 2:  End of program while in a comment", "Line 2:  syntax error"]]
+        - [0, ["Line 1:  Unknown built-in function: nofunc", "Line 1:  End of program while in a comment", "Line 1:  syntax error"]]
+
+  - name: unfinished_comment_after_a_statement_is_one_error
+    code: '{eval("return 5; /* open"), eval("return 5;", "/* a", "b"), eval("return 1 +; /* open")}'
+    expect:
+      value:
+        - [0, ["Line 1:  End of program while in a comment"]]
+        - [0, ["Line 2:  End of program while in a comment"]]
+        - [0, ["Line 1:  syntax error"]]
+
+  - name: lines_inside_a_comment_are_not_counted
+    code: '{eval("/* a", "b */ return 1 +;"), eval("return 5", "+ /* a", "b */ 1 + ;", ""), eval("/* a", "b", "c */", "break;")}'
+    expect:
+      value:
+        - [0, ["Line 1:  syntax error"]]
+        - [0, ["Line 2:  syntax error"]]
+        - [0, ["Line 2:  No enclosing loop for `break' statement"]]

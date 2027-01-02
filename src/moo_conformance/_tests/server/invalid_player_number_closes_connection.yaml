@@ -1,0 +1,63 @@
+name: invalid_player_number_closes_connection
+description: >
+  renumber() and recycle() of a connected player leave its connection with an
+  invalid number. The server sends recycle_msg and closes the connection when
+  the task is over, after the lines the task sent, and calls no hook. Oracle:
+  ToastStunt server.cc main_loop.
+requires:
+  builtins: [listen, unlisten, create, recycle, renumber, add_property, delete_property, add_verb, set_verb_code, set_player_flag, connected_players]
+tests:
+  - name: "closed_after_{label}"
+    permission: wizard
+    table:
+      columns: [label, call]
+      rows:
+        - [renumber, "#0.rn_new = renumber(pl);"]
+        - [recycle, "recycle(pl);"]
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          for p in ({"rn_handler", "rn_player", "rn_new", "rn_port", "rn_gap", "rn_hooks"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          #0.rn_hooks = {};
+          #0.rn_gap = create($nothing);
+          h = #0.rn_handler = create($nothing);
+          #0.rn_player = #0.rn_new = create($nothing);
+          set_player_flag(#0.rn_player, 1);
+          #0.rn_port = {port};
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return args ? #0.rn_player | 0;"});
+          add_verb(h, {player, "rxd", "user_disconnected user_client_disconnected"}, {"this", "none", "this"});
+          set_verb_code(h, "user_disconnected", {"#0.rn_hooks = {@#0.rn_hooks, verb};"});
+          return listen(h, {port}, ["print-messages" -> 1]);
+        expect: {type: int}
+      - new_connection: {capture: client, port: "{port}"}
+      - send: {connection: client, text: connect}
+        expect:
+          output: {exact: ["*** Connected ***"]}
+      - run: |
+          pl = #0.rn_player;
+          recycle(#0.rn_gap);
+          notify(pl, "before");
+          {call}
+          notify(pl, "after");
+          return {valid(pl), pl in connected_players() != 0};
+        expect:
+          value: [0, 1]
+      - read_connection: {connection: client}
+        expect:
+          output: {exact: ["before", "after", "*** Recycled ***"]}
+      - run: "suspend(0); return {#0.rn_hooks, #0.rn_player in connected_players(1)};"
+        expect:
+          value: [[], 0]
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.rn_port); except (ANY) endtry
+          for o in ({#0.rn_new, #0.rn_gap, #0.rn_handler})
+            try recycle(o); except (ANY) endtry
+          endfor
+          for p in ({"rn_handler", "rn_player", "rn_new", "rn_port", "rn_gap", "rn_hooks"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor

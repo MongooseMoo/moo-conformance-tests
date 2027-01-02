@@ -1,0 +1,22 @@
+name: startup_damaged_values
+description: >
+  A database with values that cannot be read whole still loads. A number keeps
+  its leading digits, an unknown type reads as 0, and a value saved with type
+  11, a loop position, reads as the value after it.
+server_db: damaged_values.db
+requires:
+  config: [managed_server, server_dir, server_db_dir, log_file]
+  builtins: [boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
+tests:
+  - name: load_logs_the_damage
+    steps:
+      - assert_log:
+          contains: "DBIO_READ_NUM: Bad number: "
+      - assert_log:
+          contains: "DBIO_READ_VAR: Unknown type (55)"
+
+  - name: damaged_values_load
+    permission: wizard
+    statement: "return #0.damaged;"
+    expect:
+      value: [0, 12, "#3", 1.5, 0.0, 0, "key", "last"]

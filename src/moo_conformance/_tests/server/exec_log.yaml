@@ -1,0 +1,20 @@
+# Source: ToastStunt src/exec.cc exec_waiter_suspender.
+name: exec_log
+description: exec() logs each program it starts, with its environment.
+requires:
+  builtins: [exec]
+  features: [exec_support]
+  config: [log_file]
+tests:
+  - name: exec_logs_the_program_and_environment
+    permission: wizard
+    steps:
+      - run: 'return exec({"true"}, "", {"CONF_EXEC_LOG=1"});'
+        expect:
+          value: [0, "", ""]
+      - assert_log:
+          contains: "executables/true ("
+          timeout_ms: 10000
+      - assert_log:
+          contains: ") [PATH=/bin:/usr/bin] [CONF_EXEC_LOG=1]"
+          timeout_ms: 10000

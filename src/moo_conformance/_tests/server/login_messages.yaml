@@ -1,0 +1,476 @@
+name: login_messages
+description: >
+  The lines a connection gets when its login completes come from the listener's
+  server options: connect_msg, create_msg, redirect_from_msg and
+  redirect_to_msg. A string is one line, a list sends its strings, any other
+  value sends nothing, and only a missing option uses the default. Oracle:
+  ToastStunt server.cc send_message and player_connected.
+requires:
+  features: [maps]
+  builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag]
+tests:
+  - name: defaults
+    description: Without the options the four default lines are sent.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 1]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["*** Connected ***", "user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["*** Redirecting old connection to this port ***", "user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: ["*** Redirecting connection to new port ***"]
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["*** Created ***", "user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;
+
+  - name: strings
+    description: Each option is read from the options of the listener that accepted the connection.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          add_property(options, "connect_msg", "hello", {player, "r"});
+          add_property(options, "create_msg", "welcome", {player, "r"});
+          add_property(options, "redirect_from_msg", "moved away", {player, "r"});
+          add_property(options, "redirect_to_msg", "moved here", {player, "r"});
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 1]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["hello", "user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["moved here", "user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: ["moved away"]
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["welcome", "user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;
+
+  - name: lists
+    description: A list sends its strings and skips its other elements.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          for p in ({"connect_msg", "create_msg", "redirect_from_msg", "redirect_to_msg"})
+            add_property(options, p, {"one", 2, "three"}, {player, "r"});
+          endfor
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 1]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["one", "three", "user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["one", "three", "user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: ["one", "three"]
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["one", "three", "user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;
+
+  - name: empty_list
+    description: An empty list sends nothing.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          for p in ({"connect_msg", "create_msg", "redirect_from_msg", "redirect_to_msg"})
+            add_property(options, p, {}, {player, "r"});
+          endfor
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 1]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: []
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;
+
+  - name: integer
+    description: A value that is neither a string nor a list sends nothing.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          for p in ({"connect_msg", "create_msg", "redirect_from_msg", "redirect_to_msg"})
+            add_property(options, p, 1, {player, "r"});
+          endfor
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 1]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: []
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;
+
+  - name: listener_prints_no_messages
+    description: A listener opened with print-messages 0 sends none of the lines.
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          options = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          add_property(handler, "server_options", options, {player, "r"});
+          for p in ({"connect_msg", "create_msg", "redirect_from_msg", "redirect_to_msg"})
+            add_property(options, p, "hello", {player, "r"});
+          endfor
+          #0.lm_handler = handler;
+          #0.lm_player = pl;
+          #0.lm_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"if (args[1] == \"new\") pl = create($nothing); set_player_flag(pl, 1); #0.lm_new = pl; return pl; endif", "return #0.lm_player;"});
+          for v in ({"user_connected", "user_created", "user_reconnected"})
+            add_verb(handler, {player, "rxd", v}, {"this", "none", "this"});
+            set_verb_code(handler, v, {"notify(args[1], verb);"});
+          endfor
+          return listen(handler, {port}, ["print-messages" -> 0]);
+        expect:
+          type: int
+      - new_connection:
+          capture: first
+          port: "{port}"
+      - send:
+          connection: first
+          text: connect
+        expect:
+          output:
+            exact: ["user_connected"]
+      - new_connection:
+          capture: second
+          port: "{port}"
+      - send:
+          connection: second
+          text: connect
+        expect:
+          output:
+            exact: ["user_reconnected"]
+      - read_connection:
+          connection: first
+        expect:
+          output:
+            exact: []
+      - new_connection:
+          capture: third
+          port: "{port}"
+      - send:
+          connection: third
+          text: new
+        expect:
+          output:
+            exact: ["user_created"]
+      - close_connection: first
+      - close_connection: second
+      - close_connection: third
+    cleanup:
+      - run: |
+          try unlisten(#0.lm_port); except (ANY) endtry
+          for pl in ({#0.lm_player, #0.lm_new})
+            try recycle(pl); except (ANY) endtry
+          endfor
+          try recycle(#0.lm_handler.server_options); except (ANY) endtry
+          try recycle(#0.lm_handler); except (ANY) endtry
+          for p in ({"lm_handler", "lm_player", "lm_new", "lm_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;

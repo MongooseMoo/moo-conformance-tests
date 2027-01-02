@@ -1,0 +1,47 @@
+name: overflowing_delay_runs_at_once
+description: >
+  A fork or suspend delay whose end does not fit a 64-bit time is over at
+  once. A shorter one, however long, waits. (tasks.cc double_to_start_tv.)
+requires:
+  builtins: [add_property, create, kill_task, queued_tasks, recycle, suspend]
+  features: [fork, 64bit]
+tests:
+  - name: fork_and_suspend_delays_that_overflow_end_at_once
+    permission: wizard
+    statement: |
+      o = create($nothing);
+      add_property(o, "ran", {}, {player, ""});
+      ids = {};
+      for delay in ({1.0e18, 5.0e18, 9.2e18, 9223372036854774784.0, 1.0e19, 1.0e300})
+        fork id (delay)
+          o.ran = {@o.ran, delay};
+        endfork
+        ids = {@ids, id};
+        fork id (0)
+          suspend(delay);
+          o.ran = {@o.ran, -delay};
+        endfork
+        ids = {@ids, id};
+      endfor
+      for turn in [1..100]
+        if (length(o.ran) >= 6)
+          break;
+        endif
+        suspend(0.02);
+      endfor
+      left = {};
+      for row in (queued_tasks())
+        if (i = row[1] in ids)
+          left = {@left, i};
+          kill_task(row[1]);
+        endif
+      endfor
+      ran = o.ran;
+      recycle(o);
+      r = {};
+      for delay in ({1.0e18, 5.0e18, 9.2e18, 9223372036854774784.0, 1.0e19, 1.0e300})
+        r = {@r, {delay in ran != 0, -delay in ran != 0}};
+      endfor
+      return {r, left};
+    expect:
+      value: [[[0, 0], [0, 0], [0, 0], [1, 1], [1, 1], [1, 1]], [1, 2, 3, 4, 5, 6]]

@@ -1,0 +1,78 @@
+# Source: ToastStunt src/exec.cc fork_and_exec, exec_waiter_suspender and
+# deal_with_child_exit; server.cc child_completed_signal.
+# The suite's "echo" program is a shell script that runs "cat". The cases put
+# their own "cat" first in its PATH: a script they write to files/.
+name: exec_processes
+description: What exec() returns for programs that end, start or fail in unusual ways, and what it gives them.
+requires:
+  builtins: [exec, file_chmod, file_close, file_mkdir, file_open, file_remove, file_rmdir, file_writeline, kill_task, suspend]
+  features: [exec_support, fork]
+tests:
+  - name: "exec_{case}"
+    permission: wizard
+    table:
+      columns: [case, script, result]
+      rows:
+        - ["killed_by_a_signal_has_status_zero", "echo out; kill -9 $PPID", [0, "out~0A", ""]]
+        - ["does_not_wait_for_a_process_left_behind", "echo first; (/bin/sleep 5; echo late) &", [0, "first~0A", ""]]
+        - ["passes_every_environment_entry", "/usr/bin/tr '\\\\0' ';' < /proc/$PPID/environ", [0, "PATH=/bin:/usr/bin;PATH=files/__conf_exec;A=1;junk;A=2;", ""]]
+        - ["programs_ignore_sigpipe", "/usr/bin/yes | /usr/bin/head -c 2", [0, "y~0A", "/usr/bin/yes: standard output: Broken pipe~0A"]]
+    statement: |
+      dir = "__conf_exec";
+      file_mkdir(dir);
+      f = file_open(dir + "/cat", "w-tn");
+      file_writeline(f, "#!/bin/sh");
+      file_writeline(f, "{script}");
+      file_close(f);
+      file_chmod(dir + "/cat", "755");
+      r = exec({"echo"}, "", {"PATH=files/" + dir, "A=1", "junk", "A=2"});
+      file_remove(dir + "/cat");
+      file_rmdir(dir);
+      return r;
+    expect:
+      value: "{result}"
+  - name: exec_of_a_file_without_an_interpreter_returns_255
+    permission: wizard
+    # ToastStunt started with --log has closed stderr, so the program's error text is lost.
+    code: 'exec({"true.bat"})[1..2]'
+    expect:
+      value: [255, ""]
+  - name: exec_of_a_file_named_as_a_directory
+    permission: wizard
+    statement: |
+      try
+        return exec({"true/"});
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_INVARG, "Does not exist", 0]
+  - name: exec_refuses_more_than_256_programs
+    requires: {builtins: [add_property, delete_property]}
+    steps:
+      - run: |
+          add_property(#0, "exec_refused", 0, {player, "rw"});
+          tasks = {};
+          for i in [1..260]
+            fork id (0)
+              try
+                exec({"sleep", "10"});
+              except (E_QUOTA)
+                #0.exec_refused = #0.exec_refused + 1;
+              endtry
+            endfork
+            tasks = {@tasks, id};
+          endfor
+          for i in [1..10]
+            suspend(0);
+          endfor
+          for id in (tasks)
+            `kill_task(id) ! E_INVARG';
+          endfor
+          refused = #0.exec_refused;
+          delete_property(#0, "exec_refused");
+          return refused;
+        as: wizard
+        expect: {value: 4}
+      # ToastStunt leaves the killed tasks' programs running, which would fill the next test's places.
+      - restart_server: {reset_db: true}

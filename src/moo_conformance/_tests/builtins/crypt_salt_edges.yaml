@@ -1,0 +1,219 @@
+name: crypt_salt_edges
+description: >
+  crypt() checks the salt twice. parse_prefix (crypto.cc) raises E_INVARG for a
+  $5$, $6$, $2a$, $2x$ or $2y$ salt whose last "$" does not end a valid strength.
+  Every other salt goes to the system's crypt(), which returns the failure marker
+  "*0" (or "*1" for a salt of "*0") for a salt or password it refuses. The hash
+  values are those of libxcrypt, the crypt() of the canonical Linux Toast oracle.
+
+requires:
+  builtins: [crypt]
+
+tests:
+  - name: crypt_{case}_hash
+    permission: wizard
+    table:
+      rows:
+        - case: 'bcrypt_2b'
+          password: 'password'
+          salt: '$2b$05$KRGxLBS0Lxe3KBCwKxOzLe'
+          hash: '$2b$05$KRGxLBS0Lxe3KBCwKxOzLecZiicb0I73ULt6CxAcKMZThkdBrUFFK'
+        - case: 'sha1'
+          password: 'password'
+          salt: '$sha1$1000$saltsalt'
+          hash: '$sha1$1000$saltsalt$cUXhu9mXyyvmxuPGkHN4CdqQqyfS'
+        - case: 'sha1_stored_hash'
+          password: 'password'
+          salt: '$sha1$1000$saltsalt$cUXhu9mXyyvmxuPGkHN4CdqQqyfS'
+          hash: '$sha1$1000$saltsalt$cUXhu9mXyyvmxuPGkHN4CdqQqyfS'
+        - case: 'sha1_no_rounds'
+          password: 'password'
+          salt: '$sha1$$saltsalt'
+          hash: '$sha1$0$saltsalt$db.pIqJfQTaJOGgSAH/QisN/IfUW'
+        - case: 'md5_empty_salt'
+          password: 'password'
+          salt: '$1$'
+          hash: '$1$$I2o9Z7NcvQAKp7wyCTlia0'
+        - case: 'sha256_rounds_empty_salt'
+          password: 'password'
+          salt: '$5$rounds=1000$'
+          hash: '$5$rounds=1000$$YwQnHQDOPsCJlryuA75uU221CK6G/vNP6xF0y89gq18'
+    code: 'crypt("{password}", "{salt}")'
+    expect:
+      value: '{hash}'
+
+  - name: crypt_{case}_salt_gives_failure_marker
+    permission: wizard
+    table:
+      rows:
+        - case: 'bcrypt_2b_one_digit_cost'
+          salt: '$2b$4$KRGxLBS0Lxe3KBCwKxOzLe'
+          marker: '*0'
+        - case: 'sha1_empty'
+          salt: '$sha1$7$'
+          marker: '*0'
+        - case: 'sha1_outside_alphabet'
+          salt: '$sha1$7$a-b'
+          marker: '*0'
+        - case: 'sha1_bad_rounds'
+          salt: '$sha1$7x$ab'
+          marker: '*0'
+        - case: 'md5_colon'
+          salt: '$1$sa:lt'
+          marker: '*0'
+        - case: 'md5_mark_after_salt'
+          salt: '$1$salt$x!'
+          marker: '*0'
+        - case: 'sha256_rounds_leading_zero'
+          salt: '$5$rounds=01000$salt'
+          marker: '*0'
+        - case: 'sha256_rounds_plus'
+          salt: '$5$rounds=+1000$salt'
+          marker: '*0'
+        - case: 'sha256_rounds_only'
+          salt: '$5$rounds='
+          marker: '*0'
+        - case: 'sha256_rounds_text'
+          salt: '$5$rounds=salt'
+          marker: '*0'
+        - case: 'sha512_rounds_unterminated'
+          salt: '$6$rounds=1000'
+          marker: '*0'
+        - case: 'sha512_rounds_run_into_salt'
+          salt: '$6$rounds=1000salt'
+          marker: '*0'
+        - case: 'des_colon'
+          salt: 'ab:'
+          marker: '*0'
+        - case: 'des_space'
+          salt: 'ab cd'
+          marker: '*0'
+        - case: 'des_second_dollar'
+          salt: 'a$'
+          marker: '*0'
+        - case: 'exclamation'
+          salt: '!!'
+          marker: '*0'
+        - case: 'tilde'
+          salt: '~~'
+          marker: '*0'
+        - case: 'star_zero'
+          salt: '*0'
+          marker: '*1'
+        - case: 'star_one'
+          salt: '*1'
+          marker: '*0'
+    code: 'crypt("password", "{salt}")'
+    expect:
+      value: '{marker}'
+
+  - name: crypt_{case}_raises
+    permission: wizard
+    table:
+      rows:
+        - case: sha256_stored_hash
+          call: 'crypt("pw", "$5$salt$hash")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$5$salt$hash'
+        - case: sha256_rounds_below_minimum
+          call: 'crypt("pw", "$5$rounds=999$salt")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$5$rounds=999$salt'
+        - case: sha256_rounds_above_maximum
+          call: 'crypt("pw", "$5$rounds=1000000000$salt")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$5$rounds=1000000000$salt'
+        - case: sha256_rounds_with_letter
+          call: 'crypt("pw", "$5$rounds=1000x$salt")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$5$rounds=1000x$salt'
+        - case: bcrypt_final_dollar
+          call: 'crypt("pw", "$2a$05$KRGxLBS0Lxe3KBCwKxOzLe$")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$2a$05$KRGxLBS0Lxe3KBCwKxOzLe$'
+        - case: second_character_1
+          call: 'crypt("pw", "a1bcd")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: 'a1bcd'
+        - case: second_character_5
+          call: 'crypt("pw", "a5b")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: 'a5b'
+        - case: unfinished_md5_prefix
+          call: 'crypt("pw", "$1a")'
+          error: E_INVARG
+          message: 'Invalid salt'
+          raised: '$1a'
+    statement: |
+      try
+        return {call};
+      except e (ANY)
+        return {e[1] == {error}, e[2], e[3]};
+      endtry
+    expect:
+      value: [1, '{message}', '{raised}']
+
+  - name: crypt_bcrypt_16_raw_salt_bytes_rejected
+    description: "A bcrypt salt is 22 encoded characters; 16 raw bytes are too few"
+    permission: wizard
+    code: 'crypt("foobar", "$2a$05$1234567890123456")'
+    expect:
+      error: E_INVARG
+
+  - name: crypt_{case}_strength_needs_wizard
+    permission: programmer
+    table:
+      rows:
+        - case: bcrypt
+          salt: '$2a$06$KRGxLBS0Lxe3KBCwKxOzLe'
+          strength: 6
+        - case: bcrypt_without_cost
+          salt: '$2a$foo'
+          strength: 0
+        - case: sha512
+          salt: '$6$rounds=6000$saltsalt'
+          strength: 6000
+    statement: |
+      try
+        return crypt("pw", "{salt}");
+      except e (ANY)
+        return e[1] == E_PERM && e[2] == "Cannot specify non-default strength" && e[3] == {strength};
+      endtry
+    expect:
+      value: 1
+
+  - name: crypt_unparsed_rounds_as_programmer_gives_failure_marker
+    permission: programmer
+    code: 'crypt("pw", "$6$rounds=1000")'
+    expect:
+      value: "*0"
+
+  - name: crypt_password_of_512_bytes_refused
+    description: "The system's crypt() refuses it; bcrypt $2a$ is hashed by the server itself and accepts it"
+    requires: {builtins: [length]}
+    permission: wizard
+    statement: |
+      s = "aaaaaaaa";
+      for i in [1..6]
+        s = s + s;
+      endfor
+      results = {length(s)};
+      for salt in ({"ab", "$1$salt", "$5$salt", "$6$salt", "*0"})
+        results = {@results, crypt(s, salt)};
+      endfor
+      return {@results, crypt(s[2..$], "ab"), crypt(s, "$2a$05$KRGxLBS0Lxe3KBCwKxOzLe")};
+    expect:
+      value: [512, "*0", "*0", "*0", "*0", "*1", "abBUNZY4cR2mg", "$2a$05$KRGxLBS0Lxe3KBCwKxOzLelpu.XiFXoXJRmBMwI2Tqv7ZeM0isdbG"]
+
+  - name: crypt_one_character_salt_is_random_des
+    requires: {builtins: [length]}
+    code: 'length(crypt("password", "$"))'
+    expect:
+      value: 13

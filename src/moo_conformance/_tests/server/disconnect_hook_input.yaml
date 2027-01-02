@@ -1,0 +1,598 @@
+name: disconnect_hook_input
+description: While user_disconnected or user_client_disconnected runs, the player's input queue still counts as connected, until the hook's first slice ends.
+
+requires:
+  builtins: [create, add_property, add_verb, set_verb_code, listen, unlisten, recycle, boot_player, suspend, read, read_http, queue_info, force_input, set_player_flag, toliteral]
+  features: [maps]
+
+tests:
+  - name: read_in_user_disconnected
+    description: "read(who, 1) in the hook gives 0 for no input, and E_INVARG once the hook has suspended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "got = {verb, `read(who, 1) ! ANY'};",
+              "suspend(0);",
+              "this.got = {@got, `read(who, 1) ! ANY'};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.user);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_disconnected\", 0, E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: forced_line_in_user_disconnected
+    description: "a line forced in the hook is read there, and then read(who, 1) gives 0"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "force_input(who, \"left\");",
+              "this.got = {verb, `read(who, 1) ! ANY', `read(who, 1) ! ANY'};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.user);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_disconnected\", \"left\", 0}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: queue_info_in_user_disconnected
+    description: "queue_info() in the hook lists the queue as connected"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "q = queue_info(who);",
+              "got = {verb, (who in queue_info()) != 0, typeof(q) == MAP && q[\"connected\"]};",
+              "suspend(0.1);",
+              "q = queue_info(who);",
+              "this.got = {@got, typeof(q) == MAP && q[\"connected\"]};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.user);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_disconnected\", 1, true, 0}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: waiting_read_in_user_disconnected
+    description: "read(who) in the hook waits, and is resumed with E_INVARG when the hook has ended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "try",
+              "read(who);",
+              "got = \"line\";",
+              "except e (ANY)",
+              "got = e[1];",
+              "endtry",
+              "this.got = {verb, got};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.user);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_disconnected\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: waiting_read_http_in_user_disconnected
+    description: "read_http() in the hook waits, and is resumed when the hook has ended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "try",
+              "got = read_http(\"request\", who);",
+              "except e (ANY)",
+              "got = e[1];",
+              "endtry",
+              "this.got = {verb, got};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - run: |
+          boot_player({handler}.user);
+          return 1;
+        as: wizard
+        expect:
+          value: 1
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_disconnected\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: read_in_user_client_disconnected
+    description: "read(who, 1) in the hook gives 0 for no input, and E_INVARG once the hook has suspended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "got = {verb, `read(who, 1) ! ANY'};",
+              "suspend(0);",
+              "this.got = {@got, `read(who, 1) ! ANY'};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - close_connection: client
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_client_disconnected\", 0, E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: forced_line_in_user_client_disconnected
+    description: "a line forced in the hook is read there, and then read(who, 1) gives 0"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "force_input(who, \"left\");",
+              "this.got = {verb, `read(who, 1) ! ANY', `read(who, 1) ! ANY'};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - close_connection: client
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_client_disconnected\", \"left\", 0}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: queue_info_in_user_client_disconnected
+    description: "queue_info() in the hook lists the queue as connected"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "q = queue_info(who);",
+              "got = {verb, (who in queue_info()) != 0, typeof(q) == MAP && q[\"connected\"]};",
+              "suspend(0.1);",
+              "q = queue_info(who);",
+              "this.got = {@got, typeof(q) == MAP && q[\"connected\"]};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - close_connection: client
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_client_disconnected\", 1, true, 0}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: waiting_read_in_user_client_disconnected
+    description: "read(who) in the hook waits, and is resumed with E_INVARG when the hook has ended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "try",
+              "read(who);",
+              "got = \"line\";",
+              "except e (ANY)",
+              "got = e[1];",
+              "endtry",
+              "this.got = {verb, got};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - close_connection: client
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_client_disconnected\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard
+
+  - name: waiting_read_http_in_user_client_disconnected
+    description: "read_http() in the hook waits, and is resumed when the hook has ended"
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          h = create($nothing);
+          add_property(h, "got", {}, {player, "rw"});
+          add_property(h, "ready", 0, {player, "rw"});
+          u = create($nothing);
+          set_player_flag(u, 1);
+          add_property(h, "user", u, {player, "rw"});
+          add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_blank_command", {"return 1;"});
+          add_verb(h, {player, "rxd", "user_connected user_created"}, {"this", "none", "this"});
+          set_verb_code(h, "user_connected", {"this.ready = 1;"});
+          for hook in ({"user_disconnected", "user_client_disconnected"})
+            add_verb(h, {player, "rxd", hook}, {"this", "none", "this"});
+            set_verb_code(h, hook, {
+              "who = args[1];",
+              "try",
+              "got = read_http(\"request\", who);",
+              "except e (ANY)",
+              "got = e[1];",
+              "endtry",
+              "this.got = {verb, got};"
+            });
+          endfor
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"return this.user;"});
+          listen(h, {port}, ["print-messages" -> 0]);
+          return h;
+        capture: handler
+        as: wizard
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - run: "return {handler}.ready;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: 1
+      - close_connection: client
+      - run: "return toliteral({handler}.got);"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: "{\"user_client_disconnected\", E_INVARG}"
+    cleanup:
+      - run: |
+          try
+            unlisten({port});
+          finally
+            recycle({handler}.user);
+            recycle({handler});
+          endtry
+        as: wizard

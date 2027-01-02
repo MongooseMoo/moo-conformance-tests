@@ -16,7 +16,7 @@ tests:
         - ["killed_by_a_signal_has_status_zero", "echo out; kill -9 $PPID", [0, "out~0A", ""]]
         - ["does_not_wait_for_a_process_left_behind", "echo first; (/bin/sleep 5; echo late) &", [0, "first~0A", ""]]
         - ["passes_every_environment_entry", "/usr/bin/tr '\\\\0' ';' < /proc/$PPID/environ", [0, "PATH=/bin:/usr/bin;PATH=files/__conf_exec;A=1;junk;A=2;", ""]]
-        - ["programs_ignore_sigpipe", "/usr/bin/yes | /usr/bin/head -c 2", [0, "y~0A", "/usr/bin/yes: standard output: Broken pipe~0A"]]
+        - ["programs_ignore_sigpipe", "kill -PIPE $$; echo ignored", [0, "ignored~0A", ""]]
     statement: |
       dir = "__conf_exec";
       file_mkdir(dir);

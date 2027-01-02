@@ -49,6 +49,7 @@ tests:
         as: wizard
 
   - name: new_login_object_calls_user_created_only
+    requires: {builtins: [length, suspend]}
     steps:
       - allocate_port:
           capture: listener_port
@@ -76,8 +77,13 @@ tests:
       - new_connection:
           capture: conn1
           port: "{listener_port}"
-      - wait: 500
+      - run: "return length({created_handler}.events) >= 1;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
+          suspend(0);
           h = {created_handler};
           p = h.login_player;
           return h.events == {{"created", h, p, #-1, {p}, ""}};
@@ -107,6 +113,7 @@ tests:
         as: wizard
 
   - name: same_listener_reconnect_calls_user_reconnected
+    requires: {builtins: [length, suspend]}
     steps:
       - allocate_port:
           capture: listener_port
@@ -132,12 +139,21 @@ tests:
       - new_connection:
           capture: conn1
           port: "{listener_port}"
-      - wait: 500
+      - run: "return length({reconnect_handler}.events) >= 1;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - new_connection:
           capture: conn2
           port: "{listener_port}"
-      - wait: 500
+      - run: "return length({reconnect_handler}.events) >= 2;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
+          suspend(0);
           h = {reconnect_handler};
           p = h.login_player;
           return h.events == {

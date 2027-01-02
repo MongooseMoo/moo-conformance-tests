@@ -586,7 +586,7 @@ tests:
               i = i + 1;
             endwhile
           endfork
-          suspend(1);
+          suspend(0);
           return #0.audit_timeout_seen;
         as: wizard
         expect:
@@ -1423,7 +1423,7 @@ tests:
             "    this.audit_result = {task_id(), \"error\", info[1]};",
             "  endtry",
             "endfork",
-            "suspend(0.1);",
+            "suspend(0);",
             "return id;"
           });
           return holder;
@@ -1513,7 +1513,7 @@ tests:
             "    this.audit_result = {task_id(), \"error\", info[1]};",
             "  endtry",
             "endfork",
-            "suspend(0.1);",
+            "suspend(0);",
             "return id;"
           });
           return holder;

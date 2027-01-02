@@ -7,6 +7,7 @@ requires:
 # The managed server command must use {db}.new as its output database.
 tests:
   - name: failed_dump_selects_existing_output
+    requires: {builtins: [add_property, add_verb, set_verb_code]}
     permission: wizard
     steps:
       - write_file:
@@ -15,6 +16,12 @@ tests:
       - run: return db_disk_size();
         expect:
           value: 2035
+      - run: |
+          add_property(#0, "disk_size_finished", {}, {player, "rw"});
+          add_verb(#0, {player, "rxd", "checkpoint_finished"}, {"this", "none", "this"});
+          return set_verb_code(#0, "checkpoint_finished", {"#0.disk_size_finished = args;"});
+        expect:
+          value: []
       # Deny checkpoint creation regardless of its temporary filename.
       - chmod: {path: ".", mode: "500"}
       - run: |
@@ -22,7 +29,10 @@ tests:
           return 0;
         expect:
           value: 0
-      - wait: 1500
+      - run: "return #0.disk_size_finished;"
+        expect:
+          value: [0]
+        poll_ms: 10000
       - run: return db_disk_size();
         expect:
           value: 5

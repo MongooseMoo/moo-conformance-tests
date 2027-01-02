@@ -204,6 +204,7 @@ tests:
         as: wizard
 
   - name: suspended_login_task_survives_boot
+    requires: {builtins: [resume, task_id]}
     description: a suspended login task resumes after another task boots its connection
     steps:
       - allocate_port:
@@ -214,6 +215,7 @@ tests:
             add_property(h, p, {}, {player, "rw"});
           endfor
           add_property(h, "conn", #-1, {player, "rw"});
+          add_property(h, "task", 0, {player, "rw"});
           add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
           set_verb_code(h, "do_blank_command", {"return 1;"});
           for hook in ({"user_disconnected", "user_client_disconnected"})
@@ -224,7 +226,8 @@ tests:
           set_verb_code(h, "do_login_command", {
             "this.conn = player;",
             "this.log = {@this.log, \"start\"};",
-            "suspend(1);",
+            "this.task = task_id();",
+            "suspend();",
             "this.log = {@this.log, \"resumed\"};",
             "return 0;"
           });
@@ -250,6 +253,15 @@ tests:
         as: wizard
         poll_ms: 5000
         expect:
+          value: ["start", "user_disconnected"]
+      - run: "return resume({handler}.task);"
+        as: wizard
+        expect:
+          value: 0
+      - run: "return {handler}.log;"
+        as: wizard
+        poll_ms: 5000
+        expect:
           value: ["start", "user_disconnected", "resumed"]
     cleanup:
       - run: |
@@ -261,6 +273,7 @@ tests:
         as: wizard
 
   - name: suspended_login_task_survives_client_close
+    requires: {builtins: [resume, task_id]}
     description: a suspended login task resumes after the client closes the connection
     steps:
       - allocate_port:
@@ -271,6 +284,7 @@ tests:
             add_property(h, p, {}, {player, "rw"});
           endfor
           add_property(h, "conn", #-1, {player, "rw"});
+          add_property(h, "task", 0, {player, "rw"});
           add_verb(h, {player, "rxd", "do_blank_command"}, {"this", "none", "this"});
           set_verb_code(h, "do_blank_command", {"return 1;"});
           for hook in ({"user_disconnected", "user_client_disconnected"})
@@ -281,7 +295,8 @@ tests:
           set_verb_code(h, "do_login_command", {
             "this.conn = player;",
             "this.log = {@this.log, \"start\"};",
-            "suspend(1);",
+            "this.task = task_id();",
+            "suspend();",
             "this.log = {@this.log, \"resumed\"};",
             "return 0;"
           });
@@ -298,6 +313,15 @@ tests:
         expect:
           value: 1
       - close_connection: client
+      - run: "return {handler}.log;"
+        as: wizard
+        poll_ms: 5000
+        expect:
+          value: ["start", "user_client_disconnected"]
+      - run: "return resume({handler}.task);"
+        as: wizard
+        expect:
+          value: 0
       - run: "return {handler}.log;"
         as: wizard
         poll_ms: 5000
@@ -380,7 +404,7 @@ tests:
         as: wizard
 
   - name: logged_in_reader_gets_e_invarg_on_boot
-    requires: {builtins: [toliteral]}
+    requires: {builtins: [connected_players, toliteral]}
     description: a logged-in player's task reading from its connection is resumed with E_INVARG after user_disconnected when the connection is booted
     steps:
       - allocate_port:
@@ -421,7 +445,11 @@ tests:
       - new_connection:
           capture: client
           port: "{port}"
-      - wait: 300
+      - run: "return ({handler}.user in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: client
           text: work

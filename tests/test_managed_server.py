@@ -4,7 +4,6 @@ import socket
 import stat
 import subprocess
 import sys
-import threading
 import time
 from io import BytesIO
 from pathlib import Path
@@ -12,8 +11,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from moo_conformance.expectations import ConformanceAssertionError
 from moo_conformance.plugin import _load_login_script
-from moo_conformance.runner import AssertionError as RunnerAssertionError
 from moo_conformance.runner import YamlTestRunner
 from moo_conformance.schema import (
     FileAssertion,
@@ -21,6 +20,7 @@ from moo_conformance.schema import (
     MooTestCase,
     MooTestSuite,
     Requirements,
+    RestartServer,
     SetupTeardown,
     SuspendedTaskAssertion,
     WaitForServerExit,
@@ -189,33 +189,31 @@ def test_restart_waits_for_forked_child_to_release_port_before_launch(
     # listening socket and outlives the server process itself.
     child_listener = _listening_socket()
     port = child_listener.getsockname()[1]
-    launches = []
-    released = []
+    events = []
 
     def fake_popen(*args, **kwargs):
-        launches.append(time.monotonic())
+        events.append("launch")
         return _FakeProcess()
 
-    def release_port():
-        released.append(time.monotonic())
-        child_listener.close()
+    def release_port(interval):
+        # The restart found the port still bound and is about to look again.
+        if "release" not in events:
+            events.append("release")
+            child_listener.close()
 
     monkeypatch.setattr("moo_conformance.server.subprocess.Popen", fake_popen)
     monkeypatch.setattr(ManagedServer, "_wait_for_port", lambda self, timeout=30.0: None)
 
     server = ManagedServer("fake-server {db} {port}", baseline, port=port)
     server.start()
-    timer = threading.Timer(0.3, release_port)
-    timer.start()
+    monkeypatch.setattr("moo_conformance.server.time.sleep", release_port)
     try:
         server.restart()
     finally:
-        timer.cancel()
         child_listener.close()
         server.stop()
 
-    assert len(launches) == 2
-    assert released and launches[1] >= released[0]
+    assert events == ["launch", "release", "launch"]
 
 
 @_POSIX_ONLY
@@ -657,14 +655,14 @@ def test_restart_waits_before_transport_reconnect(monkeypatch):
     server.port = 17777
     server.process_log_offset = 41
     server.process_file_snapshot = {}
-    server.restart.side_effect = lambda down_ms=0: events.append(("restart", down_ms))
+    server.restart.side_effect = lambda *, down_ms, **_kwargs: events.append(("restart", down_ms))
     monkeypatch.setattr(
         "moo_conformance.runner.time.sleep",
         lambda seconds: events.append(("sleep", seconds)),
     )
 
     runner = YamlTestRunner(transport, managed_server=server)
-    runner._execute_restart_server(wait_ms=500, test_name="restart", down_ms=250)
+    runner._execute_restart_server(RestartServer(wait_ms=500, down_ms=250), "restart")
 
     assert events == [
         "disconnect",
@@ -702,7 +700,7 @@ def test_wait_for_server_exit_fails_on_timeout_without_stopping_process():
     server.process_file_snapshot = {}
     runner = YamlTestRunner(transport, managed_server=server)
 
-    with pytest.raises(RunnerAssertionError, match="still running"):
+    with pytest.raises(ConformanceAssertionError, match="still running"):
         runner._execute_wait_for_server_exit(
             WaitForServerExit(timeout_ms=2500, exit_code=0), "hung-exit"
         )
@@ -719,7 +717,7 @@ def test_wait_for_server_exit_fails_on_wrong_exit_code():
     server.process_file_snapshot = {}
     runner = YamlTestRunner(transport, managed_server=server)
 
-    with pytest.raises(RunnerAssertionError, match="expected exit code 0, got 7"):
+    with pytest.raises(ConformanceAssertionError, match="expected exit code 0, got 7"):
         runner._execute_wait_for_server_exit(
             WaitForServerExit(timeout_ms=2500, exit_code=0), "wrong-exit"
         )
@@ -746,7 +744,7 @@ def test_cleanup_cannot_turn_wait_for_server_exit_timeout_into_pass():
         cleanup=[MooTestStep(run="return 0;")],
     )
 
-    with pytest.raises(RunnerAssertionError, match="still running"):
+    with pytest.raises(ConformanceAssertionError, match="still running"):
         runner.run_test(test)
 
     transport.execute.assert_called_once_with("return 0;")
@@ -849,7 +847,7 @@ def test_terminal_exit_runtime_rejects_non_evidence_step_without_delay(monkeypat
         ],
     )
 
-    with pytest.raises(RunnerAssertionError, match="only assert_log or assert_file"):
+    with pytest.raises(ConformanceAssertionError, match="only assert_log or assert_file"):
         runner.run_test(test)
 
     transport.connect.assert_not_called()
@@ -907,7 +905,7 @@ def test_wait_for_server_exit_rejects_ordinary_code_as_abort(status: int):
     runner = YamlTestRunner(transport, managed_server=server)
 
     with pytest.raises(
-        RunnerAssertionError, match=rf"expected termination 'abort'.*status {status}"
+        ConformanceAssertionError, match=rf"expected termination 'abort'.*status {status}"
     ):
         runner._execute_wait_for_server_exit(
             WaitForServerExit(timeout_ms=2500, termination="abort"),
@@ -941,7 +939,7 @@ def test_post_exit_empty_output_rejects_stale_marker_from_previous_process(
         LogAssertion(contains="REUSED PROCESS MARKER") if predicate == "contains"
         else LogAssertion(contains_any=["OTHER DIAGNOSTIC", "REUSED PROCESS MARKER"])
     )
-    with pytest.raises(RunnerAssertionError, match="not found|none was found"):
+    with pytest.raises(ConformanceAssertionError, match="not found|none was found"):
         runner._execute_assert_log(
             assertion, "stale-marker"
         )
@@ -973,42 +971,48 @@ def test_post_exit_log_assertion_accepts_reused_marker_from_new_process(
     runner._execute_assert_log(assertion, "reused-marker")
 
 
-def test_assert_log_timeout_waits_for_text_written_later(tmp_path: Path):
+def test_assert_log_timeout_waits_for_text_written_later(monkeypatch, tmp_path: Path):
     log_path = tmp_path / "server.log"
     log_path.write_text("before\n", encoding="utf-8")
     runner = YamlTestRunner(Mock(), log_file_path=str(log_path))
     runner._log_offset = len("before\n")
 
-    with pytest.raises(RunnerAssertionError, match="not found"):
+    with pytest.raises(ConformanceAssertionError, match="not found"):
         runner._execute_assert_log(LogAssertion(contains="LATE MARKER"), "no-timeout")
 
-    def write_later() -> None:
-        time.sleep(0.3)
-        with open(log_path, "a", encoding="utf-8") as log:
-            log.write("LATE MARKER\n")
+    polls = []
 
-    writer = threading.Thread(target=write_later)
-    writer.start()
-    try:
-        runner._execute_assert_log(
-            LogAssertion(contains="LATE MARKER", timeout_ms=10000), "with-timeout"
-        )
-    finally:
-        writer.join()
+    def write_on_second_poll(interval: float) -> None:
+        polls.append(interval)
+        if len(polls) == 2:
+            with open(log_path, "a", encoding="utf-8") as log:
+                log.write("LATE MARKER\n")
+
+    monkeypatch.setattr("moo_conformance.runner.time.sleep", write_on_second_poll)
+    runner._execute_assert_log(
+        LogAssertion(contains="LATE MARKER", timeout_ms=10000), "with-timeout"
+    )
+    assert len(polls) == 2
 
 
-def test_assert_log_timeout_reports_missing_text_at_its_deadline(tmp_path: Path):
+def test_assert_log_timeout_reports_missing_text_at_its_deadline(monkeypatch, tmp_path: Path):
     log_path = tmp_path / "server.log"
     log_path.write_text("", encoding="utf-8")
     runner = YamlTestRunner(Mock(), log_file_path=str(log_path))
     runner._log_offset = 0
 
-    started = time.monotonic()
-    with pytest.raises(RunnerAssertionError, match="none was found"):
+    clock = [100.0]
+
+    def advance(interval: float) -> None:
+        clock[0] += interval
+
+    monkeypatch.setattr("moo_conformance.runner.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("moo_conformance.runner.time.sleep", advance)
+    with pytest.raises(ConformanceAssertionError, match="none was found"):
         runner._execute_assert_log(
             LogAssertion(contains_any=["NEVER"], timeout_ms=300), "deadline"
         )
-    assert time.monotonic() - started >= 0.3
+    assert clock[0] >= 100.3
 
 
 def test_assert_file_byte_compare_rejects_false_positive_text_match(tmp_path: Path):
@@ -1022,7 +1026,7 @@ def test_assert_file_byte_compare_rejects_false_positive_text_match(tmp_path: Pa
         Mock(), server_dir=str(server_dir), server_db_dir=str(fixture_dir)
     )
 
-    with pytest.raises(RunnerAssertionError, match="first mismatch offset"):
+    with pytest.raises(ConformanceAssertionError, match="first mismatch offset"):
         runner._execute_assert_file(
             FileAssertion(
                 path="out.db",
@@ -1092,7 +1096,7 @@ def test_assert_file_rejects_unscoped_or_corrupt_suspended_task_roots(
     (server_dir / "panic.db").write_text(dump_text, encoding="utf-8")
     runner = YamlTestRunner(Mock(), server_dir=str(server_dir))
 
-    with pytest.raises(RunnerAssertionError):
+    with pytest.raises(ConformanceAssertionError):
         runner._execute_assert_file(
             FileAssertion(path="panic.db", suspended_task=_suspended_expectation()),
             "exact-suspended-live-roots",
@@ -1107,7 +1111,7 @@ def test_assert_file_rejects_stale_preexisting_identical_output(tmp_path: Path):
     runner = YamlTestRunner(Mock(), server_dir=str(server_dir))
     runner._snapshot_log_offset()
 
-    with pytest.raises(RunnerAssertionError, match="predates"):
+    with pytest.raises(ConformanceAssertionError, match="predates"):
         runner._execute_assert_file(
             FileAssertion(path="output.db", contains="identical output"),
             "stale-identical",
@@ -1131,7 +1135,7 @@ def test_post_exit_file_assertion_uses_exact_process_launch_boundary(tmp_path: P
         WaitForServerExit(timeout_ms=2500, exit_code=0), "process-boundary"
     )
 
-    with pytest.raises(RunnerAssertionError, match="predates"):
+    with pytest.raises(ConformanceAssertionError, match="predates"):
         runner._execute_assert_file(
             FileAssertion(path="output.db", contains="old identical output"),
             "process-boundary",
@@ -1171,7 +1175,7 @@ def test_assert_file_rejects_mutation_during_descriptor_read(monkeypatch, tmp_pa
 
     monkeypatch.setattr("moo_conformance.runner.os.read", mutating_read)
 
-    with pytest.raises(RunnerAssertionError, match="changed while being read"):
+    with pytest.raises(ConformanceAssertionError, match="changed while being read"):
         runner._execute_assert_file(
             FileAssertion(path="output.db", contains="partial"),
             "partial-write",
@@ -1237,7 +1241,7 @@ def test_assert_file_rejects_symlink_swap_during_open(monkeypatch, tmp_path: Pat
 
     monkeypatch.setattr("moo_conformance.runner.os.open", swapping_open)
 
-    with pytest.raises((RunnerAssertionError, OSError)):
+    with pytest.raises((ConformanceAssertionError, OSError)):
         runner._execute_assert_file(
             FileAssertion(path="output.db", contains="outside"),
             "symlink-swap",
@@ -1250,7 +1254,7 @@ def test_assert_file_rejects_parent_path_escape(tmp_path: Path):
     (tmp_path / "outside.db").write_text("outside", encoding="utf-8")
     runner = YamlTestRunner(Mock(), server_dir=str(server_dir))
 
-    with pytest.raises(RunnerAssertionError, match="unsafe relative path"):
+    with pytest.raises(ConformanceAssertionError, match="unsafe relative path"):
         runner._execute_assert_file(
             FileAssertion(path="../outside.db", contains="outside"),
             "parent-escape",
@@ -1408,7 +1412,7 @@ def test_candidate_suite_server_db_symlink_cannot_escape_candidate_anchor(tmp_pa
     suite = MooTestSuite(name="linked", server_db="linked.db", tests=[])
 
     with pytest.raises(ValueError, match="escapes"):
-        runner._resolve_suite_server_db(suite)
+        runner._resolve_suite_server_db(suite, Mock())
 
 
 def test_command_template_supports_manifest_and_server_dir(monkeypatch, tmp_path: Path):
@@ -1500,7 +1504,7 @@ def test_runner_forwards_restart_arguments():
     server.process_file_snapshot = {}
     runner = YamlTestRunner(transport, managed_server=server)
     arguments = ["--start-line", "return 1;"]
-    runner._execute_restart_server(0, "startup", arguments=arguments)
+    runner._execute_restart_server(RestartServer(arguments=arguments), "startup")
     server.restart.assert_called_once_with(
         db_path=None, down_ms=0, ignore_sighup=False, arguments=arguments,
         checkpoint_timeout_ms=None, checkpoint_boundary=None,
@@ -1555,15 +1559,10 @@ class _FakeConfig:
         raise AssertionError(name)
 
 
-class _FakeRequest:
-    def __init__(self, env_name):
-        self.config = _FakeConfig(env_name)
-
-
 def test_load_login_script_from_env(monkeypatch):
     monkeypatch.setenv("MOO_LOGIN_SCRIPT_TEST", "connect {user}\n")
 
-    assert _load_login_script(_FakeRequest("MOO_LOGIN_SCRIPT_TEST")) == [
+    assert _load_login_script(_FakeConfig("MOO_LOGIN_SCRIPT_TEST")) == [
         "connect {user}"
     ]
 
@@ -1572,7 +1571,7 @@ def test_load_login_script_env_requires_value(monkeypatch):
     monkeypatch.delenv("MOO_LOGIN_SCRIPT_TEST", raising=False)
 
     with pytest.raises(pytest.UsageError):
-        _load_login_script(_FakeRequest("MOO_LOGIN_SCRIPT_TEST"))
+        _load_login_script(_FakeConfig("MOO_LOGIN_SCRIPT_TEST"))
 
 
 def test_socket_transport_can_skip_standard_property_initialization():

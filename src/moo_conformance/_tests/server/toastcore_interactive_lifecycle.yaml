@@ -86,7 +86,11 @@ tests:
         expect:
           value: [1, 1, 1, 1, 1, 1, 1, 1, 1]
       - close_connection: conn1
-      - wait: 500
+      - run: "return length(#0.toastcore_disconnected_seen) >= 1;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           seen = #0.toastcore_disconnected_seen;
           return {

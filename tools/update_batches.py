@@ -29,7 +29,7 @@ from syntax_candidates import candidate  # noqa: E402
 _MI = re.compile(r"(?<![\w$:.])(create\s*\(\s*\{|parents\s*\(|chparents?\s*\()")
 
 
-def write(directory: str, name: str, items: list[dict]) -> None:
+def write(directory: str, name: str, items: list[dict[str, object]]) -> None:
     print(f"{directory}: {len(items)} items")
     if not items:
         return
@@ -44,7 +44,9 @@ def main() -> int:
     for directory in ("table_labels", "mi_labels", "syntax_labels"):
         if (TOOLS / directory / f"batch-{name}.jsonl").exists():
             raise SystemExit(f"tools/{directory}/batch-{name}.jsonl exists; choose a new NAME")
-    table_batch, mi_batch, syntax_batch = [], [], []
+    table_batch: list[dict[str, object]] = []
+    mi_batch: list[dict[str, object]] = []
+    syntax_batch: list[dict[str, object]] = []
     for case, state in authored_tests():
         if case not in tests:
             continue

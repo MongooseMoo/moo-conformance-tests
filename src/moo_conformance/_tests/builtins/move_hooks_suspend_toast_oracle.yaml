@@ -123,7 +123,7 @@ tests:
         recycle(dest);
 
   - name: do_command_dispatch_completes_after_enterfunc_suspend
-    requires: {builtins: [delete_property, delete_verb]}
+    requires: {builtins: [delete_property, delete_verb, length]}
     description: >
       Mongoose command shape: #0:do_command dispatches the command itself
       (tasks.cc do_command_task runs the hook as a task; a blocked outcome
@@ -179,7 +179,11 @@ tests:
           return 1;
         as: wizard
       - command: 'dcshome'
-      - wait: 500
+      - run: "return length(#0.dcs_trace) >= 4;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           trace = #0.dcs_trace;
           home = player.location == #0.dcs_home;

@@ -11,11 +11,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import yaml
 
 from .conditions import parse_skip_conditions
+
+if TYPE_CHECKING:
+    from .schema import MooTestCase, MooTestSuite
 
 _PACKAGE = Path(__file__).parent
 PROFILES_DIR = _PACKAGE / "profiles"
@@ -122,20 +125,26 @@ def load_profile(name_or_path: str) -> Profile:
         )
 
     options = data.get("options")
-    if not isinstance(options, dict) or set(options) != set(PROFILE_OPTIONS) or any(
-        type(v) is not bool for v in options.values()
+    if (
+        not isinstance(options, dict)
+        or set(options) != set(PROFILE_OPTIONS)
+        or any(type(v) is not bool for v in options.values())
     ):
         raise ValueError(
             f"{path}: options must set each of {', '.join(PROFILE_OPTIONS)} to true or false"
         )
 
     builtins = data.get("builtins")
-    if not isinstance(builtins, dict) or not builtins or any(
-        not isinstance(name, str)
-        or not isinstance(arg_range, list)
-        or len(arg_range) != 2
-        or any(type(n) is not int for n in arg_range)
-        for name, arg_range in builtins.items()
+    if (
+        not isinstance(builtins, dict)
+        or not builtins
+        or any(
+            not isinstance(name, str)
+            or not isinstance(arg_range, list)
+            or len(arg_range) != 2
+            or any(type(n) is not int for n in arg_range)
+            for name, arg_range in builtins.items()
+        )
     ):
         raise ValueError(
             f"{path}: builtins must map every builtin the engine registers to its "
@@ -151,12 +160,12 @@ def load_profile(name_or_path: str) -> Profile:
     )
 
 
-def required_features(suite: Any, test: Any) -> list[str]:
+def required_features(suite: MooTestSuite, test: MooTestCase) -> list[str]:
     names = [*suite.requires.features, *test.requires.features]
     return list(dict.fromkeys(names))
 
 
-def unmet_requirements(profile: Profile, suite: Any, test: Any) -> list[str]:
+def unmet_requirements(profile: Profile, suite: MooTestSuite, test: MooTestCase) -> list[str]:
     """Each declared need of this test that the profile does not meet."""
     unmet = [
         f"feature.{name}"

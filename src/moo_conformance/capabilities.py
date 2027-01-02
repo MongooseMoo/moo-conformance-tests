@@ -56,10 +56,10 @@ class CapabilityManager:
             pytest.skip(reason)
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.capabilities: dict[str, Capability] = {}
 
-    def register_provider(self, capability: str, test_id: str):
+    def register_provider(self, capability: str, test_id: str) -> None:
         """Register a test as a provider of a capability.
 
         Args:
@@ -70,7 +70,7 @@ class CapabilityManager:
             self.capabilities[capability] = Capability(name=capability)
         self.capabilities[capability].providers.append(test_id)
 
-    def mark_passed(self, capability: str, test_id: str):
+    def mark_passed(self, capability: str, test_id: str) -> None:
         """Mark a provider test as passed.
 
         If all providers for this capability have passed, marks the
@@ -90,7 +90,7 @@ class CapabilityManager:
         if len(cap.passed_providers) == len(cap.providers):
             cap.state = CapabilityState.VERIFIED
 
-    def mark_failed(self, capability: str, test_id: str):
+    def mark_failed(self, capability: str, test_id: str) -> None:
         """Mark a provider test as failed.
 
         Immediately marks the capability as FAILED.

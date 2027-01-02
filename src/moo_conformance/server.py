@@ -5,6 +5,8 @@ Starts and stops a MOO server subprocess automatically when
 externally managed server (the existing behavior).
 """
 
+from __future__ import annotations
+
 import errno
 import os
 import random
@@ -22,6 +24,8 @@ from contextlib import ExitStack
 from importlib import resources
 from pathlib import Path
 from typing import TextIO
+
+from .path_confinement import is_link_or_reparse_point
 
 FileSnapshotSignature = tuple[int, int, int, int, int]
 
@@ -71,6 +75,7 @@ def checkpoint_log_pending(text: str, cwd: Path) -> str | None:
         return f"{renamed_temp.name} is not yet renamed"
     return None
 
+
 # Where Linux publishes the port range it assigns to bind(0) and connect().
 EPHEMERAL_PORT_RANGE_PATH = "/proc/sys/net/ipv4/ip_local_port_range"
 
@@ -100,7 +105,7 @@ def port_is_bindable(port: int) -> bool:
         return True
 
 
-def find_free_port(claims: ExitStack | None = None) -> int:
+def find_free_port(claims: ExitStack[bool | None] | None = None) -> int:
     """Pick a TCP port that a server launched later will bind.
 
     The harness cannot hold the TCP socket until the server binds it. A port
@@ -116,7 +121,8 @@ def find_free_port(claims: ExitStack | None = None) -> int:
     if span is None:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind(("", 0))
-            return s.getsockname()[1]
+            port: int = s.getsockname()[1]
+            return port
     low, high = span
     candidates = [*range(1024, low), *range(high + 1, 65536)]
     for port in random.sample(candidates, len(candidates)):
@@ -125,7 +131,7 @@ def find_free_port(claims: ExitStack | None = None) -> int:
         # engine's TCP bind. One-off probes must respect existing claims too.
         with ExitStack() as probe:
             if sys.platform == "linux":
-                claim = probe.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM))
+                claim = probe.push(socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM))
                 try:
                     claim.bind(f"\0moo-conformance-port-{port}")
                 except OSError as exc:
@@ -135,7 +141,7 @@ def find_free_port(claims: ExitStack | None = None) -> int:
             if not port_is_bindable(port):
                 continue
             if claims is not None:
-                claims.enter_context(probe.pop_all())
+                claims.push(probe.pop_all())
             return port
     raise RuntimeError(f"No bindable TCP port outside the ephemeral range {low}-{high}")
 
@@ -145,9 +151,16 @@ def find_free_port(claims: ExitStack | None = None) -> int:
 _REAL_POPEN = subprocess.Popen
 
 _TCP_STATES = {
-    "01": "ESTABLISHED", "02": "SYN_SENT", "03": "SYN_RECV", "04": "FIN_WAIT1",
-    "05": "FIN_WAIT2", "07": "CLOSE", "08": "CLOSE_WAIT", "09": "LAST_ACK",
-    "0A": "LISTEN", "0B": "CLOSING",
+    "01": "ESTABLISHED",
+    "02": "SYN_SENT",
+    "03": "SYN_RECV",
+    "04": "FIN_WAIT1",
+    "05": "FIN_WAIT2",
+    "07": "CLOSE",
+    "08": "CLOSE_WAIT",
+    "09": "LAST_ACK",
+    "0A": "LISTEN",
+    "0B": "CLOSING",
 }
 
 
@@ -196,9 +209,24 @@ def describe_port_sockets(port: int) -> str:
                     + command.replace(b"\0", b" ").decode(errors="replace").strip()
                 )
     return "\n".join(
-        f"{state} uid {uid} {owners.get(inode, 'owner not readable')}"
-        for inode, state, uid in rows
+        f"{state} uid {uid} {owners.get(inode, 'owner not readable')}" for inode, state, uid in rows
     )
+
+
+def _ignoring_sighup(argv: list[str]) -> list[str]:
+    """Wrap a command so that it starts with SIGHUP ignored.
+
+    exec preserves the managed PID and the inherited SIG_IGN. This avoids
+    preexec_fn, which is unsafe in a threaded harness.
+    """
+    if os.name != "posix":
+        raise ValueError("ignore_sighup requires POSIX")
+    script = (
+        "import os,signal,sys; "
+        "signal.signal(signal.SIGHUP, signal.SIG_IGN); "
+        "os.execvp(sys.argv[1], sys.argv[1:])"
+    )
+    return [sys.executable, "-c", script, *argv]
 
 
 def file_snapshot_signature(info: os.stat_result) -> FileSnapshotSignature:
@@ -237,9 +265,7 @@ def snapshot_regular_files(root: str | os.PathLike[str]) -> dict[str, FileSnapsh
                 # Toast renaming its "<db>.new.#N#" checkpoint temporary when a
                 # dump completes. It is absent from the resulting snapshot.
                 continue
-            attributes = getattr(info, "st_file_attributes", 0)
-            is_reparse = bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-            if stat.S_ISLNK(info.st_mode) or is_reparse:
+            if is_link_or_reparse_point(info):
                 continue
             relative = os.path.join(relative_directory, entry.name)
             if stat.S_ISDIR(info.st_mode):
@@ -265,9 +291,7 @@ def normalize_process_termination(
     if platform_name == "nt":
         return "abort" if returncode == 3 else None
     abort_signal_number = (
-        int(signal.SIGABRT)
-        if abort_signal_number is None
-        else abort_signal_number
+        int(signal.SIGABRT) if abort_signal_number is None else abort_signal_number
     )
     if platform_name == "posix" and returncode == -abort_signal_number:
         return "abort"
@@ -291,9 +315,7 @@ class ManagedServerLifecycleError(RuntimeError):
         if log_path is not None:
             details.append(f"Server log: {log_path}")
         if log_tail:
-            details.append(
-                f"--- server log tail ---\n{log_tail}\n--- end server log tail ---"
-            )
+            details.append(f"--- server log tail ---\n{log_tail}\n--- end server log tail ---")
         super().__init__("\n".join(details))
         self.returncode = returncode
         self.log_path = log_path
@@ -308,6 +330,45 @@ class RestartCommandError(RuntimeError):
     """
 
 
+class _WorkingDatabase:
+    """Replaces the server's working database, and can put the old one back.
+
+    The new copy is staged first, so a missing source cannot overwrite the last
+    working database.
+    """
+
+    def __init__(self, path: Path, previous: Path | None) -> None:
+        self.path = path
+        self._previous = previous
+        self._pending = path.with_name(path.name + ".pending")
+        self._rollback = path.with_name(path.name + ".rollback")
+        self._set_aside = False
+
+    def copy_from(self, source: Path) -> None:
+        self._pending.unlink(missing_ok=True)
+        shutil.copy2(source, self._pending)
+        if self.path == self._previous and self.path.exists():
+            self._rollback.unlink(missing_ok=True)
+            os.replace(self.path, self._rollback)
+            self._set_aside = True
+        os.replace(self._pending, self.path)
+
+    def commit(self) -> None:
+        """Delete the database this one replaced."""
+        if self._set_aside:
+            self._rollback.unlink(missing_ok=True)
+        if self._previous is not None and self._previous != self.path:
+            self._previous.unlink(missing_ok=True)
+
+    def roll_back(self) -> None:
+        """Delete the new copy and restore the database it replaced."""
+        self._pending.unlink(missing_ok=True)
+        if self._set_aside:
+            os.replace(self._rollback, self.path)
+        elif self.path != self._previous:
+            self.path.unlink(missing_ok=True)
+
+
 class ManagedServer:
     """Manages a MOO server subprocess for the duration of a test session."""
 
@@ -319,7 +380,7 @@ class ManagedServer:
         host: str = "localhost",
         restart_command_template: str | None = None,
         fixture_port_count: int = 0,
-    ):
+    ) -> None:
         self.command_template = command_template
         # When set, a launch that keeps the working database uses this command
         # instead, so another engine boots from the database this one wrote.
@@ -334,7 +395,7 @@ class ManagedServer:
         self._fixture_port_count = fixture_port_count
         self._fixture_ports: list[int] = []
         self._fixture_sockets: dict[int, socket.socket] = {}
-        self._process: subprocess.Popen | None = None
+        self._process: subprocess.Popen[bytes] | None = None
         self._temp_dir: str | None = None
         self._log_path: str | None = None
         self._log_file: TextIO | None = None
@@ -409,7 +470,9 @@ class ManagedServer:
         return dict(self._process_file_snapshot)
 
     def start(
-        self, db_path: Path | None = None, wait_for_port: bool = True,
+        self,
+        db_path: Path | None = None,
+        wait_for_port: bool = True,
         ignore_sighup: bool = False,
         arguments: list[str] | None = None,
     ) -> None:
@@ -423,114 +486,43 @@ class ManagedServer:
             raise self._lifecycle_failure
 
         selected_db_path = db_path if db_path is not None else self.db_path
-        previous_db_copy_path = self._db_copy_path
-        pending_copy_path: Path | None = None
-        rollback_copy_path: Path | None = None
-        db_copy_path: Path | None = None
+        working_db: _WorkingDatabase | None = None
         use_restart_command = False
-
-        def restore_failed_copy() -> None:
-            if pending_copy_path is not None:
-                pending_copy_path.unlink(missing_ok=True)
-            if rollback_copy_path is not None and rollback_copy_path.exists():
-                if db_copy_path is None:
-                    raise RuntimeError("Managed server rollback target is missing")
-                os.replace(rollback_copy_path, db_copy_path)
-            elif (
-                db_copy_path is not None
-                and db_copy_path != previous_db_copy_path
-                and db_copy_path.exists()
-            ):
-                db_copy_path.unlink()
-
         try:
-            # Pick a port once (or use explicitly requested port).
-            if self._port is None:
-                if self._requested_port is not None:
-                    self._port = self._requested_port
-                else:
-                    self._port = self._find_free_port()
-            if self._fixture_port_count and not self._fixture_ports:
-                self._reserve_fixture_ports()
-
-            # Create temp directory and copy the selected database into it.
+            self._reserve_ports()
             created_temp_dir = self._temp_dir is None
-            if created_temp_dir:
-                self._temp_dir = tempfile.mkdtemp(prefix="moo_conformance_")
-            if self._temp_dir is None:
-                raise RuntimeError("Managed server temp directory is missing")
-
-            if previous_db_copy_path is None or db_path is not None:
-                db_copy_path = Path(self._temp_dir, selected_db_path.name)
-            else:
-                db_copy_path = previous_db_copy_path
-
-            manifest_path = Path(self._temp_dir, "profile.json")
+            temp_dir = Path(self._temp_dir or tempfile.mkdtemp(prefix="moo_conformance_"))
+            self._temp_dir = str(temp_dir)
             # ToastStunt resolves file I/O paths under FILE_SUBDIR, which is "files".
-            Path(self._temp_dir, "files").mkdir(exist_ok=True)
+            Path(temp_dir, "files").mkdir(exist_ok=True)
             self._install_exec_fixtures()
 
-            # On the initial start, or when explicitly switching suites to a
-            # different source database, refresh the managed working copy from the
-            # selected input DB. Stage the copy first so a missing source cannot
-            # overwrite the last successfully selected working database.
+            # The first start, and a switch to another source database, refresh the
+            # working copy. Any other start keeps what the server last wrote.
+            if self._db_copy_path is None or db_path is not None:
+                db_copy_path = Path(temp_dir, selected_db_path.name)
+            else:
+                db_copy_path = self._db_copy_path
+            working_db = _WorkingDatabase(db_copy_path, self._db_copy_path)
             fresh_copy = created_temp_dir or db_path is not None or not db_copy_path.exists()
             use_restart_command = self.restart_command_template is not None and not fresh_copy
             if fresh_copy:
-                pending_copy_path = db_copy_path.with_name(db_copy_path.name + ".pending")
-                pending_copy_path.unlink(missing_ok=True)
-                shutil.copy2(selected_db_path, pending_copy_path)
-                if db_copy_path == previous_db_copy_path and db_copy_path.exists():
-                    rollback_copy_path = db_copy_path.with_name(
-                        db_copy_path.name + ".rollback"
-                    )
-                    rollback_copy_path.unlink(missing_ok=True)
-                    os.replace(db_copy_path, rollback_copy_path)
-                os.replace(pending_copy_path, db_copy_path)
-                pending_copy_path = None
-            db_dest = db_copy_path
-
-            for checkpoint_output in self._checkpoint_output_candidates(db_dest):
+                working_db.copy_from(selected_db_path)
+            for checkpoint_output in self._checkpoint_output_candidates(db_copy_path):
                 checkpoint_output.unlink(missing_ok=True)
 
-            # Use forward slashes so shlex.split doesn't eat backslashes
-            db_posix = db_dest.as_posix()
-
-            # Substitute placeholders in command template
-            command_template = (
-                self.restart_command_template if use_restart_command else self.command_template
+            manifest_path = Path(temp_dir, "profile.json")
+            argv = self._command_line(
+                use_restart_command, temp_dir, db_copy_path, manifest_path, arguments or []
             )
-            assert command_template is not None
-            command = command_template.format(
-                port=self._port,
-                fixture_ports=",".join(map(str, self._fixture_ports)),
-                db=db_posix,
-                manifest=manifest_path.as_posix(),
-                server_dir=Path(self._temp_dir).as_posix(),
-                log=Path(self._temp_dir, "server.log").as_posix(),
-            )
-
-            # Open log file for server output
-            self._log_path = os.path.join(self._temp_dir, "server.log")
-            self._log_file = open(self._log_path, "a")
-            self._log_file.flush()
-            self._process_log_offset = os.path.getsize(self._log_path)
-            self._process_file_snapshot = snapshot_regular_files(self._temp_dir)
-
-            argv = shlex.split(command)
-            argv[1:1] = arguments or []
             if ignore_sighup:
-                if os.name != "posix":
-                    raise ValueError("ignore_sighup requires POSIX")
-                # exec preserves the managed PID and the inherited SIG_IGN.
-                # Avoid preexec_fn, which is unsafe in a threaded harness.
-                argv = [sys.executable, "-c", (
-                    "import os,signal,sys; "
-                    "signal.signal(signal.SIGHUP, signal.SIG_IGN); "
-                    "os.execvp(sys.argv[1], sys.argv[1:])"
-                ), *argv]
+                argv = _ignoring_sighup(argv)
 
-            # Start server process
+            self._log_path = os.path.join(temp_dir, "server.log")
+            self._log_file = open(self._log_path, "a")
+            self._process_log_offset = os.path.getsize(self._log_path)
+            self._process_file_snapshot = snapshot_regular_files(temp_dir)
+
             self._on_restart_command = use_restart_command
             self._process = subprocess.Popen(
                 argv,
@@ -546,20 +538,14 @@ class ManagedServer:
             if wait_for_port:
                 self._wait_for_port(timeout=30.0)
 
-            if rollback_copy_path is not None:
-                rollback_copy_path.unlink(missing_ok=True)
-            if (
-                previous_db_copy_path is not None
-                and previous_db_copy_path != db_copy_path
-                and previous_db_copy_path.exists()
-            ):
-                previous_db_copy_path.unlink()
+            working_db.commit()
             self.db_path = selected_db_path
             self._db_copy_path = db_copy_path
             self._manifest_path = manifest_path
         except ManagedServerLifecycleError as restart_failure:
             self.stop(preserve_temp=True)
-            restore_failed_copy()
+            if working_db is not None:
+                working_db.roll_back()
             if use_restart_command:
                 # The other engine rejecting this database is the restarting
                 # test's result, not the end of the session.
@@ -572,8 +558,42 @@ class ManagedServer:
                 f"{type(exc).__name__}: {exc}"
             )
             self.stop(preserve_temp=True)
-            restore_failed_copy()
+            if working_db is not None:
+                working_db.roll_back()
             raise failure from exc
+
+    def _reserve_ports(self) -> None:
+        """Pick the server and fixture ports once; every later launch reuses them."""
+        if self._port is None:
+            self._port = self._requested_port
+        if self._port is None:
+            self._port = self._find_free_port()
+        if self._fixture_port_count and not self._fixture_ports:
+            self._reserve_fixture_ports()
+
+    def _command_line(
+        self,
+        use_restart_command: bool,
+        temp_dir: Path,
+        database: Path,
+        manifest: Path,
+        arguments: list[str],
+    ) -> list[str]:
+        """Fill in a command template, with ``arguments`` right after the program."""
+        template = self.command_template
+        if use_restart_command and self.restart_command_template is not None:
+            template = self.restart_command_template
+        # Use forward slashes so shlex.split doesn't eat backslashes
+        command = template.format(
+            port=self._port,
+            fixture_ports=",".join(map(str, self._fixture_ports)),
+            db=database.as_posix(),
+            manifest=manifest.as_posix(),
+            server_dir=temp_dir.as_posix(),
+            log=Path(temp_dir, "server.log").as_posix(),
+        )
+        program, *rest = shlex.split(command)
+        return [program, *arguments, *rest]
 
     def stop(self, preserve_temp: bool = False) -> None:
         """Stop the server and optionally clean up temp directory."""
@@ -689,12 +709,16 @@ class ManagedServer:
             returncode = self._process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             return None
-        return RestartCommandError(str(ManagedServerLifecycleError(
-            self._with_port_sockets("Managed server exited after opening its port"),
-            returncode=returncode,
-            log_path=self._log_path,
-            log_tail=self._read_log_tail(),
-        )))
+        return RestartCommandError(
+            str(
+                ManagedServerLifecycleError(
+                    self._with_port_sockets("Managed server exited after opening its port"),
+                    returncode=returncode,
+                    log_path=self._log_path,
+                    log_tail=self._read_log_tail(),
+                )
+            )
+        )
 
     def wait_for_exit(self, timeout_ms: int) -> int:
         """Wait for natural process exit without terminating or killing it."""
@@ -703,12 +727,13 @@ class ManagedServer:
         try:
             return self._process.wait(timeout=timeout_ms / 1000.0)
         except subprocess.TimeoutExpired as exc:
-            raise TimeoutError(
-                f"Server did not exit naturally within {timeout_ms} ms"
-            ) from exc
+            raise TimeoutError(f"Server did not exit naturally within {timeout_ms} ms") from exc
 
     def restart(
-        self, db_path: Path | None = None, wait_for_port: bool = True, down_ms: int = 0,
+        self,
+        db_path: Path | None = None,
+        wait_for_port: bool = True,
+        down_ms: int = 0,
         checkpoint_timeout_ms: int | None = None,
         checkpoint_boundary: dict[str, FileSnapshotSignature] | None = None,
         ignore_sighup: bool = False,
@@ -741,22 +766,16 @@ class ManagedServer:
         self._wait_for_port_release(timeout=30.0)
         if down_ms > 0:
             time.sleep(down_ms / 1000.0)
-        if arguments is not None:
-            self.start(db_path=db_path, wait_for_port=wait_for_port,
-                       ignore_sighup=ignore_sighup, arguments=arguments)
-        elif db_path is None:
-            if ignore_sighup:
-                self.start(wait_for_port=wait_for_port, ignore_sighup=True)
-            else:
-                self.start(wait_for_port=wait_for_port)
-        else:
-            if ignore_sighup:
-                self.start(db_path=db_path, wait_for_port=wait_for_port, ignore_sighup=True)
-            else:
-                self.start(db_path=db_path, wait_for_port=wait_for_port)
+        self.start(
+            db_path=db_path,
+            wait_for_port=wait_for_port,
+            ignore_sighup=ignore_sighup,
+            arguments=arguments,
+        )
 
     def _sync_checkpoint_output(
-        self, timeout_ms: int | None = None,
+        self,
+        timeout_ms: int | None = None,
         boundary: dict[str, FileSnapshotSignature] | None = None,
     ) -> None:
         """Adopt common external checkpoint outputs back into the input DB path.
@@ -773,25 +792,7 @@ class ManagedServer:
 
         deadline = time.monotonic() + (timeout_ms or 0) / 1000
         while True:
-            best: Path | None = None
-            best_mtime = -1
-            for cand in self._checkpoint_output_candidates():
-                try:
-                    info = cand.lstat()
-                except FileNotFoundError:
-                    continue
-                if not stat.S_ISREG(info.st_mode):
-                    continue
-                if timeout_ms is not None:
-                    assert boundary is not None
-                    key = cand.relative_to(self._db_copy_path.parent).as_posix()
-                    previous = boundary.get(key)
-                    if previous is not None and previous[:4] == file_snapshot_signature(info)[:4]:
-                        continue
-                if info.st_mtime_ns > best_mtime:
-                    best = cand
-                    best_mtime = info.st_mtime_ns
-
+            best = self._newest_checkpoint_output(boundary if timeout_ms is not None else None)
             if best is not None:
                 shutil.copy2(best, self._db_copy_path)
                 return
@@ -803,6 +804,25 @@ class ManagedServer:
                     "managed server was not stopped"
                 )
             time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+
+    def _newest_checkpoint_output(
+        self, boundary: dict[str, FileSnapshotSignature] | None
+    ) -> Path | None:
+        """The latest checkpoint file, leaving out those unchanged since ``boundary``."""
+        newest: tuple[int, Path] | None = None
+        for candidate in self._checkpoint_output_candidates():
+            try:
+                info = candidate.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                continue
+            previous = (boundary or {}).get(candidate.name)
+            if previous is not None and previous[:4] == file_snapshot_signature(info)[:4]:
+                continue
+            if newest is None or info.st_mtime_ns > newest[0]:
+                newest = (info.st_mtime_ns, candidate)
+        return newest[1] if newest is not None else None
 
     def settle_checkpoint_output(self, timeout_ms: int = CHECKPOINT_SETTLE_TIMEOUT_MS) -> None:
         """Wait until every checkpoint this process has logged is published.
@@ -876,9 +896,7 @@ class ManagedServer:
             # Check if process died
             if self._process is not None and self._process.poll() is not None:
                 raise self._record_lifecycle_failure(
-                    self._with_port_sockets(
-                        "Managed server exited before accepting connections"
-                    ),
+                    self._with_port_sockets("Managed server exited before accepting connections"),
                     returncode=self._process.returncode,
                 )
 
@@ -891,8 +909,7 @@ class ManagedServer:
                 time.sleep(PORT_POLL_INTERVAL)
 
         raise self._record_lifecycle_failure(
-            f"Managed server did not accept connections on port {self._port} "
-            f"within {timeout}s"
+            f"Managed server did not accept connections on port {self._port} within {timeout}s"
         )
 
     def _wait_for_port_release(self, timeout: float = 30.0) -> None:

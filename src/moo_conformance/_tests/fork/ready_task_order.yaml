@@ -84,7 +84,7 @@ tests:
             endfork
             ids = {id, @ids};
           endfor
-          suspend(1);
+          suspend(0);
           for id in (ids)
             resume(id);
           endfor
@@ -114,7 +114,7 @@ tests:
             endfork
             ids = {@ids, id};
           endfor
-          suspend(1);
+          suspend(0);
           for i in [6..10]
             fork (0)
               for j in [1..(13 - i) * 400]
@@ -167,7 +167,7 @@ tests:
           #0.rto_log = {};
           ids = {};
           for i in [1..12]
-            fork id (1)
+            fork id (0)
               for j in [1..(13 - i) * 400]
               endfor
               if (i == 3)
@@ -182,7 +182,7 @@ tests:
             ids = {@ids, id};
           endfor
           kill_task(ids[1]);
-          suspend(2);
+          suspend(0);
           kill_task(ids[3]);
           return 1;
         as: wizard
@@ -195,7 +195,7 @@ tests:
         poll_ms: 10000
 
   - name: lines_sent_by_forked_tasks_arrive_in_queue_order
-    requires: &connection_builtins {builtins: [listen, unlisten, create, recycle, add_verb, set_verb_code, set_player_flag, notify]}
+    requires: &connection_builtins {builtins: [connected_players, listen, unlisten, create, recycle, add_verb, set_verb_code, set_player_flag, notify]}
     steps:
       - &port
         allocate_port:
@@ -233,7 +233,11 @@ tests:
         send:
           connection: rtoc
           text: "connect"
-      - wait: 500
+      - run: "return (#0.rto_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: rtoc
           text: "lines"
@@ -269,7 +273,11 @@ tests:
       - *listener
       - *connection
       - *login
-      - wait: 500
+      - run: "return (#0.rto_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: rtoc
           text: "turn x\r\nturn xx\r\nturn xxx\r\nturn xxxx\r\nturn xxxxx\r\nturn xxxxxx\r\nturn xxxxxxx\r\nturn xxxxxxxx"

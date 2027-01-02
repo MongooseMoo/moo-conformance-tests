@@ -1,0 +1,28 @@
+name: http_request_syntax
+description: Request methods, accepted line endings, header names and length errors.
+requires:
+  builtins: [read_http, force_input, set_connection_option]
+  features: [maps, fork]
+tests:
+  - name: http_request_syntax_{kind}
+    permission: wizard
+    table:
+      columns: [kind, request, key, expected]
+      rows:
+        - [method, "FOO / HTTP/1.1~0D~0A~0D~0A", error, ["INVALID_METHOD", "invalid HTTP method"]]
+        - [lf, "GET /a HTTP/1.1~0AA: b~0A~0A", uri, "/a"]
+        - [blank, "~0D~0AGET /a HTTP/1.1~0D~0A~0D~0A", uri, "/a"]
+        - [space, "GET /a HTTP/1.1~0D~0AA b: c~0D~0A~0D~0A", headers, {"A b": c}]
+        - [length, "POST /a HTTP/1.1~0D~0AContent-Length: x~0D~0A~0D~0A", error, ["INVALID_CONTENT_LENGTH", "invalid character in content-length header"]]
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      set_connection_option(player, "binary", 1);
+      fork (0)
+        force_input(player, "{request}");
+      endfork
+      result = read_http("request");
+      set_connection_option(player, "hold-input", 0);
+      set_connection_option(player, "binary", 0);
+      return result["{key}"];
+    expect:
+      value: "{expected}"

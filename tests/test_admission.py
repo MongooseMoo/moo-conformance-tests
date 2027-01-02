@@ -166,7 +166,7 @@ def _canonical_item():
         module=canonical_tests,
         obj=canonical_tests.test_capability_admission,
         name="test_capability_admission",
-        config=SimpleNamespace(),
+        config=SimpleNamespace(stash=pytest.Stash()),
         session=SimpleNamespace(shouldfail=False),
     )
 

@@ -36,15 +36,15 @@ tests:
             except (E_INVARG)
             endtry
           endfor
-          #0.dcc_oob = 0;
-          #0.dcc_login = 0;
+          #0.dcc_oob = {};
+          #0.dcc_login = {};
           handler = create($nothing);
           #0.dcc_handler = handler;
           #0.dcc_port = {oob_port};
           add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
-          set_verb_code(handler, "do_login_command", {"#0.dcc_login = {args, argstr};", "return 0;"});
+          set_verb_code(handler, "do_login_command", {"#0.dcc_login = {@#0.dcc_login, {args, argstr}};", "return 0;"});
           add_verb(handler, {player, "rxd", "do_out_of_band_command"}, {"this", "none", "this"});
-          set_verb_code(handler, "do_out_of_band_command", {"#0.dcc_oob = {args, argstr};"});
+          set_verb_code(handler, "do_out_of_band_command", {"#0.dcc_oob = {@#0.dcc_oob, {args, argstr}};"});
           return listen(handler, {oob_port}, ["print-messages" -> 0]);
         as: wizard
         expect:
@@ -55,19 +55,18 @@ tests:
       - send:
           connection: oobc
           text: "#$#mcp version: 1.0"
-      - wait: 500
+      # The next line reaches do_login_command only after the out-of-band line is done.
+      - send:
+          connection: oobc
+          text: "after oob"
       - run: |
           return {#0.dcc_oob, #0.dcc_login};
         as: wizard
         expect:
           value:
-            -
-              -
-                - "#$#mcp"
-                - "version:"
-                - "1.0"
-              - "#$#mcp version: 1.0"
-            - [[], ""]
+            - [[["#$#mcp", "version:", "1.0"], "#$#mcp version: 1.0"]]
+            - [[[], ""], [["after", "oob"], "after oob"]]
+        poll_ms: 10000
       - close_connection: oobc
     cleanup:
       - run: |
@@ -149,7 +148,7 @@ tests:
         as: wizard
 
   - name: cmd_prefix_suffix_frame_command_output
-    requires: {features: [maps], builtins: [add_property, delete_property, length, notify]}
+    requires: {features: [maps], builtins: [add_property, connected_players, delete_property, length, notify]}
     steps:
       - allocate_port:
           capture: pf_port
@@ -181,7 +180,11 @@ tests:
       - send:
           connection: pfc
           text: "connect anything"
-      - wait: 300
+      - run: "return (#0.dcp_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: pfc
           text: "marco"
@@ -234,12 +237,12 @@ tests:
         as: wizard
 
   - name: cmd_hold_input_defers_commands_until_released
-    requires: {features: [maps], builtins: [add_property, delete_property]}
+    requires: {features: [maps], builtins: [add_property, connected_players, delete_property]}
     steps:
       - allocate_port:
           capture: hi_port
       - run: |
-          for prop in ({"dch_handler", "dch_port", "dch_player", "dch_log"})
+          for prop in ({"dch_handler", "dch_port", "dch_player", "dch_log", "dch_oob"})
             try
               add_property(#0, prop, 0, {#0, "rw"});
             except (E_INVARG)
@@ -256,6 +259,9 @@ tests:
           set_verb_code(handler, "do_login_command", {"return #0.dch_player;"});
           add_verb(pl, {pl, "rxd", "ping"}, {"none", "none", "none"});
           set_verb_code(pl, "ping", {"#0.dch_log = {@#0.dch_log, \"ping\"};"});
+          #0.dch_oob = 0;
+          add_verb(handler, {player, "rxd", "do_out_of_band_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_out_of_band_command", {"#0.dch_oob = 1;"});
           return listen(handler, {hi_port}, ["print-messages" -> 0]);
         as: wizard
         expect:
@@ -266,7 +272,11 @@ tests:
       - send:
           connection: hic
           text: "connect anything"
-      - wait: 300
+      - run: "return (#0.dch_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           return set_connection_option(#0.dch_player, "hold-input", 1);
         as: wizard
@@ -275,7 +285,15 @@ tests:
       - send:
           connection: hic
           text: "ping"
-      - wait: 500
+      # Out-of-band input is not held, so once this line has run the server has read "ping".
+      - send:
+          connection: hic
+          text: "#$#after-ping"
+      - run: "return #0.dch_oob;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - run: |
           return {#0.dch_log, set_connection_option(#0.dch_player, "hold-input", 0)};
         as: wizard
@@ -304,7 +322,7 @@ tests:
             recycle(#0.dch_player);
           except (ANY)
           endtry
-          for prop in ({"dch_handler", "dch_port", "dch_player", "dch_log"})
+          for prop in ({"dch_handler", "dch_port", "dch_player", "dch_log", "dch_oob"})
             try
               delete_property(#0, prop);
             except (ANY)
@@ -368,7 +386,7 @@ tests:
         as: wizard
 
   - name: cmd_say_and_emote_shortcuts_expand
-    requires: {features: [maps], builtins: [add_property, delete_property]}
+    requires: {features: [maps], builtins: [add_property, connected_players, delete_property]}
     steps:
       - allocate_port:
           capture: sh_port
@@ -402,7 +420,11 @@ tests:
       - send:
           connection: shc
           text: "connect anything"
-      - wait: 300
+      - run: "return (#0.dcs_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: shc
           text: "\"hello there"
@@ -442,7 +464,7 @@ tests:
         as: wizard
 
   - name: cmd_program_intrinsic_sets_verb_code
-    requires: {features: [maps], builtins: [add_property, delete_property, verb_code]}
+    requires: {features: [maps], builtins: [add_property, connected_players, delete_property, verb_code]}
     description: The .program intrinsic command reads lines until "." and programs the named verb.
     steps:
       - allocate_port:
@@ -477,7 +499,11 @@ tests:
       - send:
           connection: pgc
           text: "connect anything"
-      - wait: 300
+      - run: "return (#0.dcg_player in connected_players()) != 0;"
+        as: wizard
+        expect:
+          value: 1
+        poll_ms: 10000
       - send:
           connection: pgc
           text: ".program $dcg_target:progme"

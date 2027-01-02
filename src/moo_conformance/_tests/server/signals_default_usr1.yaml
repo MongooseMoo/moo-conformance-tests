@@ -14,10 +14,10 @@ tests:
         as: wizard
         expect: {value: 1}
       - signal_server: SIGUSR1
-      - run: 'suspend(0.1); return 43;'
+      - run: 'suspend(0); return 43;'
         expect: {value: 43}
       - signal_server: SIGUSR1
-      - run: 'suspend(0.1); return 97;'
+      - run: 'suspend(0); return 97;'
         expect: {value: 97}
       - assert_log: {not_contains: "PANIC:"}
       - assert_file: {path: Test.db.new, exists: false}

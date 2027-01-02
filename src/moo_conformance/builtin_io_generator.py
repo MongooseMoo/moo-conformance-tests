@@ -692,7 +692,7 @@ class _BodyTracker(c_ast.NodeVisitor):
 
 def _call_name(node: c_ast.FuncCall) -> str:
     if isinstance(node.name, c_ast.ID):
-        return node.name.name
+        return str(node.name.name)
     return _expr_text(node.name)
 
 
@@ -704,7 +704,7 @@ def _first_call_arg(node: c_ast.FuncCall) -> c_ast.Node | None:
 
 def _string_literal(node: c_ast.Node) -> str:
     if isinstance(node, c_ast.Constant) and node.type == "string":
-        return ast.literal_eval(node.value)
+        return str(ast.literal_eval(node.value))
     raise ValueError(f"Expected string literal, got {_expr_text(node)}")
 
 
@@ -720,13 +720,13 @@ def _expr_text(node: c_ast.Node | None) -> str:
     if node is None:
         return ""
     if isinstance(node, c_ast.ID):
-        return node.name
+        return str(node.name)
     if isinstance(node, c_ast.Constant):
-        return node.value
+        return str(node.value)
     if isinstance(node, c_ast.UnaryOp):
-        return node.op + _expr_text(node.expr)
+        return str(node.op) + _expr_text(node.expr)
     if isinstance(node, c_ast.StructRef):
-        return _expr_text(node.name) + node.type + _expr_text(node.field)
+        return f"{_expr_text(node.name)}{node.type}{_expr_text(node.field)}"
     if isinstance(node, c_ast.FuncCall):
         args = []
         if isinstance(node.args, c_ast.ExprList):

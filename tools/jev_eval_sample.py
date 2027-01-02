@@ -14,7 +14,9 @@ import random
 import re
 from pathlib import Path
 
-from jev_features import authored_tests, vocabulary
+from jev_features import authored_tests
+
+from moo_conformance.features import vocabulary
 
 HINTS = {
     "maps": r"->|mapkeys|mapvalues|mapdelete|maphaskey|\bMAP\b",

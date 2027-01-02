@@ -31,6 +31,14 @@ tests:
     code: 'pcre_match("aabb","(?aD)a",0,0)'
     expect:
       error: E_INVARG
+  - name: modifier_text_after_posix_class
+    code: 'length(pcre_match("r","[[:alpha:](?r)]",0,0))'
+    expect:
+      value: 1
+  - name: capture_text_after_posix_class
+    code: 'length(pcre_match("a","[[:alpha:](?<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>a)]",0,0))'
+    expect:
+      value: 1
   - name: capture_name_32_units
     code: 'length(pcre_match("a","(?<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>a)",0,0))'
     expect:

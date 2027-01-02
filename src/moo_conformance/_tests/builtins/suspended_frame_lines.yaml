@@ -1,0 +1,45 @@
+name: suspended_frame_lines
+description: A saved suspension and its calling frame retain their source lines.
+requires:
+  builtins: [create, recycle, add_property, delete_property, add_verb, set_verb_code, suspend, dump_database, task_stack, queued_tasks, kill_task]
+  config: [managed_server]
+tests:
+  - name: suspended_frame_lines_after_restart
+    permission: wizard
+    timeout_ms: 30000
+    steps:
+      - run: |
+          o = create($nothing);
+          add_property(#0, "waiting_obj", o, {player, ""});
+          add_property(#0, "waiting_id", 0, {player, ""});
+          add_verb(o, {player, "rxd", "f"}, {"this", "none", "this"});
+          set_verb_code(o, "f", {"x = 1;", "x = 2;", "suspend(100);"});
+          add_verb(o, {player, "rxd", "g"}, {"this", "none", "this"});
+          set_verb_code(o, "g", {"x = 1;", "this:f();"});
+          fork id (0) o:g(); endfork
+          #0.waiting_id = id;
+          return 0;
+        expect: {value: 0}
+      - wait: 500
+      - run: "return dump_database();"
+        expect: {value: 0}
+      - restart_server:
+          wait_ms: 300
+          checkpoint_timeout_ms: 5000
+      - run: |
+          id = #0.waiting_id;
+          for row in (queued_tasks())
+            if (row[1] == id)
+              frames = task_stack(id, 1);
+              return {row[8], frames[1][6], frames[2][6]};
+            endif
+          endfor
+          return 0;
+        expect: {value: [3, 3, 2]}
+    cleanup:
+      - run: |
+          kill_task(#0.waiting_id);
+          recycle(#0.waiting_obj);
+          delete_property(#0, "waiting_id");
+          delete_property(#0, "waiting_obj");
+          return 0;

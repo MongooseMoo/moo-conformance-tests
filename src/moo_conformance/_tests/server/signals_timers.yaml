@@ -80,7 +80,7 @@ tests:
       - restart_server: {reset_db: true}
 
   - name: sigalrm_during_running_task_requests_checkpoint_without_aborting_task
-    requires: {builtins: [file_size, load_server_options]}
+    requires: {builtins: [file_close, file_open, file_size, file_writeline, load_server_options]}
     description: >
       Task seconds limits use the virtual timer, so the checkpoint timer is still the first
       real-time timer while a task runs; the checkpoint follows and the task completes.
@@ -98,7 +98,9 @@ tests:
           add_verb(#0, {player, "rxd", "checkpoint_finished"}, {"this", "none", "this"});
           set_verb_code(#0, "checkpoint_finished", {"server_log(\"ALARM-BUSY-CHECKPOINT-\" + tostr(args[1]));"});
           fork (0)
-            server_log("ALARM-BUSY-START");
+            marker = file_open("alarm_busy.started", "w-tn");
+            file_writeline(marker, "started");
+            file_close(marker);
             released = 0;
             while (!released)
               released = `file_size("alarm_busy.release") ! ANY => -1' >= 0;
@@ -108,7 +110,8 @@ tests:
           return 1;
         as: wizard
         expect: {value: 1}
-      - assert_file: {path: server.log, contains: "ALARM-BUSY-START", timeout_ms: 10000}
+      # A file, not server_log(): a server may hold a running task's log lines until it ends.
+      - assert_file: {path: files/alarm_busy.started, contains: started, timeout_ms: 10000}
       - signal_server: SIGALRM
       # The task runs until this file exists, so the signal arrives while it is running.
       - write_file: {path: files/alarm_busy.release, content: release}

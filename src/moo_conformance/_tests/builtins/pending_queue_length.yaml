@@ -1,0 +1,22 @@
+name: pending_queue_length
+description: A task sees its own changes to the input queue before yielding.
+requires:
+  builtins: [queue_info, force_input, flush_input, set_connection_option, suspend]
+  features: [maps]
+tests:
+  - name: pending_queue_length
+    permission: wizard
+    statement: |
+      set_connection_option(player, "hold-input", 1);
+      force_input(player, "abc");
+      a = queue_info(player)["total_input_length"];
+      suspend(0.2);
+      b = queue_info(player)["total_input_length"];
+      force_input(player, "defg");
+      c = queue_info(player)["total_input_length"];
+      flush_input(player);
+      d = queue_info(player)["total_input_length"];
+      set_connection_option(player, "hold-input", 0);
+      return {a, b, c, d};
+    expect:
+      value: [3, 3, 7, 0]

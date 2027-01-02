@@ -1,0 +1,23 @@
+name: network_lookup_detail
+description: Failed outbound address resolution includes the system resolver detail.
+requires:
+  builtins: [open_network_connection]
+  features: [maps]
+tests:
+  - name: network_lookup_detail
+    skip_if: "not option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      result = {};
+      for call in ({{"", 80}, {"127.0.0.1", 80, ["ipv6" -> 1]}})
+        try
+          open_network_connection(@call);
+        except e (E_INVARG)
+          result = {@result, {e[2], e[3]}};
+        endtry
+      endfor
+      return result;
+    expect:
+      value:
+        - ["getaddrinfo error", "Name or service not known"]
+        - ["getaddrinfo error", "Address family for hostname not supported"]

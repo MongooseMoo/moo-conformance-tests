@@ -1,0 +1,69 @@
+name: limits_unchanged_and_smaller_values
+description: >
+  setadd() checks max_list_value_bytes on the list it returns even when the
+  value was already present. mapdelete() checks no limit, so entries can be
+  removed from a map that is over max_map_value_bytes.
+
+requires:
+  builtins: [add_property, delete_property, setadd, mapdelete, load_server_options]
+
+setup:
+  permission: wizard
+  code: |
+    add_property($server_options, "max_concat_catchable", 1, {player, "r"});
+    add_property($server_options, "max_list_value_bytes", 0, {player, "r"});
+    add_property($server_options, "max_map_value_bytes", 0, {player, "r"});
+    load_server_options();
+
+teardown:
+  permission: wizard
+  code: |
+    delete_property($server_options, "max_concat_catchable");
+    delete_property($server_options, "max_list_value_bytes");
+    delete_property($server_options, "max_map_value_bytes");
+    load_server_options();
+
+tests:
+  - name: setadd_of_a_present_value_checks_the_list_limit
+    permission: wizard
+    statement: |
+      $server_options.max_list_value_bytes = 0;
+      load_server_options();
+      s = "x";
+      while (length(s) < 4096)
+        s = s + s;
+      endwhile
+      a = {{s, 1}, 1};
+      $server_options.max_list_value_bytes = 2000;
+      load_server_options();
+      result = `length(setadd(@a)) ! ANY';
+      $server_options.max_list_value_bytes = 0;
+      load_server_options();
+      return result;
+    expect:
+      value: E_QUOTA
+
+  - name: mapdelete_shrinks_a_map_over_the_limit_{case}
+    permission: wizard
+    requires: {features: [maps]}
+    table:
+      columns: [case, key, left]
+      rows:
+        - [one_key, "2", 2]
+        - [key_list, "{2, 1}", 1]
+    statement: |
+      $server_options.max_map_value_bytes = 0;
+      load_server_options();
+      s = "x";
+      while (length(s) < 8192)
+        s = s + s;
+      endwhile
+      m = [1 -> s, 2 -> 2, 3 -> s];
+      $server_options.max_map_value_bytes = 1100;
+      load_server_options();
+      result = `length(mapdelete(m, {key})) ! ANY';
+      $server_options.max_map_value_bytes = 0;
+      load_server_options();
+      return result;
+    expect:
+      value: "{left}"

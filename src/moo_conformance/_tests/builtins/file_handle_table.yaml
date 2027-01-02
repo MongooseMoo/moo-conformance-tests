@@ -1,0 +1,47 @@
+# Source: ToastStunt src/fileio.cc file_handle_new and bf_file_handles.
+name: file_handle_table
+description: The order file_handles() lists, and a negative file_io_max_files.
+requires:
+  builtins: [add_property, delete_property, file_close, file_handles, file_open, file_remove, load_server_options]
+tests:
+  - name: file_handles_walks_the_handle_table
+    permission: wizard
+    statement: |
+      for h in (file_handles())
+        file_close(h);
+      endfor
+      name = "__conf_handle_table.txt";
+      a = file_open(name, "w-tn");
+      b = file_open(name, "w-tn");
+      first = file_handles();
+      c = file_open(name, "w-tn");
+      file_close(b);
+      d = file_open(name, "w-tn");
+      second = file_handles();
+      for h in (second)
+        file_close(h);
+      endfor
+      file_remove(name);
+      return {first, second, file_handles()};
+    expect:
+      value: [[2, 1], [4, 3, 1], []]
+  - name: negative_file_io_max_files_is_no_limit
+    permission: wizard
+    statement: |
+      name = "__conf_handle_limit.txt";
+      add_property($server_options, "file_io_max_files", 0, {player, "r"});
+      try
+        load_server_options();
+        refused = `file_open(name, "w-tn") ! ANY';
+        $server_options.file_io_max_files = -1;
+        load_server_options();
+        h = file_open(name, "w-tn");
+        file_close(h);
+        file_remove(name);
+        return {refused, h > 0};
+      finally
+        delete_property($server_options, "file_io_max_files");
+        load_server_options();
+      endtry
+    expect:
+      value: [E_QUOTA, true]

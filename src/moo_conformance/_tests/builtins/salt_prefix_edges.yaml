@@ -1,0 +1,120 @@
+name: salt_prefix_edges
+description: >
+  salt() checks the prefix before the random data, reads an explicit strength
+  only when a "$" ends it, and encodes only complete groups of three random bytes
+  (crypto.cc bf_salt and parse_prefix, crypt_gensalt.c).
+
+requires:
+  builtins: [salt]
+
+tests:
+  - name: salt_{case}
+    table:
+      rows:
+        - case: 'des_ignores_rest_of_prefix'
+          prefix: 'ab$'
+          input: 'ab'
+          salt: 'VW'
+        - case: 'md5_three_bytes'
+          prefix: '$1$'
+          input: 'abc'
+          salt: '$1$V7qM'
+        - case: 'md5_five_bytes'
+          prefix: '$1$'
+          input: 'abcde'
+          salt: '$1$V7qM'
+        - case: 'sha256_four_bytes'
+          prefix: '$5$'
+          input: 'abcd'
+          salt: '$5$V7qM'
+        - case: 'sha256_unterminated_rounds_dropped'
+          prefix: '$5$rounds=10000'
+          input: 'abcdef'
+          salt: '$5$V7qMYJaN'
+        - case: 'sha256_rounds_with_sign'
+          prefix: '$5$rounds=+2000$'
+          input: 'abcdef'
+          salt: '$5$rounds=2000$V7qMYJaN'
+        - case: 'bcrypt_text_without_cost'
+          prefix: '$2a$foo'
+          input: '1234567890123456'
+          salt: '$2a$05$KRGxLBS0Lxe3KBCwKxOzLe'
+        - case: 'bcrypt_unterminated_cost_dropped'
+          prefix: '$2a$10'
+          input: '1234567890123456'
+          salt: '$2a$05$KRGxLBS0Lxe3KBCwKxOzLe'
+        - case: 'bcrypt_cost_with_sign'
+          prefix: '$2y$+10$'
+          input: '1234567890123456'
+          salt: '$2y$10$KRGxLBS0Lxe3KBCwKxOzLe'
+    code: 'salt("{prefix}", "{input}")'
+    expect:
+      value: '{salt}'
+
+  - name: salt_{case}_raises
+    permission: programmer
+    table:
+      rows:
+        - case: unknown_method
+          call: 'salt("$9$", "abcdefgh")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '$9$'
+        - case: unfinished_prefix
+          call: 'salt("$1", "abcdefgh")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '$1'
+        - case: sha256_text_before_dollar
+          call: 'salt("$5$xyz$", "abcdef")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '$5$xyz$'
+        - case: bcrypt_cost_out_of_range
+          call: 'salt("$2a$99$", "1234567890123456")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '$2a$99$'
+        - case: bcrypt_2b
+          call: 'salt("$2b$05$", "1234567890123456")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '$2b$05$'
+        - case: one_character
+          call: 'salt("a", "ab")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: 'a'
+        - case: outside_alphabet
+          call: 'salt("!!", "~00~01~02")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '!!'
+        - case: second_outside_alphabet
+          call: 'salt("a$", "ab")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: 'a$'
+        - case: second_character_1
+          call: 'salt("a1b", "~FF~FF")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: 'a1b'
+        - case: bad_prefix_and_bad_binary
+          call: 'salt("~~", "~zz")'
+          error: E_INVARG
+          message: 'Invalid prefix'
+          raised: '~~'
+        - case: bad_binary
+          call: 'salt("$2a$05$", "~zz")'
+          error: E_INVARG
+          message: 'Invalid binary input'
+          raised: '~zz'
+    statement: |
+      try
+        return {call};
+      except e (ANY)
+        return {e[1] == {error}, e[2], e[3]};
+      endtry
+    expect:
+      value: [1, '{message}', '{raised}']

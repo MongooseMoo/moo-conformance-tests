@@ -1,0 +1,43 @@
+name: pcre_lookbehind_width_message
+description: >
+  The error of a lookbehind of variable width names the cause in the words of
+  PCRE2 10.42, as linked by ToastStunt, whatever makes the width variable.
+
+requires:
+  builtins:
+    - pcre_match
+    - pcre_replace
+
+tests:
+  - name: pcre_match_lookbehind_message_{case}
+    table:
+      columns: [case, pattern, offset]
+      rows:
+        - [unbounded, "x(?<=a+)b", 1]
+        - [bounded_range, "(?<=a{1,3})b", 0]
+        - [optional, "(?<=a?)b", 0]
+        - [nested_branches, "(?<=a(b|cd))e", 0]
+        - [negative, "(?<!a|b+|c*)b", 0]
+    statement: |
+      try
+        return pcre_match("aab", "{pattern}");
+      except e (ANY)
+        return {e[1], e[2]};
+      endtry
+    expect:
+      value: [E_INVARG, "PCRE2 compile error at offset {offset}: lookbehind assertion is not fixed length"]
+
+  - name: pcre_replace_lookbehind_message_{case}
+    table:
+      columns: [case, pattern]
+      rows:
+        - [unbounded, "(?<=a+)b"]
+        - [bounded_range, "(?<=a{1,3})b"]
+    statement: |
+      try
+        return pcre_replace("aab", "s/{pattern}/x/");
+      except e (ANY)
+        return {e[1], e[2]};
+      endtry
+    expect:
+      value: [E_INVARG, "Compile error:  lookbehind assertion is not fixed length (125)"]

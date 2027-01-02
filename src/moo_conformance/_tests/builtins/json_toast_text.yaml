@@ -1,0 +1,73 @@
+name: json_toast_text
+description: >
+  How parse_json() reads numbers, unpaired surrogates, white space and error
+  names, and how generate_json() writes binary escapes.
+
+requires:
+  builtins: [parse_json, generate_json, chr]
+
+tests:
+  - name: top_level_number_with_leading_zeros
+    statement: |
+      return {parse_json("01"), parse_json("007"), parse_json("-012"), parse_json("0123.5"), parse_json("0.5"), `parse_json("[01]") ! ANY'};
+    expect:
+      value: [1, 7, -12, 123, 0.5, E_INVARG]
+
+  - name: integer_range
+    skip_if: "not feature.64bit"
+    statement: |
+      return {parse_json("-9223372036854775807"), parse_json("-9223372036854775808"), parse_json("9223372036854775807"), parse_json("9223372036854775808")};
+    expect:
+      value: [-9223372036854775807, -9.22337203685478e+18, 9223372036854775807, 9.22337203685478e+18]
+
+  - name: number_out_of_float_range
+    statement: |
+      r = {};
+      for text in ({"1e999", "1e-999", "1e-310", "2.2250738585072011e-308"})
+        r = {@r, `parse_json(text) ! ANY'};
+      endfor
+      return {r, parse_json("0e-999"), parse_json("2.2250738585072014e-308") > 0.0};
+    expect:
+      value: [[E_INVARG, E_INVARG, E_INVARG, E_INVARG], 0.0, 1]
+
+  - name: unpaired_surrogates
+    description: >
+      An unpaired high half becomes a question mark and the character after it
+      is skipped, even a backslash. A low half is encoded by itself, and a high
+      half pairs with any escape that follows it.
+    statement: |
+      r = {};
+      for text in ({"\\ud83d", "\\ude00", "\\ud83dxy", "\\ud83d\\u0041", "a\\ud83d\\nb", "\\ud83d\\\"x", "\\ud83d\\ud83d", "\\ud83d\\ude00"})
+        r = {@r, parse_json("\"" + text + "\"")};
+      endfor
+      return r;
+    expect:
+      value: ["?", "~ED~B8~80", "?y", "~F0~9F~91~81", "a?nb", "?\"x", "~F0~9F~90~BD", "~F0~9F~98~80"]
+
+  - name: vertical_tab_and_form_feed_are_white_space
+    permission: wizard
+    statement: |
+      return {parse_json(chr(11) + "1"), parse_json("[1" + chr(12) + "," + chr(11) + "2]"), `parse_json("\"" + chr(11) + "\"") ! ANY'};
+    expect:
+      value: [1, [1, 2], E_INVARG]
+
+  - name: embedded_error_name_in_any_case
+    statement: |
+      return parse_json("[\"e_perm|err\", \"E_Range|err\", \"e_unknown|err\"]", "embedded-types");
+    expect:
+      value: [E_PERM, E_RANGE, E_NONE]
+
+  - name: generated_hex_escape_keeps_its_case
+    permission: wizard
+    statement: |
+      return {generate_json("~0b~1f~0B~1F"), generate_json(["~0b" -> chr(11)]), generate_json("~0a~0C~08~09")};
+    expect:
+      value: ["\"\\u000b\\u001f\\u000B\\u001F\"", "{\"\\u000b\":\"\\u000B\"}", "\"\\n\\f\\b\\u0009\""]
+
+  - name: line_separators_are_not_escaped
+    requires: {builtins: [equal]}
+    statement: |
+      c = chr(226) + chr(128) + chr(168) + chr(226) + chr(128) + chr(169);
+      return equal(generate_json(c), "\"" + c + "\"");
+    expect:
+      value: 1

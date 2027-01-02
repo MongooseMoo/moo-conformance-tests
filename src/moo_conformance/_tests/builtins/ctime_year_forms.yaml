@@ -1,0 +1,26 @@
+name: ctime_year_forms
+description: >
+  ctime() prints the year without leading zeros, prints year 0 and years
+  before it, and raises E_INVARG only for a time before the first year that
+  fits a C struct tm. (numbers.cc bf_ctime.)
+requires:
+  builtins: [ctime, explode]
+tests:
+  - name: ctime_prints_the_year_unpadded
+    skip_if: "not feature.64bit"
+    permission: wizard
+    statement: |
+      r = {};
+      for seconds in ({-62120000000, -62150000000, -62200000000, -59000000000, 1000000000, 253418000000, -67767976230000000, -67768040600000000})
+        r = {@r, explode(ctime(seconds))[5]};
+      endfor
+      return r;
+    expect:
+      value: ["1", "0", "-2", "100", "2001", "10000", "-2147479708", "-2147481748"]
+
+  - name: ctime_before_the_first_year_raises
+    skip_if: "not feature.64bit"
+    permission: wizard
+    statement: "return {`ctime(-67768040609800000) ! ANY', `ctime(-9223372036854775807) ! ANY'};"
+    expect:
+      value: [E_INVARG, E_INVARG]

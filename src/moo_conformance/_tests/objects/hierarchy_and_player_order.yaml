@@ -1,0 +1,68 @@
+name: hierarchy_and_player_order
+description: The order of ancestors(), descendants() and players()
+requires:
+  builtins: [ancestors, children, create, descendants, players, recycle, set_player_flag]
+tests:
+  - name: ancestors_and_descendants_go_depth_first
+    permission: wizard
+    statement: |
+      d = create(#-1);
+      b = create(d);
+      c = create(d);
+      a = create({b, c});
+      names = [d -> "d", b -> "b", c -> "c", a -> "a"];
+      result = {};
+      for walk in ({ancestors(a), ancestors(a, 1), descendants(d), descendants(d, 1)})
+        line = "";
+        for o in (walk)
+          line = line + names[o];
+        endfor
+        result = {@result, line};
+      endfor
+      recycle(a);
+      recycle(b);
+      recycle(c);
+      recycle(d);
+      return result;
+    expect:
+      value: ["bdc", "abdc", "bac", "dbac"]
+
+  - name: descendants_of_a_child_come_before_its_sibling
+    permission: wizard
+    statement: |
+      d = create(#-1);
+      b = create(d);
+      c = create(d);
+      k = create(b);
+      result = {descendants(d) == {b, k, c}, children(d) == {b, c}};
+      recycle(k);
+      recycle(b);
+      recycle(c);
+      recycle(d);
+      return result;
+    expect:
+      value: [1, 1]
+
+  - name: players_are_in_the_order_they_became_players
+    permission: wizard
+    statement: |
+      a = create(#-1);
+      b = create(#-1);
+      c = create(#-1);
+      before = players();
+      set_player_flag(c, 1);
+      set_player_flag(a, 1);
+      set_player_flag(b, 1);
+      result = {players() == {@before, c, a, b}};
+      set_player_flag(a, 1);
+      result = {@result, players() == {@before, c, a, b}};
+      set_player_flag(c, 0);
+      set_player_flag(c, 1);
+      result = {@result, players() == {@before, a, b, c}};
+      recycle(b);
+      result = {@result, players() == {@before, a, c}};
+      recycle(a);
+      recycle(c);
+      return {@result, players() == before};
+    expect:
+      value: [1, 1, 1, 1, 1]

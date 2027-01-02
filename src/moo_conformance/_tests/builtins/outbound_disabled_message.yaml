@@ -1,0 +1,52 @@
+name: outbound_disabled_message
+description: >
+  Without outbound networking curl() and open_network_connection() raise
+  E_PERM with their own message, after the option types of
+  open_network_connection() are checked. Oracle: ToastStunt network.cc
+  open_connection and curl.cc bf_curl.
+requires:
+  features: [maps]
+  builtins: [curl, open_network_connection]
+tests:
+  - name: curl_message
+    skip_if: "option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      try
+        return curl("http://127.0.0.1/");
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_PERM, "Outbound network connections are disabled.", 0]
+
+  - name: open_network_connection_message
+    skip_if: "option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      r = {};
+      for port in ({1, 0, -1})
+        try
+          open_network_connection("127.0.0.1", port);
+        except e (ANY)
+          r = {@r, e[1..3]};
+        endtry
+      endfor
+      return r;
+    expect:
+      value:
+        - [E_PERM, "Outbound network connections are disabled.", 0]
+        - [E_PERM, "Outbound network connections are disabled.", 0]
+        - [E_PERM, "Outbound network connections are disabled.", 0]
+
+  - name: listener_type_is_checked_first
+    skip_if: "option.OUTBOUND_NETWORK"
+    permission: wizard
+    statement: |
+      try
+        return open_network_connection("127.0.0.1", 1, ["listener" -> 1]);
+      except e (ANY)
+        return e[1..3];
+      endtry
+    expect:
+      value: [E_TYPE, "listener should be an object", 1]

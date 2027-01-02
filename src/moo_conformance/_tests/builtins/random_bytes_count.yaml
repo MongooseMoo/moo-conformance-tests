@@ -1,0 +1,28 @@
+name: random_bytes_count
+description: >
+  random_bytes() raises "Invalid count" with the count it was given. It reads the
+  count into a C int (numbers.cc bf_random_bytes), so only the low 32 bits count.
+
+requires:
+  builtins: [random_bytes]
+
+tests:
+  - name: random_bytes_count_{count}_raises
+    table:
+      rows:
+        - count: -1
+        - count: 10001
+    statement: |
+      try
+        return random_bytes({count});
+      except e (ANY)
+        return e[1] == E_INVARG && e[2] == "Invalid count" && e[3] == {count};
+      endtry
+    expect:
+      value: 1
+
+  - name: random_bytes_count_uses_low_32_bits
+    requires: {features: [64bit], builtins: [length, decode_binary]}
+    code: 'length(decode_binary(random_bytes(4294967297), 1))'
+    expect:
+      value: 1

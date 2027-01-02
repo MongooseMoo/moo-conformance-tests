@@ -1,0 +1,26 @@
+name: map_nan_key
+description: >
+  A NaN map key is stored after every other float and no lookup finds it.
+  NaN is always the first key written here: ToastStunt does not return from
+  storing one in a map that already holds another key.
+
+requires:
+  features: [maps]
+  builtins: [parse_json, maphaskey, mapdelete]
+
+tests:
+  - name: nan_key_is_listed_and_never_found
+    statement: |
+      n = parse_json("\"nan|float\"", "embedded-types");
+      m = [n -> 1];
+      return {length(m), tostr(@mapkeys(m)), mapvalues(m), maphaskey(m, n), `m[n] ! ANY', `mapdelete(m, n) ! ANY', m[n..n], `m[1.0] ! ANY'};
+    expect:
+      value: [1, "nan.0", [1], 0, E_RANGE, E_RANGE, {}, E_RANGE]
+
+  - name: nan_key_beside_a_float_key
+    statement: |
+      n = parse_json("\"nan|float\"", "embedded-types");
+      m = [n -> 1, 2.0 -> 2];
+      return {length(m), tostr(mapkeys(m)[1]), tostr(mapkeys(m)[2]), m[2.0], maphaskey(m, n)};
+    expect:
+      value: [2, "2.0", "nan.0", 2, 0]

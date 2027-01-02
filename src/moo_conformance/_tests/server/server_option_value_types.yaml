@@ -1,0 +1,87 @@
+name: server_option_value_types
+description: >
+  Values of an unexpected type in $server_options. player_huh counts only as a
+  nonzero integer (server_int_option), and default_flush_command turns the
+  flush command off when it is not a nonempty string (default_flush_command in
+  tasks.cc). Oracle: ToastStunt server.cc and tasks.cc.
+requires:
+  features: [maps]
+  builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag, move, connection_options]
+tests:
+  - name: option_{label}
+    permission: wizard
+    table:
+      columns: [label, value, huh, flush]
+      rows:
+        - [integer_one, "1", "player huh", ""]
+        - [integer_zero, "0", "room huh", ""]
+        - [string, '".stop"', "room huh", ".stop"]
+        - [empty_string, '""', "room huh", ""]
+        - [list, "{1}", "room huh", ""]
+        - [float, "1.0", "room huh", ""]
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"ov_handler", "ov_player", "ov_port", "ov_room", "ov_options", "ov_old"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          options = create($nothing);
+          #0.ov_options = options;
+          try
+            #0.ov_old = {#0.server_options};
+          except (E_PROPNF)
+            add_property(#0, "server_options", 0, {player, "r"});
+          endtry
+          for p in ({"player_huh", "default_flush_command"})
+            add_property(options, p, {value}, {player, "r"});
+          endfor
+          #0.server_options = options;
+          room = create($nothing);
+          handler = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          move(pl, room);
+          add_verb(pl, {player, "rxd", "huh"}, {"this", "none", "this"});
+          set_verb_code(pl, "huh", {"notify(player, \"player huh\");"});
+          add_verb(room, {player, "rxd", "huh"}, {"this", "none", "this"});
+          set_verb_code(room, "huh", {"notify(player, \"room huh\");"});
+          #0.ov_room = room;
+          #0.ov_handler = handler;
+          #0.ov_player = pl;
+          #0.ov_port = {port};
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"return #0.ov_player;"});
+          return listen(handler, {port}, ["print-messages" -> 0]);
+        expect:
+          type: int
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - send:
+          connection: client
+          text: connect
+      - send:
+          connection: client
+          text: ov_no_such_command
+        expect:
+          output: {exact: ["{huh}"]}
+      - run: 'return connection_options(#0.ov_player, "flush-command");'
+        expect:
+          value: "{flush}"
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.ov_port); except (ANY) endtry
+          if (#0.ov_old)
+            #0.server_options = #0.ov_old[1];
+          else
+            try delete_property(#0, "server_options"); except (ANY) endtry
+          endif
+          for o in ({#0.ov_player, #0.ov_handler, #0.ov_room, #0.ov_options})
+            try recycle(o); except (ANY) endtry
+          endfor
+          for p in ({"ov_handler", "ov_player", "ov_port", "ov_room", "ov_options", "ov_old"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;

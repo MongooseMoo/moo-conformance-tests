@@ -1,0 +1,28 @@
+name: startup_unknown_builtin_tasks
+description: >
+  A queued fork and suspended tasks whose programs call a builtin the server
+  lacks load with the warning a verb gets, and the tasks run: the call is
+  compiled as call_function("name", @args) and raises E_INVARG when reached.
+server_db: unknown_builtin_tasks.db
+requires:
+  config: [managed_server, server_dir, server_db_dir, log_file]
+  builtins: [boot_player, callers, create, length, max_object, move, raise, recycle, reset_max_object, seconds_left, server_log, set_player_flag, shutdown, suspend, switch_player, ticks_left]
+tests:
+  - name: load_warns_with_task_kind_and_line
+    steps:
+      - assert_log:
+          contains: "PARSER: Warning in forked task:"
+      - assert_log:
+          contains: "Line 1:  Unknown built-in function: saved_task_missing"
+      - assert_log:
+          contains: "PARSER: Warning in suspended task:"
+      - assert_log:
+          contains: "Line 13:  Unknown built-in function: saved_task_missing"
+
+  - name: tasks_run_and_the_calls_raise_invarg
+    permission: wizard
+    steps:
+      - run: "return {#0.queued, #0.suspended, #0.inside};"
+        expect:
+          value: ["", [2, E_INVARG, "Unknown built-in function", "saved_task_missing"], ["in", "saved_task_missing", 22]]
+        poll_ms: 5000

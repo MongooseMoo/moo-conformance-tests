@@ -1,0 +1,69 @@
+name: queue_info_reader_and_usage
+description: >
+  queue_info() no longer shows a reading task from the moment it is killed, and
+  a queue keeps the whole seconds its tasks used while it has a task that is due
+  (tasks.cc bf_kill_task, run_ready_tasks).
+requires:
+  builtins: [add_property, delete_property, ftime, kill_task, load_server_options, queue_info, read, suspend]
+  features: [fork, maps]
+  config: [managed_server]
+tests:
+  - name: a_killed_reader_leaves_queue_info_at_once
+    permission: wizard
+    statement: |
+      add_property(#0, "seen", {}, {player, "rw"});
+      fork first (0)
+        read(player);
+      endfork
+      suspend(0.2);
+      q = queue_info(player);
+      r = {q["reading"] ? 1 | 0, q["reading_task_id"] == first};
+      fork second (0)
+        kill_task(first);
+        q = queue_info(player);
+        #0.seen = {q["reading"] ? 1 | 0, q["reading_task_id"]};
+        read(player);
+      endfork
+      suspend(0.2);
+      q = queue_info(player);
+      r = {@r, #0.seen, q["reading"] ? 1 | 0, q["reading_task_id"] == second, kill_task(second)};
+      q = queue_info(player);
+      r = {@r, q["reading"] ? 1 | 0, q["reading_task_id"]};
+      delete_property(#0, "seen");
+      return r;
+    expect:
+      value: [1, 1, [0, 0], 1, 1, 0, 0, 0]
+
+  - name: usage_adds_up_over_slices_that_yield
+    description: A run of 1.2 seconds crosses at least one whole second.
+    permission: wizard
+    steps:
+      - run: |
+          for option in ({{"bg_ticks", 100000000}, {"bg_seconds", 20}})
+            add_property($server_options, option[1], option[2], {player, "r"});
+          endfor
+          load_server_options();
+          add_property(#0, "seen", {}, {player, "rw"});
+          fork (0)
+            for i in [1..2]
+              stop = ftime(1) + 1.2;
+              while (ftime(1) < stop)
+              endwhile
+              suspend(0);
+              #0.seen = {@#0.seen, queue_info(player)["usage"] >= i};
+            endfor
+          endfork
+          return 1;
+        expect:
+          value: 1
+      - wait: 4500
+      - run: |
+          return #0.seen;
+        expect:
+          value: [1, 1]
+    cleanup:
+      - run: |
+          delete_property($server_options, "bg_ticks");
+          delete_property($server_options, "bg_seconds");
+          load_server_options();
+          delete_property(#0, "seen");

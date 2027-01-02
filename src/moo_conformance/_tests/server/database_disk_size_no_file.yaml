@@ -1,0 +1,24 @@
+name: database_disk_size_no_file
+description: >
+  db_disk_size() raises E_QUOTA with its own message when neither the input
+  database nor a checkpoint is on disk. Oracle: ToastStunt server.cc
+  bf_db_disk_size.
+requires:
+  builtins: [db_disk_size]
+  config: [managed_server, server_dir]
+tests:
+  - name: message_when_no_database_file_exists
+    permission: wizard
+    steps:
+      - restart_server: {reset_db: true}
+      - rename_file: {path: Test.db, to: Test.db.moved}
+      - run: |
+          try
+            return db_disk_size();
+          except e (ANY)
+            return e[1..3];
+          endtry
+        expect:
+          value: [E_QUOTA, "No database file(s) available", 0]
+      - rename_file: {path: Test.db.moved, to: Test.db}
+      - restart_server: {reset_db: true}

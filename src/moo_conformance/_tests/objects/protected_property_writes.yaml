@@ -1,0 +1,33 @@
+name: protected_property_writes
+description: $server_options.protect_<property> refuses writes of built-in properties as soon as it is loaded
+requires:
+  builtins: [add_property, create, delete_property, load_server_options, recycle, set_task_perms]
+tests:
+  - name: write_refused_in_the_task_that_loads_the_options
+    permission: wizard
+    steps:
+      - run: |
+          owner = create(#-1);
+          owner.programmer = 1;
+          thing = create(#-1, owner);
+          properties = {"name", "r", "w", "f", "a"};
+          for p in (properties)
+            add_property($server_options, "protect_" + p, 1, {player, "r"});
+          endfor
+          load_server_options();
+          set_task_perms(owner);
+          results = {};
+          for p in (properties)
+            results = {@results, `thing.(p) = (p == "name") ? "q" | 1 ! ANY'};
+          endfor
+          return {results, owner, thing};
+        capture: made
+      - run: "{made}[1]"
+        expect: {value: [E_PERM, E_PERM, E_PERM, E_PERM, E_PERM]}
+    cleanup:
+      - run: |
+          for p in ({"name", "r", "w", "f", "a"})
+            `delete_property($server_options, "protect_" + p) ! ANY';
+          endfor
+          load_server_options();
+      - run: "recycle({made}[2]); recycle({made}[3]);"

@@ -1,0 +1,56 @@
+name: list_index_low_32_bits
+description: >
+  listappend(), listinsert() and listset() keep the index in a C int, so only
+  the low 32 bits of a wider integer count. listappend() adds one before it
+  drops the high bits, so 2^31 - 1 also wraps.
+
+requires:
+  features: [64bit]
+  builtins: [listappend, listinsert, listset]
+
+tests:
+  - name: listappend_index_{case}
+    table:
+      columns: [case, index, result]
+      rows:
+        - [two_pow_32, "4294967296", [9, 1, 2]]
+        - [two_pow_32_minus_one, "4294967295", [9, 1, 2]]
+        - [two_pow_32_plus_one, "4294967297", [1, 9, 2]]
+        - [two_pow_31_minus_one, "2147483647", [9, 1, 2]]
+        - [two_pow_31_minus_two, "2147483646", [1, 2, 9]]
+    code: "listappend({1, 2}, 9, {index})"
+    expect:
+      value: "{result}"
+
+  - name: listinsert_index_{case}
+    table:
+      columns: [case, index, result]
+      rows:
+        - [two_pow_32_plus_one, "4294967297", [9, 1, 2]]
+        - [two_pow_32_plus_two, "4294967298", [1, 9, 2]]
+        - [two_pow_31, "2147483648", [9, 1, 2]]
+        - [two_pow_31_minus_one, "2147483647", [1, 2, 9]]
+        - [two_minus_two_pow_32, "-4294967294", [1, 9, 2]]
+    code: "listinsert({1, 2}, 9, {index})"
+    expect:
+      value: "{result}"
+
+  - name: listset_index_{case}
+    table:
+      columns: [case, index, result]
+      rows:
+        - [two_pow_32_plus_one, "4294967297", [9, 2]]
+        - [two_minus_two_pow_32, "-4294967294", [1, 9]]
+    code: "listset({1, 2}, 9, {index})"
+    expect:
+      value: "{result}"
+
+  - name: listset_index_out_of_range_{case}
+    table:
+      columns: [case, index]
+      rows:
+        - [two_pow_32, "4294967296"]
+        - [two_pow_32_plus_three, "4294967299"]
+    code: "listset({1, 2}, 9, {index})"
+    expect:
+      error: E_RANGE

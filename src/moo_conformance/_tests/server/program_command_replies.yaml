@@ -1,0 +1,173 @@
+name: program_command_replies
+description: >
+  The lines the .program command answers with: one for each way the
+  object:verb argument can be wrong, one on entry, and the error count with the
+  outcome at the end. Oracle: ToastStunt tasks.cc find_verb_for_programming,
+  start_programming and end_programming.
+requires:
+  features: [maps]
+  builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, delete_verb, set_player_flag, verb_code, move]
+tests:
+  - name: program_replies
+    permission: wizard
+    steps:
+      - allocate_port:
+          capture: port
+      - run: |
+          for p in ({"pc_handler", "pc_player", "pc_port", "pc_target", "pc_twins", "pc_number"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          handler = create($nothing);
+          pl = create($nothing);
+          set_player_flag(pl, 1);
+          pl.programmer = 1;
+          target = create($nothing);
+          target.name = "pc target";
+          target.owner = pl;
+          add_verb(target, {pl, "r", "pc_pro*g second"}, {"this", "none", "this"});
+          add_verb(target, {player, "r", "pc_locked"}, {"this", "none", "this"});
+          add_verb(target, {pl, "r", "pc_gone"}, {"this", "none", "this"});
+          twins = {create($nothing), create($nothing)};
+          for twin in (twins)
+            twin.name = "pc twin";
+            move(twin, pl);
+          endfor
+          #0.pc_handler = handler;
+          #0.pc_player = pl;
+          #0.pc_target = target;
+          #0.pc_twins = twins;
+          #0.pc_port = {port};
+          #0.pc_number = 3;
+          add_verb(handler, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(handler, "do_login_command", {"return #0.pc_player;"});
+          return listen(handler, {port}, ["print-messages" -> 0]);
+        expect:
+          type: int
+      - new_connection:
+          capture: client
+          port: "{port}"
+      - send:
+          connection: client
+          text: connect
+      - send:
+          connection: client
+          text: .program
+        expect:
+          output: {exact: ["Usage:  .program object:verb"]}
+      - send:
+          connection: client
+          text: .program $pc_target:pc_prog extra
+        expect:
+          output: {exact: ["Usage:  .program object:verb"]}
+      - send:
+          connection: client
+          text: .program $pc_target
+        expect:
+          output: {exact: ["You must specify a verb; use the format object:verb."]}
+      - send:
+          connection: client
+          text: ".program $pc_target:"
+        expect:
+          output: {exact: ["You must specify a verb; use the format object:verb."]}
+      - send:
+          connection: client
+          text: .program :pc_prog
+        expect:
+          output: {exact: ['"" is not a valid object.']}
+      - send:
+          connection: client
+          text: .program pc_nobody:pc_prog
+        expect:
+          output: {exact: ['I don''t see "pc_nobody" here.']}
+      - send:
+          connection: client
+          text: .program "pc twin:pc_prog"
+        expect:
+          output: {exact: ['I don''t know which "pc twin" you mean.']}
+      - send:
+          connection: client
+          text: .program $pc_number:pc_prog
+        expect:
+          output: {exact: ['"$pc_number" is not a valid object.']}
+      - send:
+          connection: client
+          text: .program $pc_undefined:pc_prog
+        expect:
+          output: {exact: ['"$pc_undefined" is not a valid object.']}
+      - send:
+          connection: client
+          text: .program $pc_target:pc_absent
+        expect:
+          output: {exact: ["That object does not have that verb definition."]}
+      - send:
+          connection: client
+          text: .program $pc_target:pc_locked
+        expect:
+          output: {exact: ["Permission denied."]}
+      - send:
+          connection: client
+          text: .program $pc_target:pc_prog
+        expect:
+          output: {exact: ['Now programming pc target:pc_pro*g second.  Use "." to end.']}
+      - send:
+          connection: client
+          text: return 4242;
+        expect:
+          output: {exact: []}
+      - send:
+          connection: client
+          text: "."
+        expect:
+          output: {exact: ["0 error(s).", "Verb programmed."]}
+      - run: 'return verb_code(#0.pc_target, "pc_prog");'
+        expect:
+          value: ["return 4242;"]
+      - send:
+          connection: client
+          text: .program $pc_target:second
+        expect:
+          output: {exact: ['Now programming pc target:pc_pro*g second.  Use "." to end.']}
+      - send:
+          connection: client
+          text: break;
+      - send:
+          connection: client
+          text: "."
+        expect:
+          output: {exact: ["Line 1:  No enclosing loop for `break' statement", "1 error(s).", "Verb not programmed."]}
+      - run: 'return verb_code(#0.pc_target, "pc_prog");'
+        expect:
+          value: ["return 4242;"]
+      - send:
+          connection: client
+          text: .program $pc_target:pc_gone
+        expect:
+          output: {exact: ['Now programming pc target:pc_gone.  Use "." to end.']}
+      - run: 'return delete_verb(#0.pc_target, "pc_gone");'
+      - send:
+          connection: client
+          text: "."
+        expect:
+          output: {exact: ["That verb appears to have disappeared ..."]}
+      - send:
+          connection: client
+          text: .program $pc_target:pc_prog
+        expect:
+          output: {exact: ['Now programming pc target:pc_pro*g second.  Use "." to end.']}
+      - run: 'return recycle(#0.pc_target);'
+      - send:
+          connection: client
+          text: "."
+        expect:
+          output: {exact: ["That object appears to have disappeared ..."]}
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.pc_port); except (ANY) endtry
+          for o in ({#0.pc_player, #0.pc_handler, #0.pc_target, @#0.pc_twins})
+            try recycle(o); except (ANY) endtry
+          endfor
+          for p in ({"pc_handler", "pc_player", "pc_port", "pc_target", "pc_twins", "pc_number"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor
+          return 0;

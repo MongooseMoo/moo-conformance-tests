@@ -1,0 +1,25 @@
+name: task_number_low_32_bits
+description: >
+  kill_task(), resume() and task_stack() use the low 32 bits of the task
+  number they are given. (tasks.cc bf_kill_task, bf_resume, bf_task_stack.)
+requires:
+  builtins: [kill_task, resume, suspend, task_stack]
+  features: [fork, 64bit]
+tests:
+  - name: task_functions_use_the_low_32_bits_of_a_task_number
+    permission: wizard
+    statement: |
+      fork waiting (3600)
+      endfork
+      fork suspended (0)
+        suspend();
+      endfork
+      suspend(0);
+      r = {length(task_stack(suspended - 4294967296))};
+      r = {@r, `task_stack(suspended + 2147483648) ! ANY'};
+      r = {@r, resume(suspended + 4294967296)};
+      r = {@r, kill_task(waiting + 4294967296)};
+      r = {@r, `kill_task(waiting) ! ANY'};
+      return r;
+    expect:
+      value: [1, E_INVARG, 0, 0, E_INVARG]

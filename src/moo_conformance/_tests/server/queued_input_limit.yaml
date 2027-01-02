@@ -1,0 +1,79 @@
+name: queued_input_limit
+description: >
+  The server stops reading from a connection once more than 65536 bytes of its
+  lines are queued, lines kept by hold-input included, and reads on once the
+  queue is below 32768 bytes. Oracle: ToastStunt tasks.cc enqueue_input_task
+  and dequeue_input_task, options.h MAX_QUEUED_INPUT.
+requires:
+  features: [maps]
+  builtins: [listen, unlisten, create, recycle, add_property, delete_property, add_verb, set_verb_code, set_player_flag, set_connection_option, queue_info, read]
+tests:
+  - name: held_lines_suspend_and_resume_input
+    permission: wizard
+    steps:
+      - allocate_port: {capture: port}
+      - run: |
+          for p in ({"qi_handler", "qi_player", "qi_port"})
+            add_property(#0, p, 0, {player, "rw"});
+          endfor
+          h = #0.qi_handler = create($nothing);
+          #0.qi_player = create($nothing);
+          set_player_flag(#0.qi_player, 1);
+          #0.qi_port = {port};
+          add_verb(h, {player, "rxd", "do_login_command"}, {"this", "none", "this"});
+          set_verb_code(h, "do_login_command", {"if (args) set_connection_option(player, \"hold-input\", 1); return #0.qi_player; endif"});
+          return listen(h, {port}, ["print-messages" -> 1]);
+        expect: {type: int}
+      - new_connection: {capture: client, port: "{port}"}
+      - send: {connection: client, text: connect}
+        expect:
+          output: {exact: ["*** Connected ***"]}
+      # 2000 lines of 98 characters: 196000 bytes.
+      - send_bytes:
+          connection: client
+          hex: "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780d0a"
+          repeat: 2000
+      - run: |
+          pl = #0.qi_player;
+          for i in [1..100]
+            q = queue_info(pl);
+            if (q["input_suspended"])
+              break;
+            endif
+            suspend(0.05);
+          endfor
+          suspend(0.2);
+          q = queue_info(pl);
+          length = q["total_input_length"];
+          return {q["input_suspended"] ? 1 | 0, length > 65536, length < 98000};
+        expect:
+          value: [1, 1, 1]
+      - run: |
+          pl = #0.qi_player;
+          count = 0;
+          wrong = 0;
+          for i in [1..400]
+            while (line = read(pl, 1))
+              count = count + 1;
+              wrong = wrong + (length(line) != 98);
+              ticks_left() < 5000 && suspend(0);
+            endwhile
+            if (count >= 2000)
+              break;
+            endif
+            suspend(0.02);
+          endfor
+          q = queue_info(pl);
+          return {count, wrong, q["input_suspended"] ? 1 | 0, q["total_input_length"]};
+        expect:
+          value: [2000, 0, 0, 0]
+      - close_connection: client
+    cleanup:
+      - run: |
+          try unlisten(#0.qi_port); except (ANY) endtry
+          for o in ({#0.qi_player, #0.qi_handler})
+            try recycle(o); except (ANY) endtry
+          endfor
+          for p in ({"qi_handler", "qi_player", "qi_port"})
+            try delete_property(#0, p); except (ANY) endtry
+          endfor

@@ -1,0 +1,35 @@
+name: url_outbound_disabled
+description: >
+  url_encode() and url_decode() use libcurl, and are refused with curl() while
+  outbound networking is disabled. Wrong argument types are reported first.
+
+requires:
+  builtins: [url_encode, url_decode]
+
+tests:
+  - name: "{builtin}_refused_without_outbound_network"
+    skip_if: "option.OUTBOUND_NETWORK"
+    table:
+      columns: [builtin]
+      rows:
+        - [url_encode]
+        - [url_decode]
+    statement: |
+      try
+        return {builtin}("a%20b");
+      except e (ANY)
+        return {e[1], e[2], e[3]};
+      endtry
+    expect:
+      value: [E_PERM, "Outbound network connections are disabled.", 0]
+
+  - name: "{builtin}_type_error_without_outbound_network"
+    skip_if: "option.OUTBOUND_NETWORK"
+    table:
+      columns: [builtin]
+      rows:
+        - [url_encode]
+        - [url_decode]
+    code: "{builtin}(1)"
+    expect:
+      error: E_TYPE

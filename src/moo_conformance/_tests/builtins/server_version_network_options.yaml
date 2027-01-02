@@ -1,0 +1,20 @@
+name: server_version_network_options
+description: >
+  server_version() names the network build options: the protocol, the input
+  limits and the player_huh default, which is a list because the macro is
+  defined as 0. Oracle: ToastStunt options.h and version.cc.
+requires:
+  builtins: [server_version]
+tests:
+  - name: "{option}"
+    permission: programmer
+    table:
+      columns: [option, want]
+      rows:
+        - [NETWORK_PROTOCOL, NP_TCP]
+        - [MAX_QUEUED_INPUT, 65536]
+        - [MAX_LINE_BYTES, 5242880]
+        - [PLAYER_HUH, [0]]
+    statement: 'return server_version("options/{option}");'
+    expect:
+      value: "{want}"

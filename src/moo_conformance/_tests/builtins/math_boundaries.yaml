@@ -1,0 +1,46 @@
+name: math_boundaries
+description: Check quadrant signs, powers, subnormal exp dispatch and large-angle reduction.
+requires:
+  builtins: [atan, atan2, abs, toint, exp, call_function, tostr, sin, relative_heading]
+tests:
+  - name: heading_axis_both_sides
+    code: '{relative_heading({0.0,0.0,0.0},{-1e300,-1e-300,0.0}), relative_heading({0.0,0.0,0.0},{-1e300,1e-300,0.0})}'
+    expect:
+      value: [[180, 0], [179, 0]]
+  - name: signed_axis_both_functions
+    code: '{atan2(-1e-300,-1e300), atan2(1e-300,-1e300), atan(-1e-300,-1e300), atan(1e-300,-1e300)}'
+    expect:
+      value: [-3.14159265358979, 3.14159265358979, -3.14159265358979, 3.14159265358979]
+  - name: subnormal_fractional_ratios
+    code: '{abs((1e-320 ^ 0.1) / 9.99998886712687e-33 - 1.0) < 2e-15, abs((1e-323 ^ 0.9) / 1.97393654386212e-291 - 1.0) < 2e-15}'
+    expect:
+      value: [1, 1]
+  - name: unity_integer_exponents
+    requires: {features: [64bit]}
+    code: '{tostr(1.0000000000000002 ^ 4503599627370496), tostr(0.9999999999999999 ^ 9007199254740992)}'
+    expect:
+      value: ["2.71828182845905", "0.367879441171442"]
+  - name: unity_portable_integer_exponents
+    code: '{abs((1.0000000596046448 ^ 16777216) - 2.7182817474479384) < 1e-15, abs((0.9999847412109375 ^ 65537) - 0.36787102110423486) < 1e-15}'
+    expect:
+      value: [1, 1]
+  - name: exact_fourth_roots
+    code: '{toint(4096.0 ^ 0.25), toint(6561.0 ^ 0.75), toint(4095.0 ^ 0.25), toint(6560.0 ^ 0.75)}'
+    expect:
+      value: [8, 729, 7, 728]
+  - name: subnormal_exp_dispatch
+    code: '{tostr(exp(-710.0)), tostr(call_function("exp", -710.0)), call_function("exp", -745.0) == exp(-745.0)}'
+    expect:
+      value: ["4.47628622567513e-309", "4.47628622567513e-309", 1]
+  - name: dynamic_exp_zero_underflow
+    code: 'call_function("exp", -746.0)'
+    expect:
+      error: E_FLOAT
+  - name: dynamic_exp_overflow
+    code: 'call_function("exp", 710.0)'
+    expect:
+      error: E_FLOAT
+  - name: timestamp_sine
+    code: '{sin(1700000001.0), sin(1700000002.0), sin(1700000003.0), sin(1700000004.0), sin(1700000005.0)}'
+    expect:
+      value: [0.507001022236435, -0.451368267552559, -0.994751653745145, -0.623564957016736, 0.320924485475726]
